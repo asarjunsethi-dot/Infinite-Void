@@ -42,7 +42,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, saved profile, knocked out screen, `enterArena` |
+| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`) |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
@@ -100,10 +100,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
-- Title and knocked out screens stay minimal (user request, 0.18.0): cards, trait bars, life summary and
-  killer portrait were built in 0.16.0 and 0.17.0 and removed. Do not bring them back. The tradeoff is one
-  short `line` in `classList`, shown for the chosen class only.
-- Knocked out: Respawn (same class, half the level) or Home (level 1, choose everything again).
+- Title and knocked out screens: the user went back and forth (0.16.0 to 0.19.0). What stands: no cards on
+  the title and no percentages; four tanks, one tradeoff `line`, six slim numbers colored against Normal, name, Play,
+  Customize. Colors live only in the customize window (`<dialog id="custom">`), never on the title.
+- Knocked out: name, one summary line, two choices with pictures. Respawn (same class, half the level) or
+  Home (level 1, choose everything again). No class choice there.
+- Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
@@ -147,6 +149,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   player, saved color, class changes. Local mode only.
 - 2026-12-21 (0.18.0): respawn and home rules, a second player's view of both, both screens at five sizes.
   Local mode only.
+- 2026-12-21 (0.19.0): customize window by mouse, keyboard and emulated phone, two colors seen by a second
+  player, both screens and the window at five sizes. Local mode only.
 
 ## Open items
 

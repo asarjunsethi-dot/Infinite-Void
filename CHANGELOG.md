@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.19.0 (2026-12-21): better knocked out screen, class numbers, customize window
+- Knocked out: the opponent's name in their color, one line about your life, and two choices that show what
+  you get: your own tank at half your level, or any tank at level 1. The arena stays in view for half a
+  second first, so you see what hit you.
+- Title: six numbers for the chosen class (health, damage, shots a second, range, speed, size). Gold is
+  better than Normal, red is worse, a notch marks Normal.
+- Customize opens its own window with a large turning tank. The body and the turret now each have a color
+  (121 combinations), everyone sees both, and they are remembered. Pellets keep the body color.
+
 ## 0.18.0 (2026-12-21): minimal title and knocked out screens
 - Title: the name, four tanks, one line with the tradeoff of the chosen class, your name, colors, Play.
   Cards, trait bars and percentages are gone.

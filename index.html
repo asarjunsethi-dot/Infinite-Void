@@ -42,19 +42,33 @@
       <h1>VOID</h1>
       <fieldset id="classes"><legend>Class</legend></fieldset>
       <p id="classLine" aria-live="polite"></p>
+      <div id="traits"></div>
       <div id="identity">
         <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
-        <fieldset id="colors"><legend>Color</legend></fieldset>
       </div>
-      <button class="go" type="submit">Play</button>
+      <div class="buttons">
+        <button class="go" type="submit">Play</button>
+        <button id="customize" class="go quiet" type="button">Customize</button>
+      </div>
     </div>
   </form>
 
+  <dialog id="custom" aria-label="Customize">
+    <canvas id="customTank"></canvas>
+    <fieldset id="bodyColors"><legend>Body</legend></fieldset>
+    <fieldset id="turretColors"><legend>Turret</legend></fieldset>
+    <button id="customDone" class="go" type="button">Done</button>
+  </dialog>
+
   <div id="down" class="screen">
-    <h2 id="downTitle"></h2>
+    <div>
+      <p id="downBy"></p>
+      <h2 id="downTitle"></h2>
+      <p id="downLife"></p>
+    </div>
     <div id="choices">
-      <button id="respawn" class="go" type="button" disabled></button>
-      <button id="home" class="go quiet" type="button">Home, start over</button>
+      <button id="respawn" type="button" disabled><canvas></canvas><strong>Respawn</strong><span></span><i></i></button>
+      <button id="home" type="button"><canvas></canvas><strong>Home</strong><span>Any tank, level 1</span></button>
     </div>
   </div>
 

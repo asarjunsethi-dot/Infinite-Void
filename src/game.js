@@ -316,7 +316,8 @@ function paintBlock(p, colors) {
   // A point given along and across an angle, on the floor
   const around = (angle, u, v) => [x + Math.cos(angle) * u - Math.sin(angle) * v, y + Math.sin(angle) * u + Math.cos(angle) * v];
   const quad = (l, w) => [[l, -w], [l, w], [-l, w], [-l, -w]];
-  const dark = { top: shade(colors.side, 0.85), side: shade(colors.side, 0.6) };
+  const upper = colors.turret || colors;
+  const dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const lit = [];
 
   // Armor posts stand on the corners. The far ones are drawn before the body's near side needs them.
@@ -343,9 +344,9 @@ function paintBlock(p, colors) {
     }
   };
   if (Math.sin(p.angle) < 0) drawBarrels();
-  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly }, { top: shade(colors.top, 1.06), side: shade(colors.side, 1.05) });
+  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
   lit.push(turret.top);
-  fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(colors.side, 0.8), 3);
+  fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
   if (Math.sin(p.angle) >= 0) drawBarrels();
 
   if (p.flash > 0.02) for (const top of lit) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`);
@@ -362,13 +363,12 @@ function drawPlayer(dt) {
   // Fade toward see-through while hidden, so you can still see yourself
   playerAlpha += ((player.hidden ? 0.7 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
   if (time < player.shieldUntil) drawShield(player);
-  drawBlock(player, playerColors[net.color], playerAlpha);
+  drawBlock(player, paintOf(net), playerAlpha);
 }
 
 function drawRemote(r) {
-  const colors = playerColors[r.color] || playerColors[0];
   if (r.shield) drawShield(r);
-  drawBlock(r, colors, r.hidden ? 0.6 : 1);
+  drawBlock(r, paintOf(r), r.hidden ? 0.6 : 1);
 }
 
 // ---------- Main loop ----------

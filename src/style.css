@@ -96,16 +96,27 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 .class canvas { width: 100%; height: 96px; pointer-events: none; }
 .class span { font-size: 15px; font-weight: 700; color: #fff; }
 
-#identity { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 10px 0 6px; }
+#traits { display: grid; grid-template-columns: repeat(6, 88px); gap: 12px 20px; }
+#traits div { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+#traits strong { font-size: 17px; line-height: 1.1; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+#traits i { position: relative; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+#traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
+#traits u { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; }
+#traits .better strong { color: var(--gold); }
+#traits .better b { background: var(--gold); }
+#traits .worse strong { color: var(--red); }
+#traits .worse b { background: var(--red); }
+
+#identity { margin: 6px 0; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 #name {
   width: 220px; height: 40px; box-sizing: border-box; padding: 0 10px; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
   font: 600 17px system-ui, sans-serif; color: #fff; text-align: center; background: none; user-select: text; -webkit-user-select: text;
 }
 #name::placeholder { color: rgba(255, 255, 255, 0.55); }
 #name:focus { outline: 0; border-color: var(--gold); }
-#colors { display: flex; }
-.swatch { position: relative; width: 28px; height: 32px; display: grid; place-items: center; cursor: pointer; }
-.swatch::before { content: ""; width: 16px; height: 16px; border-radius: 4px; background: var(--top); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: transform 0.12s; }
+.swatch { position: relative; height: 36px; display: grid; place-items: center; cursor: pointer; }
+.swatch::before { content: ""; width: 20px; height: 20px; border-radius: 5px; background: var(--top); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: transform 0.12s; }
 .swatch:has(:checked)::before { transform: scale(1.2); box-shadow: 0 0 0 2px #0b0c10, 0 0 0 4px #fff; }
 .swatch:has(:focus-visible) { outline: 2px solid #fff; border-radius: 6px; }
 
@@ -119,24 +130,56 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 .go.quiet { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .go.quiet:hover:enabled { background: rgba(255, 255, 255, 0.18); }
 
-#down { gap: 24px; }
-#choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* The customize window */
+#custom {
+  width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); box-sizing: border-box; padding: 20px 24px 24px; border: 0; border-radius: 14px;
+  color: rgba(255, 255, 255, 0.7); background: #171a21; font: 13px/1.3 system-ui, sans-serif; overflow-y: auto;
+}
+#custom::backdrop { background: rgba(7, 8, 11, 0.7); }
+#custom canvas { width: 100%; height: 170px; cursor: inherit; }
+#custom fieldset { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+#custom legend { padding: 0; }
+#custom .go { width: 100%; }
+
+/* Knocked out: the arena stays in view for a moment, then two choices that show what you get */
+#down { gap: 26px; }
+#down.open { transition-delay: 0.5s; }
+#down h2 { font-size: 34px; margin: 2px 0 8px; }
+#choices { display: flex; gap: 14px; }
+#choices button {
+  position: relative; overflow: hidden; width: 190px; padding: 14px 12px 18px; border: 0; border-radius: 12px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font: 13px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); background: #1b1e26;
+}
+#choices button:hover:enabled { background: #2a2f3a; }
+#choices button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#choices canvas { width: 100%; height: 86px; pointer-events: none; }
+#choices strong { font-size: 18px; font-weight: 700; color: #fff; }
+#respawn:enabled { box-shadow: inset 0 0 0 2px var(--gold); }
+#respawn:enabled strong { color: var(--gold); }
+#respawn:disabled { cursor: default; }
+#respawn:disabled canvas, #respawn:disabled strong { opacity: 0.5; }
+#respawn i { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--done, 0%); background: var(--gold); }
 
 /* Phones held upright */
 @media (max-width: 660px) {
   #classes { gap: 0; }
   .class { width: min(96px, 23vw); }
   .class canvas { height: 76px; }
-  #colors { display: grid; grid-template-columns: repeat(11, minmax(0, 28px)); }
-  .swatch { width: auto; }
-  #choices { flex-direction: column; }
+  #traits { grid-template-columns: repeat(3, 88px); }
+  .buttons { flex-direction: column; gap: 8px; }
+  #choices { gap: 10px; }
+  #choices button { width: min(170px, 44vw); }
 }
-/* Phones held sideways: everything tighter so the button stays in view */
+/* Phones held sideways: everything tighter so the buttons stay in view */
 @media (max-height: 520px) {
   .screen { gap: 8px; padding: 8px 14px; }
   .screen h1 { font-size: 28px; }
-  .class canvas { height: 72px; }
-  #identity { flex-direction: row; gap: 20px; margin: 4px 0; }
+  .class canvas { height: 60px; }
   .go { height: 42px; margin-top: 0; }
+  #identity { margin: 0; }
+  #name { height: 34px; }
+  #down { gap: 14px; }
+  #custom { padding: 12px 20px 14px; }
+  #custom canvas { height: 110px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -18,6 +18,8 @@ const playerColors = [
   { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
 ];
 const glowOf = (colors) => colors.glow || colors.top;
+// The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret] });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;
@@ -27,6 +29,7 @@ const net = {
   id: Math.random().toString(36).slice(2, 10),
   name: "Player " + Math.floor(1000 + Math.random() * 9000),
   color: Math.floor(Math.random() * playerColors.length),
+  turret: 0,            // color of the turret, set with the body color in screens.js
   remotes: new Map(),   // id -> remote player
   mode: "starting",     // starting, online, local, error
   count: 1,
@@ -54,6 +57,7 @@ function receive(type, d) {
     if (victim) markDown(victim);
     if (d.by === net.id && victim) {
       const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
+      life.kos++;
       gainXp(earned); // first, so the message below replaces the level up message
       showBanner(`You knocked out ${victim.name}: +${earned} experience`);
     }
@@ -73,6 +77,7 @@ function receive(type, d) {
     r.cls = classList[d.cl] ? d.cl : 0;
     r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
+    r.turret = playerColors[d.ct] ? d.ct : r.color;
     r.tx = d.x; r.ty = d.y; r.ta = d.a;
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
@@ -168,7 +173,7 @@ function updateNet(dt) {
   if (net.sendTimer <= 0 && !player.away) {
     net.sendTimer = NET_RATE;
     net.send("state", {
-      id: net.id, n: net.name, c: net.color, cl: player.cls,
+      id: net.id, n: net.name, c: net.color, ct: net.turret, cl: player.cls,
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
