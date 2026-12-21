@@ -2,6 +2,13 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.3.0 (2026-12-21)
+- Art style: minimal pastel blocks with flat shading, inspired by soft isometric puzzle game palettes
+- Three quarter top down camera: heights drawn upward so blocks read as 3D while W stays "up" on screen
+- Player is now an extruded golden rounded block with a ground shadow
+- Arena is a sandstone tiled platform with coral walls (top and front faces), floating over a teal sea
+- South wall correctly hides the player when standing behind it
+
 ## 0.2.0 (2026-12-21)
 - Arena: giant 4000 by 4000 square arena with a grid floor and a center mark
 - Boundary walls the player cannot cross (uses the rotated square's full reach, so no corner pokes through)
