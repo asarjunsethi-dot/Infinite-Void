@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOID</title>
-  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), then small square tanks move with W, A, S, D or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. At levels 10 and 25 a tank evolves and picks one of two parts for its body: auto turret, drones, rockets, spikes, shield, boost or scope. Stepped green bushes hide tanks that stand still. Other players join the same arena online." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), then small square tanks move with the keyboard or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. At levels 10 and 25 a tank evolves and picks one of two parts for its body: auto turret, drones, rockets, spikes, shield, boost or scope. Stepped green bushes hide tanks that stand still. Every key can be changed in the settings. Other players join the same arena online." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -12,26 +12,12 @@
   <div id="shade" class="edge"></div>
   <div id="hurt" class="edge"></div>
   <canvas id="map"></canvas>
-  <button id="sound" type="button" aria-label="Sound" title="Sound (M)">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2Z"/><path class="on" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/><path class="off" d="m13.5 7.5 5 5m0-5-5 5"/></svg>
+  <button id="gear" type="button" aria-label="Settings" title="Settings (Escape)">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><g><path d="M16.4 10.0L18.6 10.0M14.5 14.5L16.1 16.1M10.0 16.4L10.0 18.6M5.5 14.5L3.9 16.1M3.6 10.0L1.4 10.0M5.5 5.5L3.9 3.9M10.0 3.6L10.0 1.4M14.5 5.5L16.1 3.9"/><circle cx="10" cy="10" r="5.6"/><circle cx="10" cy="10" r="2.1"/></g><path class="cross" d="M4 4l12 12M16 4 4 16"/></svg>
   </button>
-  <button id="treeButton" type="button" aria-label="Skill tree" title="Skill tree (Tab)">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 1h6v6H7ZM1 13h6v6H1ZM13 13h6v6h-6Z"/><path d="M10 7v3M4 13v-3h12v3"/></svg>
-  </button>
-  <div id="net"></div>
   <div id="tree" role="group" aria-label="Skill tree"><div></div></div>
   <div id="banner" aria-live="polite"></div>
   <div id="dock">
-    <div id="controls">
-      <span class="desk"><kbd>W A S D</kbd> move</span>
-      <span class="desk"><kbd>Left click</kbd> shoot</span>
-      <span class="desk"><kbd>Right click</kbd> focus</span>
-      <span class="desk"><kbd>E</kbd> auto fire</span>
-      <span class="desk"><kbd>M</kbd> sound</span>
-      <span class="desk"><kbd>Tab</kbd> skill tree</span>
-      <span class="thumb">Left thumb moves</span>
-      <span class="thumb">Right thumb aims and shoots</span>
-    </div>
     <div id="state"></div>
     <div id="points"></div>
     <div id="evolve"></div>
@@ -39,11 +25,10 @@
     <div id="vitals">
       <span id="level"></span>
       <div id="bars"><div><i id="lost"></i><i id="life"></i><i id="guard"></i></div><div><i id="xp"></i></div></div>
-      <span id="hp"></span>
     </div>
   </div>
 
-  <button id="boost" type="button"><kbd>Space</kbd>Boost</button>
+  <button id="boost" type="button">Boost<kbd data-key="boost"></kbd></button>
 
   <div id="loading" class="screen open">
     <h1>VOID</h1>
@@ -56,12 +41,10 @@
       <h1>VOID</h1>
       <fieldset id="classes"><legend>Class</legend></fieldset>
       <p id="classLine" aria-live="polite"></p>
-      <div id="traits"></div>
       <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
-      <div class="buttons">
-        <button class="go" type="submit">Play</button>
-        <button id="customize" class="go quiet" type="button">Customize</button>
-      </div>
+      <button id="play" class="go" type="submit">Play</button>
+      <button id="customize" class="plain" type="button">Customize</button>
+      <p id="version"></p>
     </div>
   </form>
 
@@ -70,6 +53,17 @@
     <fieldset id="bodyColors"><legend>Body</legend></fieldset>
     <fieldset id="turretColors"><legend>Turret</legend></fieldset>
     <button id="customDone" class="go" type="button">Done</button>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <label class="row">Sound<input id="soundOn" type="checkbox" role="switch" /></label>
+    <button id="openTree" class="row" type="button">Skill tree<span>Open</span></button>
+    <div id="keyList"></div>
+    <p id="keyNote" aria-live="polite"></p>
+    <p id="touchNote">Left thumb moves. Right thumb aims and shoots.</p>
+    <button id="settingsDone" class="go" type="button">Done</button>
+    <footer><span id="net"></span><button id="resetKeys" class="plain" type="button">Reset keys</button></footer>
   </dialog>
 
   <div id="down" class="screen">
@@ -103,5 +97,6 @@
   <script data-game src="src/hud.js"></script>
   <script data-game src="src/screens.js"></script>
   <script data-game src="src/tree.js"></script>
+  <script data-game src="src/settings.js"></script>
 </body>
 </html>

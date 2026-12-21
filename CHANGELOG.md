@@ -2,6 +2,36 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.24.0 (2026-12-21): simpler screens, settings with your own keys, fairer skill tree
+Screens
+- Everything on the glass is flat now: no edges, shadows or icons on buttons and tiles.
+- Title: four tanks, one line about the chosen class, name, Play, Customize. The four bars are gone, because
+  the line already says what they showed. The running version is at the bottom.
+- In a fight: a gear, the minimap, your level and your bars. The health number, the sound and tree buttons, the
+  connection text and the list of controls are gone from the screen.
+- Settings, from the gear or Escape: sound, and a key or mouse button for each of the 16 actions. A key already in use
+  trades places, so no action is ever without one. The keys are remembered, and one button resets them.
+  The arrow keys, Shift and the number pad keep working beside them. The fight goes on while the window is open.
+- On a phone the settings open the skill tree, and the gear becomes a cross that closes it.
+
+Skill tree balance (duels between builds of the same class, six kinds of simulated players, `tools/balance.js`)
+- Six points in Armor beat the other stats in 72 to 85 percent of duels for most classes. Power, Tempo and Armor now
+  win 46 to 57 percent each. Each rank: Power 8 percent (was 9), Tempo 8, Armor 8 (was 15).
+- Speed was close to worthless: 6 percent a rank (was 4.5), and it now makes your shots faster too, 8 percent a rank
+  (this was part of Tempo). It wins 15 to 39 percent of pure duels, up from 3 to 22; the rest of its worth is in
+  chasing, escaping and collecting.
+- Tank: Shield beat Spiked body 85 to 13. Now 55 to 40.
+- Spiked body: faster and tougher, rams harder, a little less range. Shield: holds 12 percent of health (was 22).
+  Scope: 25 percent more damage as before, slower shots. Auto turret: slows you less. Rockets: slightly faster and stronger.
+  Rocket boost: ready every 3 seconds (was 3.5).
+- A full build is less far ahead of a new player than before.
+
+Starting
+- The training dummy is gone.
+- Every life starts at a random spot anywhere in the arena, never on or right behind grass, on a shape (also not
+  where one is about to return), or on a player, and out of sight of everyone where possible.
+- The title screen now asks the arena where the shapes stand, so this is right for newcomers too.
+
 ## 0.23.0 (2026-12-21): evolution and the skill tree
 - Tanks evolve at level 10 and again at level 25, each time picking one of two parts that are bolted onto the
   body for everyone to see. Four final builds for each class, 16 in all. The level limit stays 30.

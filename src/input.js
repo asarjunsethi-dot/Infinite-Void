@@ -1,18 +1,47 @@
 // Input: turns mouse, keyboard and touch into one simple description of what the player wants.
 // The rest of the game reads `input` and never needs to know which device was used.
 //
-//   Move   W A S D or arrow keys      left thumb
-//   Aim    mouse                      right thumb
-//   Shoot  left click, or E for auto  right thumb, dragged past its small inner ring
-//   Focus  hold right click or Shift  (no focus on touch)
-//   Boost  Space (with that part)     the Boost button
-//   Evolve Q or R, or click           tap
-//   Spend  1 to 4, or click           tap
-//   Tree   Tab                        the corner button
-//   Sound  M, or the corner button (sound.js)
+// Every action has one key or mouse button, listed below with the one it starts with. Players change
+// them in the settings (settings.js). On touch the left thumb moves, the right thumb aims and shoots
+// once it leaves a small inner ring, and everything else has a button to tap.
 
-const keys = new Set();
-const mouse = { x: innerWidth / 2 + 120, y: innerHeight / 2, down: false, right: false, clicked: false };
+const actions = [
+  { id: "up", name: "Move up", key: "KeyW" },
+  { id: "left", name: "Move left", key: "KeyA" },
+  { id: "down", name: "Move down", key: "KeyS" },
+  { id: "right", name: "Move right", key: "KeyD" },
+  { id: "shoot", name: "Shoot", key: "Mouse0" },
+  { id: "focus", name: "Focus", key: "Mouse2" },
+  { id: "auto", name: "Auto fire", key: "KeyE" },
+  { id: "boost", name: "Boost", key: "Space" },
+  { id: "stat0", name: "Power", key: "Digit1" },
+  { id: "stat1", name: "Tempo", key: "Digit2" },
+  { id: "stat2", name: "Armor", key: "Digit3" },
+  { id: "stat3", name: "Speed", key: "Digit4" },
+  { id: "evolve0", name: "First evolution", key: "KeyQ" },
+  { id: "evolve1", name: "Second evolution", key: "KeyR" },
+  { id: "tree", name: "Skill tree", key: "Tab" },
+  { id: "sound", name: "Sound", key: "KeyM" },
+];
+// Second keys that also work, as long as the player has not given them to something else
+const spareKeys = {
+  ArrowUp: "up", ArrowLeft: "left", ArrowDown: "down", ArrowRight: "right", ShiftLeft: "focus", ShiftRight: "focus",
+  Numpad1: "stat0", Numpad2: "stat1", Numpad3: "stat2", Numpad4: "stat3",
+};
+
+const KEYS_KEY = "infinite-void-keys";
+const binds = Object.fromEntries(actions.map((a) => [a.id, a.key])); // action -> key code or "Mouse0" to "Mouse2"
+try {
+  const saved = { ...binds, ...JSON.parse(localStorage.getItem(KEYS_KEY)) };
+  const codes = actions.map((a) => saved[a.id]);
+  // Used only when every action has a key of its own
+  if (codes.every((c) => typeof c === "string" && c) && new Set(codes).size === codes.length) for (const a of actions) binds[a.id] = saved[a.id];
+} catch { /* storage can be blocked; the keys then start as listed */ }
+
+const actionOf = (code) => actions.find((a) => binds[a.id] === code)?.id || spareKeys[code];
+
+const keys = new Set(); // codes held down, mouse buttons included
+const mouse = { x: innerWidth / 2 + 120, y: innerHeight / 2, clicked: false }; // clicked: a shot was asked for and not fired yet
 const sticks = { move: null, aim: null }; // each: { id, x0, y0, dx, dy } with dx and dy from -1 to 1
 const STICK = 52;        // pixels a thumb travels for full tilt
 const STICK_FIRE = 0.4;  // tilt at which the aiming thumb starts to shoot
@@ -24,70 +53,81 @@ const input = {
   auto: false,           // auto fire is switched on
   touch: matchMedia("(pointer: coarse)").matches, // a touch screen is in use
   help: false,           // the skill tree is open
-  used: { move: false, fire: false },
 };
 
-const held = (...codes) => codes.some((c) => keys.has(c));
+const held = (action) => [...keys].some((code) => actionOf(code) === action);
+const windowOpen = () => !!document.querySelector("dialog[open]");
 
 function readInput() {
-  let x = (held("KeyD", "ArrowRight") ? 1 : 0) - (held("KeyA", "ArrowLeft") ? 1 : 0);
-  let y = (held("KeyS", "ArrowDown") ? 1 : 0) - (held("KeyW", "ArrowUp") ? 1 : 0);
+  let x = held("right") - held("left"), y = held("down") - held("up");
   if (sticks.move) { x = sticks.move.dx; y = sticks.move.dy; }
   const len = Math.hypot(x, y);
   if (len > 1) { x /= len; y /= len; }
   input.x = len < 0.15 ? 0 : x;
   input.y = len < 0.15 ? 0 : y;
   const aim = sticks.aim;
-  input.fire = mouse.down || input.auto || !!(aim && Math.hypot(aim.dx, aim.dy) > STICK_FIRE);
-  input.focus = mouse.right || held("ShiftLeft", "ShiftRight");
-  if (input.x || input.y) input.used.move = true;
-  if (input.fire || mouse.clicked) input.used.fire = true;
+  input.fire = held("shoot") || input.auto || !!(aim && Math.hypot(aim.dx, aim.dy) > STICK_FIRE);
+  input.focus = held("focus");
 }
 
-// Forget anything held down, so it does not carry over into a new life or a hidden window
+// Forget the trigger and focus, so they do not carry over into a new life
 function releaseInput() {
-  mouse.down = mouse.right = mouse.clicked = input.auto = false;
+  for (const code of keys) if (["shoot", "focus"].includes(actionOf(code))) keys.delete(code);
+  mouse.clicked = input.auto = false;
   sticks.aim = null;
+}
+// Forget everything held down: the window lost focus, or the settings opened
+function dropInput() {
+  releaseInput();
+  keys.clear();
+  sticks.move = null;
+}
+
+function press(code) {
+  keys.add(code);
+  const action = actionOf(code);
+  if (action === "shoot") mouse.clicked = true;
+  if (action === "auto") input.auto = !input.auto;
+  if (action === "boost") boost();
+  if (action === "tree") toggleTree();
+  if (action?.startsWith("evolve")) evolve(+action.at(-1));
+  if (action?.startsWith("stat")) spendPoint(statList[action.at(-1)].id);
 }
 
 addEventListener("keydown", (e) => {
+  if (windowOpen() || e.ctrlKey || e.metaKey || e.altKey) return; // leave windows and browser shortcuts alone
+  const action = actionOf(e.code);
+  if (action === "sound" && !e.repeat && e.target !== el("name")) toggleSound();
   if (phase !== "play" || player.dead) return; // the title and knocked out screens have their own keys
-  if (e.code === "Tab") { e.preventDefault(); if (!e.repeat) toggleTree(); return; }
-  if (e.code === "Escape") toggleTree(false);
-  if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
-  if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-  keys.add(e.code);
-  if (e.repeat) return;
-  if (e.code === "KeyE") input.auto = !input.auto;
-  if (e.code === "Space") boost();
-  if (e.code === "KeyQ") evolve(0);
-  if (e.code === "KeyR") evolve(1);
-  const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
-  if (n) spendPoint(statList[n[1] - 1].id);
+  if (e.code === "Escape" && !e.repeat) {
+    e.preventDefault(); // or the same press would close the window again
+    if (input.help) toggleTree(false);
+    else openSettings();
+    return;
+  }
+  if (!action) return;
+  e.preventDefault();
+  if (!e.repeat) press(e.code);
+  else if (["up", "left", "down", "right"].includes(action)) keys.add(e.code); // still held from before
 });
-addEventListener("keyup", (e) => {
-  keys.delete(e.code);
-});
-addEventListener("blur", () => { keys.clear(); releaseInput(); sticks.move = null; });
+addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("blur", dropInput);
 addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Mouse. Buttons are re-read on every move, so letting go outside the window cannot leave one stuck.
+const buttonBits = [1, 4, 2]; // of left, middle and right in e.buttons
 addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch") return;
   mouse.x = e.clientX; mouse.y = e.clientY;
   input.touch = false;
-  if (!(e.buttons & 1)) mouse.down = false;
-  if (!(e.buttons & 2)) mouse.right = false;
+  buttonBits.forEach((bit, b) => { if (!(e.buttons & bit)) keys.delete("Mouse" + b); });
 });
 canvas.addEventListener("mousedown", (e) => {
-  if (input.touch) return;
-  if (e.button === 0) mouse.down = mouse.clicked = true;
-  if (e.button === 2) mouse.right = true;
+  if (e.button === 1) e.preventDefault(); // no scrolling mode
+  if (input.touch || e.button > 2 || phase !== "play" || player.dead) return;
+  press("Mouse" + e.button);
 });
-addEventListener("mouseup", (e) => {
-  if (e.button === 0) mouse.down = false;
-  if (e.button === 2) mouse.right = false;
-});
+addEventListener("mouseup", (e) => keys.delete("Mouse" + e.button));
 
 // Touch: a stick appears wherever a thumb lands. Left half moves, right half aims and shoots.
 canvas.addEventListener("pointerdown", (e) => {

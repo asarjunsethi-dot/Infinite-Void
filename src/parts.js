@@ -10,19 +10,19 @@ const EVOLVE_AT = [10, 25];
 // line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them
 const partList = {
   turret: { name: "Auto turret", line: "Shoots on its own", cost: "Slower",
-    change: { speed: 0.92 }, gun: { damage: 4, rate: 0.6, pellet: 800, range: 340, start: 14, streak: 35, bore: 3.5 } },
+    change: { speed: 0.94 }, gun: { damage: 4, rate: 0.6, pellet: 800, range: 340, start: 14, streak: 35, bore: 3.5 } },
   drones: { name: "Drones", line: "Two drones hunt for you", cost: "Less health",
     change: { health: 0.9 }, drone: { damage: 8, wait: 2.6, range: 360, speed: 470, life: 1.2 } },
   rockets: { name: "Rockets", line: "Rockets join your fire", cost: "Slower",
-    change: { speed: 0.97 }, gun: { damage: 30, rate: 2.4, pellet: 600, range: 440, start: 20, streak: 0, bore: 6, splash: 80 } },
+    change: { speed: 0.97 }, gun: { damage: 32, rate: 2.3, pellet: 640, range: 440, start: 20, streak: 0, bore: 6, splash: 80 } },
   spikes: { name: "Spiked body", line: "Ram for heavy damage", cost: "Shorter range",
-    change: { range: 0.95 }, add: { body: 24 }, crash: 0.3 },
+    change: { range: 0.94, speed: 1.08, health: 1.08 }, add: { body: 34 }, crash: 0.25 },
   shield: { name: "Shield", line: "Soaks up damage, recharges", cost: "Slower",
-    change: { speed: 0.93 }, guard: 0.22, guardWait: 5 },
+    change: { speed: 0.93 }, guard: 0.12, guardWait: 5 },
   boost: { name: "Rocket boost", line: "Bursts of speed", cost: "Less health",
-    change: { health: 0.96 }, dash: { speed: 3, time: 0.22, wait: 3.5 } },
+    change: { health: 0.97 }, dash: { speed: 3, time: 0.22, wait: 3 } },
   scope: { name: "Scope", line: "See further, hit harder", cost: "Slower shots",
-    change: { damage: 1.25, range: 1.08, zoom: 0.86, rate: 1.16 } },
+    change: { damage: 1.25, range: 1.05, zoom: 0.86, rate: 1.24 } },
 };
 
 // The two choices of each class at each evolution

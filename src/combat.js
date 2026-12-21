@@ -8,20 +8,11 @@ const combat = {
   damage: 8,         // per pellet with no upgrades: 13 hits to knock someone out
   low: 0.35,         // below this part of full health your bar and the screen edges turn red
   regenDelay: 3,     // seconds without shooting or being hit before health regenerates
-  regenRate: 13,     // health per second while regenerating
   respawn: 3,        // seconds before you may come back
   shield: 1.5,       // seconds of protection after respawning, ends early if you shoot
-  dummyRespawn: 1.2, // seconds before the training dummy comes back
 };
 
 Object.assign(player, { hp: combat.maxHp, respawnAt: 0, shieldUntil: 0, lastHurt: -10, lastShot: -10, flash: 0 });
-
-// A target near spawn for practising alone. It only exists on your own screen.
-const dummy = {
-  x: 240, y: -120, vx: 0, vy: 0, angle: Math.PI * 0.75,
-  hp: combat.maxHp, lastHurt: -10, flash: 0, name: "Training dummy",
-  colors: { top: "#b8bcc6", side: "#7d828d" },
-};
 
 // Most things have 100 health; upgraded players and shapes carry their own maximum
 const maxOf = (e) => e.maxHp || combat.maxHp;
@@ -29,7 +20,7 @@ const maxOf = (e) => e.maxHp || combat.maxHp;
 const popups = [];                      // floating damage numbers
 // Solid bodies the local player can bump into
 function solidBodies() {
-  const list = dummy.dead ? [] : [dummy];
+  const list = [];
   for (const r of net.remotes.values()) if (!r.dead) list.push(r);
   for (const s of shapes) if (standing(s) && Math.abs(s.x - player.x) < 90 && Math.abs(s.y - player.y) < 90) list.push(s);
   return list;
@@ -126,22 +117,33 @@ function knockOut(byId) {
   showKnockOut(killer, !byId);
 }
 
-// Enter the arena, for the first time or again. The first life starts near the training dummy.
-function respawn(firstLife) {
-  // Pick a clear spot away from other players and out of the grass
+// A random clear spot anywhere in the arena. Grass, shapes and other tanks are never underneath, and
+// the first spot out of sight of everyone is taken. If a full arena has none, the furthest one is.
+const SPAWN_FAR = 800;
+function clearSpot() {
+  const edge = HALF - 100, gap = player.radius + 20;
   let best = null;
-  for (let i = 0; i < 30; i++) {
-    const area = firstLife ? 500 : HALF * 2 - 400;
-    const x = (Math.random() - 0.5) * area;
-    const y = (Math.random() - 0.5) * area;
-    if (isInBush(x, y) || shapeTouching(x, y, x, y, 60)) continue;
+  for (let i = 0; i < 400 || (!best && i < 5000); i++) {
+    const x = (Math.random() * 2 - 1) * edge, y = (Math.random() * 2 - 1) * edge;
+    // Grass is tall, so it also covers a tank that stands just behind it (further up the screen)
+    if (grassWithin(x - gap, y - gap, x + gap, y + gap + 40)) continue;
+    // Broken shapes count too: they come back in a known place
+    if (shapes.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius + gap)) continue;
     let near = Infinity;
-    for (const r of net.remotes.values()) near = Math.min(near, Math.hypot(r.x - x, r.y - y));
+    for (const r of net.remotes.values()) if (!r.dead) near = Math.min(near, Math.hypot((r.tx ?? r.x) - x, (r.ty ?? r.y) - y));
+    if (near < gap * 2) continue;
+    if (near > SPAWN_FAR) return { x, y };
     if (!best || near > best.near) best = { x, y, near };
-    if (near > 600) break;
   }
+  return best || { x: 0, y: 0 };
+}
+
+// Enter the arena, for the first time or again
+function respawn() {
+  const spot = clearSpot();
   player.vx = player.vy = 0;
-  Object.assign(player, best ? { x: best.x, y: best.y } : { x: 0, y: 0 });
+  player.x = spot.x;
+  player.y = spot.y;
   player.hp = tune.health;
   player.dead = false;
   player.shieldUntil = time + combat.shield;
@@ -178,12 +180,6 @@ function pelletHit(p, x0, y0) {
       return true;
     }
   }
-  if (!dummy.dead && segmentHits(x0, y0, p.x, p.y, dummy.x, dummy.y, reach(dummy))) {
-    touch(p, dummy);
-    if (p.owner === net.id) confirmHit(dummy, false, p.damage);
-    hurtDummy(p.damage, p.dx, p.dy);
-    return true;
-  }
   const s = shapeTouching(x0, y0, p.x, p.y, combat.pelletRadius);
   if (s) {
     touch(p, s);
@@ -193,19 +189,6 @@ function pelletHit(p, x0, y0) {
     return true;
   }
   return false;
-}
-
-function hurtDummy(amount, dx, dy) {
-  dummy.hp = Math.max(0, dummy.hp - amount);
-  dummy.lastHurt = time;
-  dummy.flash = 1;
-  kick(dummy, dx, dy, 3);
-  if (dummy.hp > 0) return;
-  dummy.dead = true;
-  dummy.respawnAt = time + combat.dummyRespawn;
-  shatter(dummy, dummy.colors);
-  playSound("break", dummy.x, dummy.y);
-  showBanner("Training dummy knocked out", 1.5);
 }
 
 // Crashing: whatever you press against takes your body damage and gives its own back.
@@ -222,9 +205,6 @@ function updateCrashes() {
       const back = shapeKinds[b.kind].bump;
       hurtShape(b, tune.body, true);
       hurtLocal(null, -nx, -ny, back * soft);
-    } else if (b === dummy) {
-      confirmHit(dummy, false, tune.body);
-      hurtDummy(tune.body, nx, ny);
     } else {
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
@@ -250,13 +230,11 @@ function updateCombat(dt) {
   if (!player.dead && quiet > combat.regenDelay && player.hp < tune.health) {
     player.hp = Math.min(tune.health, player.hp + tune.regen * dt);
   }
-  if (time - dummy.lastHurt > combat.regenDelay) dummy.hp = Math.min(combat.maxHp, dummy.hp + combat.regenRate * 2 * dt);
-  if (dummy.dead && time >= dummy.respawnAt) Object.assign(dummy, { dead: false, hp: combat.maxHp, bornAt: time, lastHurt: -10 });
 
   const fade = Math.exp(-8 * dt);
   const settle = Math.exp(-16 * dt);
   const spent = Math.exp(-30 * dt);
-  for (const e of [player, dummy, ...net.remotes.values()]) {
+  for (const e of [player, ...net.remotes.values()]) {
     e.flash = (e.flash || 0) * fade;
     e.muzzle = (e.muzzle || 0) * spent;
     e.kx = (e.kx || 0) * settle;
@@ -320,7 +298,6 @@ function drawNameTag(e, name) {
 // Names and bars are drawn after the grass and blocks, so they are never cut in half
 function drawLabels() {
   const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r) && nearCamera(r.x, r.y, 80));
-  if (!dummy.dead) list.push(dummy);
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
     drawNameTag(e, (e.name || "Player") + (e.level ? ` · ${e.level}` : ""));
@@ -338,10 +315,6 @@ function drawShield(e) {
   ctx.ellipse(e.x, Y(e.y), r, r * TILT, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-}
-
-function drawDummy() {
-  drawBlock(dummy, dummy.colors, 1);
 }
 
 function drawPopups() {

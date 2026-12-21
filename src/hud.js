@@ -1,7 +1,7 @@
 // Everything on the glass: health, level, the four stats, messages. Plain page elements, so text
 // stays sharp. Each value is written only when it changes.
 // Rule for this file: show a thing only while it is useful. The stats appear when there is a point
-// to spend or the skill tree is open; the controls appear at the start or with the tree.
+// to spend or the skill tree is open. Everything about controls is in the settings (settings.js).
 
 const el = (id) => document.getElementById(id);
 const shown = new Map();
@@ -15,18 +15,10 @@ const pop = (node, size = 1.35) => { if (!calmMotion.matches) node.animate([{ sc
 const setText = (id, text) => set(id, text, () => { el(id).textContent = text; });
 const setClass = (id, name, on) => set(id + "." + name, on, () => el(id).classList.toggle(name, on));
 
-const statIcons = {
-  power: "M9 1 17 9 9 17 1 9ZM9 6 6 9l3 3 3-3Z",
-  tempo: "M1 3h5l5 6-5 6H1l5-6ZM9 3h4l5 6-5 6H9l5-6Z",
-  armor: "M2 2h14v8l-7 7-7-7ZM5 5v4l4 4 4-4V5Z",
-  speed: "M10 1 2 10h5l-1 7 9-10h-5Z",
-};
-
 const tiles = statList.map((s, i) => {
   const tile = document.createElement("button");
   tile.type = "button";
-  tile.innerHTML = `<kbd>${i + 1}</kbd><svg viewBox="0 0 19 18" aria-hidden="true"><path fill-rule="evenodd" d="${statIcons[s.id]}"/></svg>` +
-    `<strong>${s.name}</strong><i>${"<b></b>".repeat(MAX_RANK)}</i><small></small>`;
+  tile.innerHTML = `<kbd data-key="stat${i}"></kbd><strong>${s.name}</strong><i>${"<b></b>".repeat(MAX_RANK)}</i><small></small>`;
   tile.addEventListener("click", () => { spendPoint(s.id); tile.blur(); });
   el("stats").append(tile);
   return { s, tile, pips: [...tile.querySelectorAll("b")], note: tile.querySelector("small") };
@@ -34,10 +26,10 @@ const tiles = statList.map((s, i) => {
 
 // Evolution: two cards with your own tank wearing each part. They take the place of the stat tiles,
 // with keys of their own so a quick upgrade can never choose one by accident.
-const cards = ["Q", "R"].map((key, i) => {
+const cards = [0, 1].map((i) => {
   const card = document.createElement("button");
   card.type = "button";
-  card.innerHTML = `<kbd>${key}</kbd><canvas></canvas><strong></strong><span></span><em></em>`;
+  card.innerHTML = `<kbd data-key="evolve${i}"></kbd><canvas></canvas><strong></strong><span></span><em></em>`;
   card.addEventListener("click", () => { evolve(i); card.blur(); });
   el("evolve").append(card);
   const [name, line, cost] = ["strong", "span", "em"].map((tag) => card.querySelector(tag));
@@ -75,11 +67,9 @@ function showBanner(text, seconds = 2.5) {
   banner.until = time + seconds;
 }
 
-let learned = 0; // seconds since the player has both moved and shot
-function updateHud(dt) {
+function updateHud() {
   // Health, level and experience
-  const hp = Math.ceil(player.hp), full = build.level >= MAX_LEVEL;
-  setText("hp", hp);
+  const full = build.level >= MAX_LEVEL;
   set("level", build.level, (v) => {
     if (v > (el("level").textContent || v)) pop(el("level"), 1.7);
     el("level").textContent = v;
@@ -92,6 +82,7 @@ function updateHud(dt) {
   // Stats
   const evolving = updateEvolution();
   updateTree();
+  updateSettings();
   const canSpend = build.points > 0 && (!evolving || input.help);
   setClass("stats", "open", input.help || canSpend);
   setClass("stats", "help", input.help);
@@ -107,14 +98,8 @@ function updateHud(dt) {
     }
   });
 
-  // Controls: shown until they have been used, then only with Tab
-  if (input.used.move && input.used.fire) learned += dt;
-  setClass("controls", "open", input.help || (learned < 2 && !canSpend && !evolving && !player.dead));
-  setClass("controls", "touch", input.touch);
-
   // One line of state above the dock
   setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : player.inBush ? "Stay still to hide" : "");
-  setText("net", netStatus());
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;

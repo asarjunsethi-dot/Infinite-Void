@@ -1,7 +1,8 @@
-/* One accent (gold), one alert color (red). Everything else is white at different strengths. */
+/* One accent (gold), one alert color (red). Everything else is white at different strengths.
+   Everything on the glass is flat: no edges, no shadows, no pictures where a word is enough. */
 :root { --gold: #ffd166; --red: #ff6b6b; --green: #7fe08a; --glass: rgba(14, 16, 21, 0.72); }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #07080b; }
-body { font: 13px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, 0.8); user-select: none; -webkit-user-select: none; }
+body { font: 13px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, 0.8); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 canvas {
   display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none;
   /* Only the dot is the system cursor, so it never lags. The arcs around it are drawn by the game. */
@@ -13,19 +14,17 @@ canvas {
 #shade { opacity: 0.4; background: radial-gradient(circle farthest-corner, transparent 50%, #000); }
 #hurt { opacity: 0; background: radial-gradient(circle farthest-corner, transparent 55%, #c82828); }
 #map { position: fixed; top: 14px; right: 14px; display: none; pointer-events: none; }
-#sound, #treeButton {
-  position: fixed; top: 8px; left: 8px; z-index: 3; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 6px;
+#gear {
+  position: fixed; top: 12px; left: 12px; z-index: 3; width: 36px; height: 36px; padding: 8px; border: 0; border-radius: 6px;
   color: rgba(255, 255, 255, 0.6); background: none; cursor: pointer; touch-action: manipulation;
 }
-#sound:hover, #treeButton:hover, #treeButton[aria-pressed="true"] { color: #fff; }
-#sound:focus-visible, #treeButton:focus-visible { outline: 2px solid #fff; }
-#treeButton { left: 40px; }
-:is(#sound, #treeButton) svg { display: block; width: 20px; height: 20px; fill: currentColor; }
-:is(#sound, #treeButton) svg path + path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-#sound.muted .on, #sound:not(.muted) .off { display: none; }
+#gear:hover { color: #fff; }
+#gear:focus-visible, .plain:focus-visible, .row button:focus-visible, .row:focus-visible { outline: 2px solid #fff; }
+#gear svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#gear g path { stroke-width: 3; }
+#gear:not(.close) .cross, #gear.close g { display: none; } /* a cross while the skill tree is open */
 
-body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { display: none; }
-#net { position: fixed; top: 16px; left: 80px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
+body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
@@ -36,11 +35,10 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
   position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
 }
-#vitals { display: flex; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
-#level { min-width: 26px; text-align: right; font-size: 18px; color: var(--gold); }
-#hp { min-width: 26px; font-size: 13px; color: #fff; }
+#vitals { position: relative; }
+#level { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold); text-shadow: 0 1px 2px #000; }
 #bars { width: min(240px, 46vw); display: grid; gap: 3px; }
-#bars div { position: relative; height: 8px; border-radius: 4px; background: var(--glass); overflow: hidden; }
+#bars div { position: relative; height: 6px; border-radius: 3px; background: var(--glass); overflow: hidden; }
 #bars div + div { height: 3px; }
 #bars i { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width 0.12s; }
 /* The health you just lost stays for a moment, then drains */
@@ -49,7 +47,6 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 #bars #lost { background: rgba(255, 255, 255, 0.55); transition: width 0.45s 0.2s; }
 #bars div + div i { background: var(--gold); }
 #dock.low #life { background: var(--red); }
-#dock.low #hp { color: var(--red); }
 #state { font-size: 12px; min-height: 16px; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px #000; }
 #points { font-size: 12px; font-weight: 600; color: var(--gold); text-shadow: 0 1px 2px #000; }
 #points:empty { display: none; }
@@ -57,50 +54,43 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 #stats { display: none; gap: 6px; }
 #stats.open { display: flex; animation: rise 0.18s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-/* Tiles are the same blocks as the buttons on the screens */
 #stats button, #evolve button, #boost {
-  --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22);
-  position: relative; width: 74px; margin-bottom: 4px; padding: 10px 8px 9px; display: grid; justify-items: center; gap: 5px;
-  font: inherit; color: #fff; background: var(--top); border: 0; border-radius: 5px;
-  box-shadow: inset 0 -1.5px 0 var(--lit), 0 4px 0 var(--front);
-  pointer-events: auto; cursor: pointer; touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
+  position: relative; padding: 8px 0 10px; display: grid; justify-items: center; gap: 6px; font: inherit; color: #fff;
+  background: rgba(16, 18, 24, 0.88); border: 0; border-radius: 6px; pointer-events: auto; cursor: pointer; touch-action: manipulation; transition: background 0.12s;
 }
-#stats button:hover:enabled, #evolve button:hover { --top: #414858; }
-#stats button:focus-visible, #evolve button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-#stats button:active:enabled, #evolve button:active, #boost:active { transform: translateY(3px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 1px 0 var(--front); }
-#stats button:disabled { --top: #232731; --front: #14161c; --lit: rgba(255, 255, 255, 0.1); cursor: default; color: rgba(255, 255, 255, 0.65); }
-#stats svg { width: 18px; height: 18px; fill: currentColor; }
-#stats button:enabled svg { fill: var(--gold); }
-#stats strong { font-size: 12px; font-weight: 600; }
-#stats kbd, #evolve kbd { position: absolute; top: 6px; left: 8px; font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+#stats button { width: min(76px, 25vw - 10px); }
+#stats button:hover:enabled, #evolve button:hover { background: rgba(52, 58, 72, 0.92); }
+#stats button:focus-visible, #evolve button:focus-visible { outline: 2px solid #fff; }
+#stats button:disabled { cursor: default; color: rgba(255, 255, 255, 0.55); }
+#stats strong { font-size: 12px; line-height: 16px; font-weight: 600; }
+#dock kbd, #boost kbd { max-width: 100%; box-sizing: border-box; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 11px/14px system-ui, sans-serif; color: rgba(255, 255, 255, 0.5); }
 #stats i { display: flex; gap: 2px; }
 #stats b { width: 7px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.2); }
 #stats b.on { background: var(--gold); }
-#stats small { display: none; font-size: 11px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; }
-#stats.help button { width: 112px; }
+#stats small { display: none; font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, 0.65); }
+#stats.help button { width: 116px; align-content: start; }
 #stats.help small { display: block; }
 
 /* Evolution: two cards in the place of the stat tiles */
 #evolve { display: none; gap: 8px; }
 #evolve.open { display: flex; animation: rise 0.18s ease-out; }
 #evolve button { width: min(168px, 44vw); padding: 8px 8px 12px; gap: 0; line-height: 16px; }
+#evolve kbd { position: absolute; top: 8px; left: 6px; }
 #evolve canvas { width: 100%; height: 84px; cursor: inherit; pointer-events: none; }
 #evolve strong { font-size: 15px; line-height: 20px; }
 #evolve span { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
 #evolve em { font-size: 12px; font-style: normal; color: var(--red); }
 
 /* Rocket boost: fills with gold while it recharges */
-#boost { position: fixed; right: 24px; bottom: 24px; display: none; width: 74px; margin: 0; font-size: 12px; font-weight: 600; }
+#boost { position: fixed; right: 24px; bottom: 20px; display: none; width: 84px; gap: 2px; font-size: 12px; font-weight: 600; }
 #boost.open { display: grid; align-content: center; }
-#boost kbd { font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
-#boost.wait { background: linear-gradient(90deg, #7d6a3c var(--done, 0%), #232731 var(--done, 0%)); }
+#boost.wait { background: linear-gradient(90deg, rgba(125, 106, 60, 0.85) var(--done, 0%), var(--glass) var(--done, 0%)); }
 
-#controls { display: none; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 12px; text-shadow: 0 1px 2px #000; }
-#controls.open { display: flex; }
-#controls kbd { font: 600 11px system-ui, sans-serif; padding: 2px 6px; margin-right: 3px; border-radius: 4px; background: var(--glass); color: #fff; }
-#controls .thumb, #controls.touch .desk { display: none; }
-#controls.touch .thumb { display: inline; }
-@media (pointer: coarse) { :is(#sound, #treeButton) { top: 4px; left: 4px; width: 40px; height: 40px; padding: 10px; } #treeButton { left: 44px; } #net { left: 92px; } :is(#stats, #evolve, #boost) kbd { display: none; } #boost { width: 84px; height: 64px; bottom: 222px; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+@media (pointer: coarse) {
+  #gear { top: 4px; left: 4px; width: 44px; height: 44px; padding: 12px; }
+  :is(#dock, #boost) kbd { display: none; }
+  #boost { height: 64px; bottom: 222px; }
+}
 /* The skill tree: your tank on top, its evolutions below. Only the tanks you can pick take clicks */
 #tree {
   position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 190px; display: grid; place-items: center; pointer-events: none;
@@ -157,7 +147,7 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 #loading.failed .track i { background: var(--red); }
 
 /* Classes: just the tanks. The chosen one is lit, the others step back */
-#classes, #traits, #name, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
+#classes, #name, #play, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
 #classes { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; }
 .class { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
 .class:hover { opacity: 0.8; }
@@ -170,13 +160,6 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 .class span { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
 #classLine { margin-top: 8px; }
 
-#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
-#traits div { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.7); }
-#traits i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
-#traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
-#traits .better b { background: var(--gold); }
-#traits .worse b { background: var(--red); }
-
 #name {
   height: 40px; margin-top: 24px; padding: 0; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
   font: 600 17px system-ui, sans-serif; color: #fff; text-align: center; background: none; user-select: text; -webkit-user-select: text;
@@ -184,31 +167,56 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 #name::placeholder { color: rgba(255, 255, 255, 0.55); }
 #name:focus { outline: 0; border-color: var(--gold); }
 
-/* Buttons are blocks from the arena: a lit top face, a darker front, and they sink when pressed */
+/* One filled button for the main step, dark ones beside it, plain words for the rest */
 .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 24px; }
 .go {
-  --top: var(--gold); --front: #c9792c; --lit: rgba(255, 255, 255, 0.55);
-  display: block; width: 100%; height: 48px; margin: 0 0 6px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
-  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--top);
-  box-shadow: inset 0 -1.5px 0 var(--lit), 0 6px 0 var(--front); touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
+  display: block; width: 100%; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--gold); touch-action: manipulation; transition: background 0.12s;
 }
-.go.quiet { --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); color: #fff; }
-.go:hover:enabled { --top: #ffdc8a; }
-.go.quiet:hover:enabled { --top: #414858; }
-.go:active:enabled { transform: translateY(4px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 2px 0 var(--front); }
+.go.quiet { color: #fff; background: #2a2f3a; }
+.go:hover:enabled { background: #ffdc8a; }
+.go.quiet:hover:enabled { background: #383e4c; }
+.go:active:enabled, .plain:active { opacity: 0.8; }
 .go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-/* Waiting to respawn: the same dark block, filling with gold from the left */
+#play { margin-top: 24px; }
+.plain { padding: 8px 12px; border: 0; border-radius: 6px; font: 600 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); background: none; cursor: pointer; touch-action: manipulation; }
+.plain:hover { color: #fff; }
+#customize { margin-top: 12px; }
+#version { order: 1; font-size: 12px; color: rgba(255, 255, 255, 0.55); } /* after the space below the column: the bottom of the screen */
+
+/* Waiting to respawn: a dark button, filling with gold from the left */
 .go:disabled {
-  --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); cursor: default; color: rgba(255, 255, 255, 0.8);
+  cursor: default; color: rgba(255, 255, 255, 0.8);
   background: linear-gradient(90deg, #7d6a3c var(--done, 0%), #2a2f3a var(--done, 0%));
 }
 
-/* The customize window */
-#custom {
+/* The two windows: customize and settings */
+#custom, #settings {
   width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); box-sizing: border-box; padding: 16px 24px 24px; border: 0; border-radius: 8px;
   color: rgba(255, 255, 255, 0.7); background: #171a21; font: 13px/16px system-ui, sans-serif; overflow-y: auto; zoom: var(--ui, 1);
 }
-#custom::backdrop { background: rgba(7, 8, 11, 0.7); }
+dialog::backdrop { background: rgba(7, 8, 11, 0.7); }
+#settings { width: min(560px, calc(100vw - 24px)); }
+#settings h2 { margin: 0 0 8px; font-size: 20px; line-height: 32px; color: #fff; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 0; border: 0; font: 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.8); background: none; }
+button.row, label.row { cursor: pointer; }
+.row[hidden] { display: none; }
+button.row span { color: var(--gold); }
+#keyList { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 0 32px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+#keyList button { flex: none; width: 104px; height: 28px; padding: 0 4px; border: 0; border-radius: 5px; font: 600 13px system-ui, sans-serif; color: #fff; background: #2a2f3a; cursor: pointer; }
+#keyList button:hover { background: #383e4c; }
+#keyList button.waiting { color: #1b1503; background: var(--gold); }
+#settings p { margin: 8px 0; min-height: 16px; }
+#touchNote, #settings.touch :is(#keyList, #keyNote, #resetKeys) { display: none; }
+#settings.touch #touchNote { display: block; }
+#settings footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; margin: 8px 0 -8px; font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+#resetKeys { flex: none; padding-right: 0; font-size: 13px; }
+/* The switch */
+#soundOn { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: #2a2f3a; cursor: pointer; transition: background 0.12s; }
+#soundOn::before { content: ""; display: block; width: 14px; height: 14px; margin: 3px; border-radius: 50%; background: #fff; transition: transform 0.12s; }
+#soundOn:checked { background: var(--gold); }
+#soundOn:checked::before { transform: translateX(16px); background: #1b1503; }
+#soundOn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #custom canvas { display: block; width: 100%; height: 168px; cursor: inherit; }
 /* The negative margin puts the outer swatches exactly on the edges of the text and the button */
 #custom fieldset { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 0 calc(11px - 5%) 16px; padding: 0; border: 0; min-width: 0; }
@@ -233,9 +241,10 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
   .class canvas { height: 64px; }
   .class { gap: 0; }
   #classLine { margin-top: 4px; }
-  #traits { margin-top: 12px; }
   #name { height: 36px; margin-top: 8px; }
-  .buttons { margin-top: 16px; }
+  .buttons, #play { margin-top: 16px; }
+  #customize { margin-top: 4px; padding: 4px 12px; }
+  #settings { padding: 12px 20px 16px; }
   .go { height: 40px; }
   #custom { padding: 12px 20px 16px; }
   #custom canvas { height: 108px; }
@@ -244,24 +253,29 @@ body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { displ
 /* The tree on small screens: names only in the last row, and only the bars below it when there is no room */
 #tree.open ~ #boost { visibility: hidden; }
 @media (max-width: 640px) {
-  #stats.help button { width: 74px; }
-  #stats.help small, #tree.open ~ #dock #controls { display: none; }
+  #stats.help button { width: min(76px, 25vw - 10px); }
+  #stats.help small { display: none; }
+  #keyList { column-gap: 16px; }
+  #keyList button { width: 84px; font-size: 12px; }
+  .row { font-size: 13px; line-height: 16px; }
   #tree strong { font-size: 12px; }
   .wires ~ .wires ~ button span { display: none; }
   .wires b { font-size: 11px; top: -6px; }
 }
 @media (max-height: 520px) {
+  #evolve canvas { height: 48px; }
+  #evolve button { padding: 6px 8px 8px; }
   #tree { padding: 12px 16px 64px; }
   #tree span { display: none; }
   #tree canvas { height: 15vh; }
   .wires { height: 14px; margin: 2px 0; }
   .wires b { top: -2px; }
-  #tree.open ~ #dock :is(#stats, #controls, #points, #state) { display: none; }
+  #tree.open ~ #dock :is(#stats, #points, #state) { display: none; }
 }
 /* Phones held upright */
 @media (max-width: 480px) {
+  #keyList { grid-auto-flow: row; grid-template: none; }
   .class canvas { height: 76px; }
-  #traits { gap: 12px; }
   .buttons { column-gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

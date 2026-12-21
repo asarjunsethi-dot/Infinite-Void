@@ -456,7 +456,7 @@ function frame(now) {
   updateCamera(dt);
   updateEffects(dt);
   updateView(dt);
-  updateHud(dt);
+  updateHud();
   updateScreens(dt);
 
   // Behind the title the arena is dim and drifts slowly, so painting every second frame is enough
@@ -480,7 +480,6 @@ function frame(now) {
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
   for (const r of net.remotes.values()) if (!r.dead && canSee(r) && nearCamera(r.x, r.y, 80)) items.push({ y: r.y, draw: () => drawRemote(r) });
-  if (!dummy.dead && nearCamera(dummy.x, dummy.y, 80)) items.push({ y: dummy.y, draw: drawDummy });
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) items.push({ y: s.y, draw: () => drawShape(s) });
   for (const h of shards) if (nearCamera(h.x, h.y, 30)) items.push({ y: h.y, draw: () => drawShard(h) });
   for (const p of projectiles) if (nearCamera(p.x, p.y, 200)) items.push({ y: p.y, draw: () => drawProjectile(p) });

@@ -6,7 +6,9 @@ A browser game prototype built with plain HTML5 Canvas and JavaScript.
 
 ## Controls
 - W, A, S, D: move
-- Mouse: aim and rotate
+- Mouse: aim, left click shoots, right click focuses
+- Tab: skill tree
+- Escape or the gear: settings, where every key can be changed
 
 ## Run locally
 Open `index.html` in a browser, or run `npx serve .`

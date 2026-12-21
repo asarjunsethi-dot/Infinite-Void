@@ -34,6 +34,12 @@ function isInBush(x, y) {
   return hasCell(cellOf(x), cellOf(y));
 }
 
+// True when any grass block touches the rectangle from (x0, y0) to (x1, y1)
+function grassWithin(x0, y0, x1, y1) {
+  for (let i = cellOf(x0); i <= cellOf(x1); i++) for (let j = cellOf(y0); j <= cellOf(y1); j++) if (hasCell(i, j)) return true;
+  return false;
+}
+
 // Build the layout once, seeded so every player sees the same bushes
 {
   const rand = makeRandom(4242);

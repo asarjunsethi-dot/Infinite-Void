@@ -67,6 +67,7 @@ function receive(type, d) {
     return;
   }
   if (type === "field") { receiveField(d); return; }
+  if (type === "hello") { welcome(d.id); return; } // someone on the title screen asks for the shapes
   let r = net.remotes.get(d.id);
   if (!r) {
     if (type !== "state") return;
@@ -93,8 +94,8 @@ function receive(type, d) {
     r.hidden = !!d.h;
     r.hp = typeof d.hp === "number" ? d.hp : classOf(r).health;
     r.shield = !!d.s;
-    r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * 1.9));
-    r.body = limited(d.b, classOf(r).body, classOf(r).body + 18);
+    r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
+    r.body = limited(d.b, classOf(r).body, classOf(r).body + 3 * MAX_RANK);
     receiveShapeNews(d);
     r.heard = time;
     if (d.d) markDown(r);
@@ -117,7 +118,7 @@ function receive(type, d) {
     kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
     r.muzzle = 1;
     playShot(r);
-    const power = { damage: limited(d.m, c.damage, c.damage * 1.54), pellet: limited(d.v, c.pellet, c.pellet * 1.3), range: c.range };
+    const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
     for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
   }
@@ -138,10 +139,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-4", {
+  const ch = client.channel("infinite-void-arena-5", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field", "drone"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "hello"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -226,7 +227,8 @@ function canSee(r) {
 }
 
 function netStatus() {
-  if (net.mode === "online") return `Online · ${net.count}`;
-  if (net.mode === "local") return `Local (${net.reason}) · ${net.count}`;
+  const people = net.count === 1 ? "1 player" : net.count + " players";
+  if (net.mode === "online") return `Online, ${people}`;
+  if (net.mode === "local") return `Offline (${net.reason})`;
   return "Connecting";
 }
