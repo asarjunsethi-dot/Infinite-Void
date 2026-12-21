@@ -1,1 +1,15 @@
-# Infinite-Void
+# Infinite Void
+
+A browser game prototype built with plain HTML5 Canvas and JavaScript.
+
+## Controls
+- W, A, S, D: move
+- Mouse: aim and rotate
+
+## Run locally
+Open `index.html` in a browser, or run `npx serve .`
+
+## Deploy
+Static site. Vercel deploys it as is: import this repository in Vercel, framework preset "Other", no build command, output directory `.`.
+
+See [CHANGELOG.md](CHANGELOG.md) for the update history.
