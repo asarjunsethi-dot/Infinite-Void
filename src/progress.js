@@ -55,7 +55,6 @@ function spendPoint(id) {
 }
 
 function gainXp(amount) {
-  if (amount > 0) life.xp += amount;
   if (amount <= 0 || build.level >= MAX_LEVEL) return;
   build.xp += amount;
   const from = build.level;
@@ -67,9 +66,10 @@ function gainXp(amount) {
   }
 }
 
-// Knocked out: come back at half the level with every point free to spend again
-function loseProgress() {
-  build.level = Math.max(1, Math.floor(build.level / 2));
+// Knocked out: half the level, with every point free to spend again. Going home starts over at level 1.
+const loseProgress = () => setLevel(Math.max(1, Math.floor(build.level / 2)));
+function setLevel(level) {
+  build.level = level;
   build.xp = 0;
   build.points = pointsAt(build.level);
   build.stats = {};

@@ -111,12 +111,11 @@ function knockOut(byId) {
   effects.shake = 9;
   input.auto = false;
   shatter(player, playerColors[net.color]);
-  life.level = build.level;
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
   net.send("down", { id: net.id, by: byId, lv: build.level });
   loseProgress();
-  showKnockOut(killer, !byId);
+  showKnockOut(killer);
 }
 
 // Enter the arena, for the first time or again. The first life starts near the training dummy.

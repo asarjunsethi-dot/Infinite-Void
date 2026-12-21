@@ -1,5 +1,5 @@
-// The screens around a fight: title and knocked out. Both use the same class cards, and every tank
-// on them is painted by the game's own drawing code, so models never differ from the arena.
+// The screens around a fight: title and knocked out, each with only what a player decides there.
+// The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
 const profile = { name: "", color: net.color, cls: 0 };
@@ -37,37 +37,24 @@ function paintTankOn(canvas, tank, colors, zoom) {
   try { paintBlock({ x: 0, y: 0, vx: 0, vy: 0, ...tank }, colors); } finally { ctx = main; }
 }
 
-// ---------- Class cards ----------
-const cardSets = [];
-function buildCards(holder, group) {
-  const cards = classList.map((c, i) => {
-    const card = document.createElement("label");
-    card.className = "card";
-    const pick = document.createElement("input");
-    pick.type = "radio";
-    pick.name = group;
-    pick.addEventListener("change", () => chooseClass(i));
-    const picture = document.createElement("canvas");
-    const name = document.createElement("strong");
-    name.textContent = c.name;
-    const [good, bad] = ["good", "bad"].map((kind) => {
-      const line = document.createElement("span");
-      line.className = kind;
-      line.textContent = c[kind];
-      return line;
-    });
-    card.append(pick, picture, name, good, bad);
-    holder.append(card);
-    return { pick, picture };
-  });
-  cardSets.push({ holder, cards });
-}
-buildCards(el("titleClasses"), "titleClass");
-buildCards(el("downClasses"), "downClass");
+// ---------- Classes ----------
+const picks = classList.map((c, i) => {
+  const choice = document.createElement("label");
+  choice.className = "class";
+  const pick = document.createElement("input");
+  pick.type = "radio";
+  pick.name = "class";
+  pick.addEventListener("change", () => chooseClass(i));
+  const picture = document.createElement("canvas");
+  const name = document.createElement("span");
+  name.textContent = c.name;
+  choice.append(pick, picture, name);
+  el("classes").append(choice);
+  return { pick, picture };
+});
 
-function paintCards(holder) {
-  const set = cardSets.find((s) => s.holder === holder);
-  set.cards.forEach(({ picture }, i) => {
+function paintClasses() {
+  picks.forEach(({ picture }, i) => {
     // The chosen tank looks around; the others hold still and are painted only when they change
     const look = i === profile.cls ? "" : [profile.color, picture.clientWidth, picture.clientHeight].join();
     if (look && picture.dataset.look === look) return;
@@ -77,35 +64,10 @@ function paintCards(holder) {
   });
 }
 
-// Every trait of the chosen class next to Normal: gold where it is better, red where it is worse.
-// Bars start at zero and end at the best class; the notch marks Normal.
-const traits = [
-  ["Health", (c) => c.health, (v) => v],
-  ["Damage", (c) => c.damage * c.pellets, (v) => v],
-  ["Fire rate", (c) => 1 / c.rate, (v) => v.toFixed(1)],
-  ["Range", (c) => c.range, (v) => v],
-  ["Speed", (c) => c.speed, (v) => v],
-];
-const traitBars = traits.map(([label, value, format]) => {
-  const row = document.createElement("div");
-  row.innerHTML = `<span>${label}</span><strong></strong><em></em><i><b></b><u></u></i>`;
-  el("traits").append(row);
-  const [number, change, fill, notch] = ["strong", "em", "b", "u"].map((tag) => row.querySelector(tag));
-  const best = Math.max(...classList.map(value)), normal = value(classList[0]);
-  notch.style.left = 100 * normal / best + "%";
-  return (c) => {
-    const percent = Math.round(100 * (value(c) / normal - 1));
-    number.textContent = format(value(c));
-    change.textContent = percent ? (percent > 0 ? "+" : "\u2212") + Math.abs(percent) + "%" : "";
-    row.className = percent > 0 ? "better" : percent < 0 ? "worse" : "";
-    fill.style.width = 100 * value(c) / best + "%";
-  };
-});
-
 function chooseClass(i) {
   profile.cls = i;
-  for (const { cards } of cardSets) cards[i].pick.checked = true;
-  traitBars.forEach((show) => show(classList[i]));
+  picks[i].pick.checked = true;
+  setText("classLine", classList[i].line);
   applyProfile();
 }
 
@@ -142,37 +104,39 @@ function showScreen(id) {
   document.body.classList.toggle("playing", !id);
 }
 
+// Home: leave the arena and start over, free to pick another class, name or color
 function openTitle() {
   if (phase === "play") net.send("bye", { id: net.id });
   phase = "title";
   player.away = player.dead = true;
+  setLevel(1);
   releaseInput();
   showScreen("title");
 }
 
+// A first life takes the class chosen on the title; coming back keeps the tank you had
 function enterArena(firstLife) {
   document.activeElement?.blur();
   phase = "play";
   player.away = false;
-  player.cls = profile.cls;
+  if (firstLife) player.cls = profile.cls;
   applyBuild();
   respawn(firstLife);
-  startLife();
   showScreen(null);
 }
 
 el("titleForm").addEventListener("submit", (e) => { e.preventDefault(); if (phase === "title") enterArena(true); });
 el("respawn").addEventListener("click", () => { if (canReturn()) enterArena(false); });
-el("toTitle").addEventListener("click", openTitle);
+el("home").addEventListener("click", openTitle);
 const canReturn = () => phase === "play" && player.dead && time >= player.respawnAt;
 
-// Keys on the screens: 1 to 4 choose a class, Enter or Space starts
+// Keys on the screens: 1 to 4 choose a class on the title, Enter or Space starts or respawns
 addEventListener("keydown", (e) => {
   const typing = e.target === el("name");
   const onScreen = phase === "title" || (phase === "play" && player.dead);
   if (!onScreen || typing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
-  if (n) chooseClass(n[1] - 1);
+  if (n && phase === "title") chooseClass(n[1] - 1);
   // A focused button or link handles its own Enter and Space
   if ((e.code === "Enter" || e.code === "Space") && e.target.tagName !== "BUTTON") {
     e.preventDefault();
@@ -181,21 +145,10 @@ addEventListener("keydown", (e) => {
   }
 });
 
-// ---------- The life that just ended ----------
-const life = { start: 0, kos: 0, xp: 0, level: 1 };
-function startLife() { Object.assign(life, { start: time, kos: 0, xp: 0 }); }
-
-function showKnockOut(killer, crashed) {
-  const secs = Math.floor(time - life.start);
-  el("downTitle").textContent = killer ? killer.name : crashed ? "You crashed" : "Knocked out";
-  el("downBy").textContent = killer ? `knocked you out · level ${killer.level || 1} ${classOf(killer).name}` : crashed ? "Shapes hit back when you ram them" : "Your opponent has left";
-  el("killer").hidden = !killer;
-  life.killer = killer && { cls: killer.cls, colors: playerColors[killer.color] || playerColors[0] };
-  el("lifeTime").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-  el("lifeKos").textContent = life.kos;
-  el("lifeXp").textContent = Math.round(life.xp);
-  el("levelFrom").textContent = life.level;
-  el("levelTo").textContent = build.level;
+// ---------- Knocked out ----------
+function showKnockOut(killer) {
+  el("downTitle").textContent = killer ? `Knocked out by ${killer.name}` : "Knocked out";
+  el("respawn").textContent = `Respawn at level ${build.level}`;
   showScreen("down");
 }
 
@@ -214,20 +167,11 @@ function updateScreens(dt) {
     const a = titleTime * (calmMotion.matches ? 0 : 0.03) + 0.6;
     camera.x = Math.cos(a) * 900;
     camera.y = Math.sin(a) * 900;
-    paintCards(el("titleClasses"));
-    const n = net.remotes.size;
-    setText("online", net.mode === "online" ? (n === 0 ? "Nobody is playing right now" : n === 1 ? "1 player in the arena" : `${n} players in the arena`)
-      : `Local play only (${net.reason})`);
+    paintClasses();
   }
   if (phase === "play" && player.dead) {
-    paintCards(el("downClasses"));
-    if (life.killer) paintTankOn(el("killer"), { cls: life.killer.cls, angle: 0.55, bodyAngle: 0.25 }, life.killer.colors, 1.4);
     const left = player.respawnAt - time;
-    setText("respawn", left > 0 ? `Return in ${Math.ceil(left)}` : "Return to the arena");
-    set("respawnReady", left <= 0, (ready) => {
-      el("respawn").disabled = !ready;
-      if (ready) el("respawn").focus({ preventScroll: true });
-    });
+    set("respawnReady", left <= 0, (ready) => { el("respawn").disabled = !ready; });
     set("wait", (100 * Math.min(1, 1 - left / combat.respawn)).toFixed(0), (v) => el("respawn").style.setProperty("--done", v + "%"));
   }
 }

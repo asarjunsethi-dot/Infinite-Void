@@ -40,9 +40,8 @@
   <form id="titleForm">
     <div id="title" class="screen">
       <h1>VOID</h1>
-      <p id="online"></p>
-      <fieldset id="titleClasses" class="cards"><legend>Class</legend></fieldset>
-      <div id="traits"></div>
+      <fieldset id="classes"><legend>Class</legend></fieldset>
+      <p id="classLine" aria-live="polite"></p>
       <div id="identity">
         <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
         <fieldset id="colors"><legend>Color</legend></fieldset>
@@ -52,18 +51,11 @@
   </form>
 
   <div id="down" class="screen">
-    <canvas id="killer"></canvas>
     <h2 id="downTitle"></h2>
-    <p id="downBy"></p>
-    <dl>
-      <div><dt>Survived</dt><dd id="lifeTime"></dd></div>
-      <div><dt>Knock outs</dt><dd id="lifeKos"></dd></div>
-      <div><dt>Experience</dt><dd id="lifeXp"></dd></div>
-      <div><dt>Level</dt><dd><span id="levelFrom"></span><svg viewBox="0 0 16 10" aria-label="down to"><path d="M0 4h11V0l5 5-5 5V6H0Z"/></svg><b id="levelTo"></b></dd></div>
-    </dl>
-    <fieldset id="downClasses" class="cards small"><legend>Class for your next life</legend></fieldset>
-    <button id="respawn" class="go" type="button" disabled></button>
-    <button id="toTitle" class="plain" type="button">Change name or color</button>
+    <div id="choices">
+      <button id="respawn" class="go" type="button" disabled></button>
+      <button id="home" class="go quiet" type="button">Home, start over</button>
+    </div>
   </div>
 
   <script src="src/boot.js"></script>

@@ -42,7 +42,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/screens.js` | `phase` flow (loading, title, play), title, class cards, saved profile, knocked out screen, `enterArena` |
+| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`) |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
@@ -79,15 +79,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 ## Skill tree plan (chosen by the user on 2026-12-21)
 
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
-- Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title and
-  after a knock out. This replaces the evolution at level 5.
+- Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title only. This replaces the evolution at level 5.
 - Stage two: evolution at level 15 (two forms for each class, 8 in total), plus named combo bonuses shown on the tiles (example: high Speed and high Power gives
   Battering Ram).
 - Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on
   Space with a cooldown (right click is now focus; Space is kept free for this).
 - Evolutions and major skills change the body; plain stat points stay invisible.
 - Limits: level cap 30, 6 ranks per stat, and each path carries a built in weakness.
-- Knocked out: lose half the level and choose again. The user first chose a full
+- Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for something far more minimal: tiles that appear only with a point to spend.
 - The user plays and corrects each stage before the next begins.
 
@@ -101,8 +100,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
-- Tradeoffs must be visible (user request): `good` and `bad` in `classList` on every class card, trait bars
-  compare with Normal. Gold is better, red is worse.
+- Title and knocked out screens stay minimal (user request, 0.18.0): cards, trait bars, life summary and
+  killer portrait were built in 0.16.0 and 0.17.0 and removed. Do not bring them back. The tradeoff is one
+  short `line` in `classList`, shown for the chosen class only.
+- Knocked out: Respawn (same class, half the level) or Home (level 1, choose everything again).
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
@@ -144,6 +145,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Seconds of steady fire to knock out a Normal, by calculation: Shotgun 1.5, Sniper 1.9, Normal 1.9, Tank 2.7.
 - 2026-12-21 (0.17.0): title and knocked out layouts at four screen sizes, black tanks seen by a second
   player, saved color, class changes. Local mode only.
+- 2026-12-21 (0.18.0): respawn and home rules, a second player's view of both, both screens at five sizes.
+  Local mode only.
 
 ## Open items
 

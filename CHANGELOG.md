@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.18.0 (2026-12-21): minimal title and knocked out screens
+- Title: the name, four tanks, one line with the tradeoff of the chosen class, your name, colors, Play.
+  Cards, trait bars and percentages are gone.
+- Knocked out: who did it and two choices. Respawn keeps the same tank at half your level, with the
+  points free to spend again. Home starts over at level 1 with a free choice of class, name and color.
+- The class can no longer be changed on the knocked out screen.
+
 ## 0.17.0 (2026-12-21): VOID, visible tradeoffs, black
 - The game is now called VOID. Web addresses, the repository and saved profiles keep their names.
 - Every class card, on the title and after a knock out, says what the class is best at (gold, up) and
