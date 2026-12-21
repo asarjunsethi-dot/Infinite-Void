@@ -60,7 +60,7 @@ function updateEvolution() {
   }));
   if (options && !input.help) cards.forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / 72, 10, 1);
+    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / 78, 6, 1);
   });
 
   // The boost button, filling while it recharges
@@ -144,7 +144,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : time < player.chillUntil ? "Slowed" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;

@@ -101,38 +101,37 @@ body:not(.testing) :is(#testBar, #testClasses) { display: none; }
   :is(#dock, #boost) kbd { display: none; }
   #boost { height: 64px; bottom: 222px; }
 }
-/* The skill tree: your tank on top, its evolutions below. Only the tanks you can pick take clicks */
+/* The skill tree: names, thin lines, one picture and one line of text. Only what you can pick takes clicks */
 #tree {
   position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 190px; display: grid; place-items: center; pointer-events: none;
   background: rgba(7, 8, 11, 0.88); visibility: hidden; opacity: 0; transition: opacity 0.15s, visibility 0.15s;
 }
 #tree.open { visibility: visible; opacity: 1; }
-#tree > div { width: min(720px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Plain names on one line of dots and strokes; the only picture is your own tank */
+#tree > div { width: min(640px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
+#tree canvas { grid-column: span 4; width: 160px; max-width: 100%; height: min(112px, 16vh); cursor: inherit; }
 #tree button {
-  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 2px; border: 0; border-radius: 6px; background: none;
-  font: 12px/16px system-ui, sans-serif; color: rgba(255, 255, 255, 0.55); transition: opacity 0.2s;
+  padding: 4px 8px; border: 0; background: none; white-space: nowrap;
+  font: 500 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.5); transition: color 0.15s;
 }
-#tree canvas { width: 160px; max-width: 100%; height: min(96px, 14vh); cursor: inherit; pointer-events: none; }
-#tree strong { font-size: 14px; line-height: 20px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
-#tree em { font-style: normal; color: var(--red); display: none; }
-#tree .on strong { color: var(--gold); }
-#tree .now strong { color: #fff; }
-#tree button.lost { opacity: 0.3; }
+#tree button.on { color: var(--gold); }
+#tree button.now { color: #fff; }
+#tree button.lost { color: rgba(255, 255, 255, 0.2); }
 #tree button.now, .testing #tree button { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
-#tree .now em, .testing #tree em { display: block; }
-#tree button.now, .testing #tree button:hover { background: rgba(255, 255, 255, 0.07); }
-#tree button.now { margin: 0 6px; }
-#tree button.now:hover { background: rgba(255, 255, 255, 0.14); }
-#testClasses { grid-column: span 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
+#tree button.now:hover { color: var(--gold); }
+.testing #tree button:not(.on):hover { color: #fff; }
+#treeNote { grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
+#treeNote :is(em, b):not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
+#treeNote b:not(:empty) { font-weight: 600; color: #fff; }
+#testClasses { grid-column: span 4; justify-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
 #testClasses button { font-size: 13px; line-height: 24px; font-weight: 600; }
 #testClasses [aria-pressed="true"] { color: var(--gold); }
-.wires { grid-column: span 4; position: relative; height: 28px; margin: 4px 0; }
+.wires { grid-column: span 4; justify-self: stretch; position: relative; height: 24px; margin: 2px 0; }
 .wires svg { display: block; width: 100%; height: 100%; }
-.wires b { position: absolute; left: 0; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
-.wires path { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.wires path.on, .wires path.now { stroke: var(--gold); }
-.wires path.lost { stroke: rgba(255, 255, 255, 0.1); }
+.wires b { position: absolute; left: 0; top: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.35); }
+.wires path { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.wires path.on { stroke: var(--gold); }
+.wires path.now { stroke: rgba(255, 255, 255, 0.6); }
+.wires path.lost { stroke: rgba(255, 255, 255, 0.07); }
 
 /* Screens: loading, title and knocked out share one centered column. Everything in it keeps the same
    left and right edge and sits on an 8 pixel grid. --ui (boot.js) grows it on large windows. */
@@ -284,21 +283,19 @@ button.row span { color: var(--gold); }
   #keyList { column-gap: 16px; }
   #keyList button { width: 84px; font-size: 12px; }
   .row { font-size: 13px; line-height: 16px; }
-  #tree strong { font-size: 12px; }
-  .wires ~ .wires ~ button span { display: none; }
-  .wires b { font-size: 11px; top: -6px; }
+  #tree button { padding: 4px 2px; font-size: 12px; }
+  .wires b { font-size: 11px; top: 0; }
 }
 @media (max-height: 520px) {
   #evolve canvas { height: 48px; }
   #evolve button { padding: 6px 8px 8px; }
   #tree { padding: 12px 16px 64px; }
-  #tree span { display: none; }
   #tree canvas { height: 17vh; }
   #testClasses { margin: 24px 0 0; }
   #tree button { padding: 1px 2px; }
-  .testing #tree em { display: none; }
+  #treeNote { margin-top: 6px; }
   .wires { height: 14px; margin: 2px 0; }
-  .wires b { top: -2px; }
+  .wires b { top: 0; }
   #tree.open ~ #dock :is(#stats, #points, #state) { display: none; }
   .testing #tree.open ~ #dock #stats { display: flex; }
   .testing #tree { padding-bottom: 104px; }

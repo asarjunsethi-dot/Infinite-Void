@@ -17,19 +17,24 @@ function updateShooting(dt) {
   if ((!input.fire && !mouse.clicked) || fireTimer > 0) return;
   mouse.clicked = false;
   // Carry over the part of a frame we were late by, so the rate is the same on every screen
-  fireTimer = Math.max(fireTimer, -dt) + tune.rate;
+  fireTimer = Math.max(fireTimer, -dt) + tune.rate * numbOf(player);
 
-  const angles = aimedShot();
-  const c = classOf(player);
-  for (const a of angles) projectiles.push(makePellet(player, net.id, a, tune));
-  sendShot(angles);
+  fireVolley(player.hidden && hasPart(player, "ambush") ? SLY : 0);
   fireRocket();
-  playShot(player);
-  kick(player, -Math.cos(player.angle), -Math.sin(player.angle), c.kick); // recoil: the block jolts back
-  player.muzzle = 1;
+  planEcho();
   if (time < player.shieldUntil) { player.shieldUntil = 0; sendStateNow(); } // no shooting from behind the shield
   player.lastActive = time; // shooting reveals you
   player.lastShot = time;   // and pauses health regeneration
+}
+
+// One shot with every pellet of the class. kind: 0, SLY or ECHO (evolve.js)
+function fireVolley(kind) {
+  const angles = aimedShot(), power = { ...tune, damage: tune.damage * volleyGain(player, kind) };
+  for (const a of angles) projectiles.push(makePellet(player, net.id, a, power));
+  sendShot(angles, kind);
+  playShot(player);
+  kick(player, -Math.cos(player.angle), -Math.sin(player.angle), classOf(player).kick); // recoil: the block jolts back
+  player.muzzle = 1;
 }
 
 // A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
@@ -40,6 +45,7 @@ function makePellet(from, owner, angle, power, color) {
     x: from.x + dx * start, y: from.y + dy * start, dx, dy, dist: start, start, owner, color,
     damage: power.damage, speed: power.pellet, range: power.range, streak: power.streak ?? c.streak, bore: power.bore ?? c.bore,
     splash: power.splash || 0,
+    parts: power.start === undefined ? c.parts : null, // what the main gun does when it hits (landed in evolve.js)
   };
 }
 
@@ -64,8 +70,6 @@ function updateProjectiles(dt) {
       continue;
     }
     if (pelletHit(p, x0, y0)) {
-      impacts.push({ x: p.x, y: p.y, age: 0 });
-      sparks(p.x, p.y, p.dx, p.dy, "#ffe4a8", 4);
       projectiles.splice(i, 1);
       continue;
     }

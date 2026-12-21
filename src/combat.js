@@ -18,6 +18,7 @@ Object.assign(player, { hp: combat.maxHp, respawnAt: 0, shieldUntil: 0, lastHurt
 const maxOf = (e) => e.maxHp || combat.maxHp;
 
 const popups = [];                      // floating damage numbers
+const HEAL = "#7fe0b5";                 // the color of a number that was gained
 // Solid bodies the local player can bump into
 function solidBodies() {
   const list = [];
@@ -83,19 +84,22 @@ function kick(ent, dx, dy, amount) {
   ent.ky = (ent.ky || 0) + dy * amount;
 }
 
-function hurtLocal(byId, dx, dy, amount) {
+// quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield
+function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false } = {}) {
   if (player.dead || time < player.shieldUntil) return;
-  const through = absorb(amount);
+  const through = ignore ? amount : absorb(amount);
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
-  player.flash = 1;
-  effects.hurt = 1;
-  effects.shake = 3;
-  effects.from = Math.atan2(-dy, -dx);
-  effects.fromAge = 0;
-  playSound("hurt");
-  kick(player, dx, dy, 3);
+  player.flash = quiet ? 0.4 : 1;
+  effects.hurt = quiet ? 0.5 : 1;
+  if (!quiet) {
+    effects.shake = 3;
+    effects.from = Math.atan2(-dy, -dx);
+    effects.fromAge = 0;
+    playSound("hurt");
+    kick(player, dx, dy, 3);
+  }
   if (through < amount) popup(player, Math.round(amount - through), "#8fd3ff");
   if (through >= 0.5) popup(player, Math.round(through), "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
@@ -158,38 +162,58 @@ function respawn() {
 
 // Move a pellet that hit back to the surface it struck, so the impact shows in the right place
 function touch(p, target) {
-  const r = target.radius || combat.radius;
+  const r = bubbleUp(target) ? partList.shield.dome : target.radius || combat.radius;
   p.x = target.x - p.dx * r;
   p.y = target.y - p.dy * r;
 }
 
-// Called for every pellet each frame with its previous position. Returns true if it hit something.
+// Called for every pellet each frame with its previous position. Returns true when the pellet is used up.
 function pelletHit(p, x0, y0) {
-  const reach = (e) => (e.radius || combat.radius) + combat.pelletRadius;
-  if (p.owner !== net.id && !player.dead && segmentHits(x0, y0, p.x, p.y, player.x, player.y, reach(player))) {
-    touch(p, player);
-    hurtLocal(p.owner, p.dx, p.dy, p.damage);
-    return true;
-  }
-  for (const r of net.remotes.values()) {
-    if (r.dead || r.id === p.owner) continue;
-    if (segmentHits(x0, y0, p.x, p.y, r.x, r.y, reach(r))) {
-      // The other player's own game applies the damage; show the hit here right away
-      touch(p, r);
-      if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); }
-      if (p.owner === net.id) confirmHit(r, r.shield, p.damage);
-      return true;
-    }
-  }
-  const s = shapeTouching(x0, y0, p.x, p.y, combat.pelletRadius);
-  if (s) {
-    touch(p, s);
-    // Each player only counts their own pellets and tells the others, so no hit is counted twice
-    if (p.owner === net.id) { effects.hitMarker = 1; playSound("hit"); hurtShape(s, p.damage, true); }
-    else s.flash = 1;
-    return true;
+  const x = p.x, y = p.y;
+  for (let hit; (hit = firstHit(p, x0, y0)); ) {
+    impacts.push({ x: p.x, y: p.y, age: 0 });
+    sparks(p.x, p.y, p.dx, p.dy, "#ffe4a8", 4);
+    if (!p.parts?.includes("pierce")) return true;
+    // Piercing shots fly on, and hit each thing once
+    (p.done ||= new Set()).add(hit);
+    p.x = x;
+    p.y = y;
   }
   return false;
+}
+
+// Deals with one thing the pellet touched on this step, and returns it
+function firstHit(p, x0, y0) {
+  const reach = (e) => (e.radius || combat.radius) + combat.pelletRadius;
+  const meets = (e) => !p.done?.has(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
+  if (p.owner !== net.id && !player.dead && meets(player)) {
+    const safe = time < player.shieldUntil, amount = hitDamage(p, player);
+    touch(p, player);
+    if (!safe) throwBack(p, player);
+    hurtLocal(p.owner, p.dx, p.dy, amount, { through: p.parts?.includes("pierce") });
+    if (!safe) landed(p, player, amount);
+    return player;
+  }
+  for (const r of net.remotes.values()) {
+    if (r.dead || r.id === p.owner || !meets(r)) continue;
+    // The other player's own game applies the damage; show the hit here right away
+    const amount = hitDamage(p, r);
+    touch(p, r);
+    if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); throwBack(p, r); }
+    if (p.owner === net.id) confirmHit(r, r.shield, amount);
+    if (!r.shield) landed(p, r, amount);
+    return r;
+  }
+  const s = shapes.find((s) => standing(s) && Math.abs(s.x - p.x) < 120 && Math.abs(s.y - p.y) < 120 && meets(s));
+  if (s) {
+    const amount = hitDamage(p, s);
+    touch(p, s);
+    // Each player only counts their own pellets and tells the others, so no hit is counted twice
+    if (p.owner === net.id) { effects.hitMarker = 1; playSound("hit"); hurtShape(s, amount, true); }
+    else s.flash = 1;
+    landed(p, s, amount);
+  }
+  return s;
 }
 
 // Crashing: whatever you press against takes your body damage and gives its own back.
@@ -322,12 +346,14 @@ function drawPopups() {
   ctx.font = "bold 13px system-ui, sans-serif";
   for (const p of popups) {
     // Right of the block, between the heights of the name and the bar
-    const x = p.target.x + 30, y = Y(p.target.y, 4 + p.age * 30);
+    const gained = p.color === HEAL; // on the left, so it never covers what was lost
+    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, 4 + p.age * 30);
     ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-    ctx.fillText(p.text || "-" + p.amount, x + 1, y + 1);
+    const text = p.text || (gained ? "+" : "-") + Math.round(p.amount);
+    ctx.fillText(text, x + 1, y + 1);
     ctx.fillStyle = p.color;
-    ctx.fillText(p.text || "-" + p.amount, x, y);
+    ctx.fillText(text, x, y);
   }
   ctx.globalAlpha = 1;
 }

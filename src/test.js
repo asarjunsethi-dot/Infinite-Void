@@ -25,7 +25,7 @@ function stopTest() {
     const [gen, hp, wait] = fieldBefore.slots[i];
     resetShape(s, gen, hp, Math.max(0, wait - gone));
   });
-  shards.length = projectiles.length = outbox.hits.length = outbox.taken.length = 0;
+  shards.length = projectiles.length = trails.length = venoms.length = mines.length = outbox.hits.length = outbox.taken.length = 0;
   takenShards.clear();
   fieldBefore = null;
   net.alone = false;

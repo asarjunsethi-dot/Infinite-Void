@@ -43,9 +43,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree, settings, test). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` (choices of each class), `formOf`, how each part looks |
-| `src/evolve.js` | Evolution in a fight: `evolve(choice)`, auto turret, drones, rockets, shield, boost, their messages |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks` for the simple ones, the dome in `paintBubble`) |
+| `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: sound, one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
 | `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
@@ -89,7 +89,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
 - Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title only. This replaces the evolution at level 5.
 - Stage two (done, 0.23.0): the user moved the evolutions to levels 10 and 25 and asked for parts on the body and a skill
-  tree on Tab. Two choices each time, 16 builds. `player.evo` holds the choices (0 or 1); `classOf` returns the class
+  tree on Tab. Two choices each time, 16 builds. Since 0.27.0 every part belongs to one class and one branch (24 parts, none twice). `player.evo` holds the choices (0 or 1); `classOf` returns the class
   with its parts on, so every number, limit and picture follows by itself.
 - Not built, only if the user asks: named combo bonuses, named final forms, a third evolution.
 - Evolutions and major skills change the body; plain stat points stay invisible.
@@ -132,14 +132,17 @@ Current version: see the top entry of `CHANGELOG.md`.
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
 - Automatic parts hold fire while you are hidden, and attack shapes only while you shoot yourself.
 - Upgrades (0.26.0): points are saved up; tiles and cards leave after 8 seconds unused, `#points` stays, U brings them back.
-- Skill tree (0.26.0): names and lines with one picture of the tank, no picture for each part.
+- Skill tree (0.27.0, the user asked twice for less): names, thin lines, one picture, one line of text for the part pointed at.
+- Parts must stay unique to a class and a branch (asked by the user in 0.27.0). Never share one between classes.
+- The bubble shield is a dome over the tank (asked by the user). It changes the picture only: the hitbox stays that of the tank.
+- Whose game decides: the victim's for damage, slowing and being pulled; the owner's for when a quake, nova or mine goes off.
 - Evolution starts on Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
 - No training dummy (removed at the user's request in 0.24.0). Every life starts at a random clear spot (`clearSpot`). The title
   sends `hello`, and the arena answers with the shapes, so that the spot is right.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-5`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-6`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -193,8 +196,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.26.0): local mode: test mode (24 builds, stats, crash, nobody sees the tester, shapes put back, normal play after), saving and
   hiding upgrades, keys saved by older versions, all earlier key and layout scripts, emulated phone both ways up.
 
+- 2026-12-21 (0.27.0): all 24 parts between two players in local mode, trails and dome seen by both, false claims refused, tree
+  by mouse, key and emulated phone, tree layout at five sizes, all 24 builds in test mode with everything put back.
+  Real server in a test channel, two browsers: quake, mines and fire trail. Balance by simulation only.
+
 ## Open items
 
+- Balance to watch (simulated duels): Scope beats Cloak, and Mirror beats the other three Tank builds. Duels cannot
+  show what Cloak and Piercing are good at, so real play decides.
 - Server side checks against cheating.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights

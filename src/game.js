@@ -110,7 +110,7 @@ function floorRect(x, y, w, h, z = 0) {
 
 function updatePlayer(dt) {
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
@@ -120,6 +120,7 @@ function updatePlayer(dt) {
   applyBoost();
   player.x += player.vx * dt;
   player.y += player.vy * dt;
+  applyMagnets(dt);
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
@@ -131,9 +132,9 @@ function updatePlayer(dt) {
 
   if (moving || Math.hypot(player.vx, player.vy) > 25) player.lastActive = time;
 
-  // Stealth: hidden only while inside a bush and still (no moving, no shooting)
+  // Stealth: hidden only while still (no moving, no shooting) inside a bush, or anywhere with a cloak
   player.inBush = isInBush(player.x, player.y);
-  player.hidden = player.inBush && time - player.lastActive > HIDE_DELAY;
+  player.hidden = time - player.lastActive > (player.inBush ? HIDE_DELAY : cloakDelay(player));
 }
 
 // The camera follows the player and leans toward the cursor, much further while focusing
@@ -409,12 +410,14 @@ function paintBlock(p, colors) {
   if (Math.sin(p.angle) >= 0) drawBarrels();
   paintHighParts(p, c, mount, upper);
 
+  if (time < p.chillUntil) for (const top of lit) fillPoly(top, "rgba(160, 220, 255, 0.45)"); // slowed by cold
   if (p.flash > 0.02) for (const top of lit) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`);
   // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
     const [mx, my] = around(p.angle, c.muzzle + 6, 0);
     drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
   }
+  paintBubble(p, c, x, y);
 }
 
 let playerAlpha = 1;
@@ -475,6 +478,8 @@ function frame(now) {
   drawBackWalls();
   drawAimGuides();
   drawRings();
+  drawFields();
+  drawTrails();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
@@ -487,6 +492,7 @@ function frame(now) {
   for (const e of movers) if (e.drones && !e.dead && (e === player || canSee(e))) {
     for (const d of e.drones) if (nearCamera(d.x, d.y, 40)) items.push({ y: d.y, draw: () => drawDrone(d, droneColors(e)) });
   }
+  for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();

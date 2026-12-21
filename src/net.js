@@ -109,6 +109,8 @@ function receive(type, d) {
     if (!d.d) r.dead = false;
   }
   if (type === "drone") receiveDrone(r, d);
+  if (type === "burst") receiveBurst(r, d);
+  if (type === "mine") receiveMine(r, d);
   if (type === "shot") {
     r.hidden = false;
     const c = classOf(r);
@@ -120,7 +122,7 @@ function receive(type, d) {
     kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
     r.muzzle = 1;
     playShot(r);
-    const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
+    const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")) * volleyGain(r, d.k), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
     for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
   }
@@ -141,10 +143,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-5", {
+  const ch = client.channel("infinite-void-arena-6", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "hello"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -179,10 +181,11 @@ addEventListener("pagehide", () => net.send("bye", { id: net.id }));
 function sendStateNow() { net.sendTimer = 0; }
 
 // One message for a whole shot, however many pellets it has
-function sendShot(angles) {
+function sendShot(angles, kind) {
   net.send("shot", {
     id: net.id, x: +player.x.toFixed(1), y: +player.y.toFixed(1),
     a: angles.map((a) => +a.toFixed(4)), m: +tune.damage.toFixed(2), v: Math.round(tune.pellet),
+    ...(kind && { k: kind }),
   });
 }
 
