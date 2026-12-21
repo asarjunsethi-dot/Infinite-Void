@@ -11,7 +11,6 @@ const aim = {
   distance: 0,        // from the player to the cursor
 };
 const aimRules = {
-  perShot: 0.16,      // spread added by each shot
   rest: 0.22,         // seconds without a shot before the aim settles
   settle: 3.5,        // spread lost per second while settling
   widest: 0.07,       // radians to each side when fully spread
@@ -31,7 +30,7 @@ function updateAim(dt) {
     const s = sticks.aim;
     if (s && Math.hypot(s.dx, s.dy) > 0.15) player.angle = Math.atan2(s.dy / TILT, s.dx);
     else if (input.x || input.y) player.angle = Math.atan2(input.y, input.x);
-    aim.distance = shot.range;
+    aim.distance = tune.range;
   } else {
     // Aim at pellet height, so pellets fly exactly through the cursor
     const m = screenToWorld(mouse.x, mouse.y, shot.height);
@@ -45,7 +44,7 @@ function updateAim(dt) {
 // The first visible thing on the line of fire, within range
 function findTarget() {
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
-  const x1 = player.x + dx * shot.range, y1 = player.y + dy * shot.range;
+  const x1 = player.x + dx * tune.range, y1 = player.y + dy * tune.range;
   let best = null, nearest = Infinity;
   const consider = (e, foe) => {
     const r = e.radius || combat.radius;
@@ -59,11 +58,18 @@ function findTarget() {
   return best;
 }
 
-// The direction of the next pellet
+// How far a multi pellet shot fans out. Focusing narrows it, but never to a single line.
+const coneAngle = () => classOf(player).cone * (1 - 0.4 * aim.focus);
+
+// The directions of the next shot, one for each pellet. A fan is spaced evenly with a little
+// chance, so the same aim always gives about the same result.
 function aimedShot() {
-  const a = player.angle + (Math.random() * 2 - 1) * spreadAngle();
-  aim.spread = Math.min(1, aim.spread + aimRules.perShot);
-  return a;
+  const c = classOf(player);
+  const middle = player.angle + (Math.random() * 2 - 1) * spreadAngle();
+  aim.spread = Math.min(1, aim.spread + c.spread);
+  if (c.pellets === 1) return [middle];
+  const cone = coneAngle(), gap = 2 * cone / (c.pellets - 1);
+  return Array.from({ length: c.pellets }, (_, i) => middle - cone + gap * (i + (Math.random() - 0.5) * 0.6));
 }
 
 // On the floor: the reach of your shots while focusing (or aiming by touch), and a ring under the target
@@ -71,14 +77,14 @@ function drawAimGuides() {
   if (player.dead) return;
   const show = input.touch && sticks.aim ? 1 : aim.focus;
   if (show > 0.02) {
-    const start = shot.muzzle + 8;
-    let end = shot.range;
+    const start = classOf(player).muzzle + 8;
+    let end = tune.range;
     const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
     if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
     if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
     if (end > start) {
       const at = (d, a) => [player.x + Math.cos(player.angle + a) * d, Y(player.y + Math.sin(player.angle + a) * d, shot.height)];
-      const wide = Math.max(0.006, spreadAngle());
+      const wide = Math.max(0.006, spreadAngle() + coneAngle());
       const near = at(start, 0), far = at(end, 0);
       const g = ctx.createLinearGradient(near[0], near[1], far[0], far[1]);
       g.addColorStop(0, "rgba(255, 255, 255, 0)");
@@ -108,8 +114,8 @@ function drawAimGuides() {
 // on an enemy, and fade when the cursor is beyond your range. The dot itself is the system cursor.
 function drawReticle() {
   if (player.dead || input.touch) return;
-  const r = 9 + aim.spread * 12 * (1 - 0.8 * aim.focus) - aim.focus * 2 + effects.hitMarker * 3;
-  const far = aim.distance > shot.range + combat.radius;
+  const r = 9 + classOf(player).cone * 40 + aim.spread * 12 * (1 - 0.8 * aim.focus) - aim.focus * 2 + effects.hitMarker * 3;
+  const far = aim.distance > tune.range + combat.radius;
   const color = aim.target?.foe ? "255, 107, 107" : "255, 255, 255";
   ctx.lineCap = "round";
   for (const [width, style] of [[4, "rgba(0, 0, 0, 0.35)"], [2, `rgba(${color}, ${far ? 0.35 : 0.95})`]]) {

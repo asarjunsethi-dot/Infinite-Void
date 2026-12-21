@@ -1,4 +1,5 @@
 // Progress: experience, levels, and four stats.
+// The class (classes.js) sets the starting numbers; ranks multiply them.
 // Every second level gives one point. Each stat has six ranks, and a full tank has 15 points for
 // 24 places, so every build has to leave something out.
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
@@ -10,19 +11,19 @@ const levelCost = (level) => 30 + level * 30;            // experience from this
 const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level
 const knockOutXp = (level) => 60 + 40 * level;           // what a player of this level is worth
 
-// effect: what a rank does to the numbers in use. note: the one line shown while Tab is held
+// effect: what n ranks do to the numbers of class c. note: the one line shown while Tab is held
 const statList = [
   { id: "power", name: "Power",
-    effect: (n) => ({ damage: 8 * (1 + 0.09 * n), body: 6 + 3 * n }),
-    note: (t) => `${t.damage.toFixed(1)} damage` },
+    effect: (n, c) => ({ damage: c.damage * (1 + 0.09 * n), body: c.body + 3 * n }),
+    note: (t, c) => `${c.pellets > 1 ? c.pellets + " times " : ""}${t.damage.toFixed(1)} damage` },
   { id: "tempo", name: "Tempo",
-    effect: (n) => ({ rate: 0.16 / (1 + 0.08 * n), pellet: 950 * (1 + 0.05 * n) }),
+    effect: (n, c) => ({ rate: c.rate / (1 + 0.08 * n), pellet: c.pellet * (1 + 0.05 * n) }),
     note: (t) => `${(1 / t.rate).toFixed(1)} shots a second` },
   { id: "armor", name: "Armor",
-    effect: (n) => ({ health: 100 + 15 * n, regen: 13 * (1 + 0.2 * n) }),
+    effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.15 * n)), regen: c.regen * (1 + 0.2 * n) }),
     note: (t) => `${t.health} health` },
   { id: "speed", name: "Speed",
-    effect: (n) => ({ speed: 320 * (1 + 0.045 * n) }),
+    effect: (n, c) => ({ speed: c.speed * (1 + 0.045 * n) }),
     note: (t) => `${Math.round(t.speed)} speed` },
 ];
 
@@ -31,7 +32,10 @@ const tune = {};
 
 function applyBuild() {
   const before = tune.health;
-  for (const s of statList) Object.assign(tune, s.effect(build.stats[s.id] || 0));
+  const c = classOf(player);
+  for (const s of statList) Object.assign(tune, s.effect(build.stats[s.id] || 0, c));
+  tune.range = c.range; // ranks never change the range: it belongs to the class
+  player.radius = c.radius;
   player.maxSpeed = tune.speed;
   player.maxHp = tune.health;
   // Extra health is usable at once; health never stays above the maximum
@@ -51,6 +55,7 @@ function spendPoint(id) {
 }
 
 function gainXp(amount) {
+  if (amount > 0) life.xp += amount;
   if (amount <= 0 || build.level >= MAX_LEVEL) return;
   build.xp += amount;
   const from = build.level;

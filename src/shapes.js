@@ -147,6 +147,7 @@ function receiveField(d) {
 // When someone joins, the lowest id among those already here sends it right away.
 const field = { timer: 5, asked: false };
 function welcome(newcomer) {
+  if (player.away) return; // the title screen only listens
   const others = [...net.remotes.keys()].filter((id) => id !== newcomer);
   if (others.every((id) => net.id < id)) { field.asked = true; field.timer = Math.min(field.timer, 0.3); }
 }
@@ -155,7 +156,7 @@ function updateFieldSharing(dt) {
   field.timer -= dt;
   if (field.timer > 0) return;
   const leads = [...net.remotes.keys()].every((id) => net.id < id);
-  if (net.remotes.size && (leads || field.asked)) sendField();
+  if (!player.away && net.remotes.size && (leads || field.asked)) sendField();
   field.timer = 5;
   field.asked = false;
 }

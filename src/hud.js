@@ -51,12 +51,12 @@ function updateHud(dt) {
   setClass("stats", "open", canSpend || input.help);
   setClass("stats", "help", input.help);
   setText("points", canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
-  set("ranks", JSON.stringify([build.stats, canSpend]), () => {
+  set("ranks", JSON.stringify([build.stats, canSpend, player.cls]), () => {
     for (const { s, tile, pips, note } of tiles) {
       const rank = build.stats[s.id] || 0;
       tile.disabled = !canSpend || rank >= MAX_RANK;
       pips.forEach((p, i) => p.classList.toggle("on", i < rank));
-      note.textContent = s.note(s.effect(rank));
+      note.textContent = s.note(s.effect(rank, classOf(player)), classOf(player));
       tile.setAttribute("aria-label", `${s.name}, rank ${rank} of ${MAX_RANK}, ${note.textContent}`);
     }
   });
@@ -71,10 +71,4 @@ function updateHud(dt) {
   setText("net", netStatus());
 
   setText("banner", !player.dead && time < banner.until ? banner.text : "");
-  setClass("down", "open", player.dead);
-  if (player.dead) {
-    setText("downTitle", banner.text || "Knocked out");
-    setText("downTime", Math.max(1, Math.ceil(player.respawnAt - time)));
-    setText("downNote", `Returning at level ${build.level}`);
-  }
 }

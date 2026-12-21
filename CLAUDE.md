@@ -9,7 +9,8 @@ Add, correct or remove lines so it always describes the game as it is now, not a
 
 A three quarter top down multiplayer arena shooter in plain HTML5 Canvas and JavaScript
 (no framework, no build step). Players are small cubes that move, aim with the mouse, shoot
-pellets, hide in grass like Brawl Stars bushes, and knock each other out.
+pellets, hide in grass like Brawl Stars bushes, and knock each other out. They pick a name, a
+color and one of four classes (Normal, Tank, Sniper, Shotgun).
 
 Current version: see the top entry of `CHANGELOG.md`.
 
@@ -35,7 +36,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, script order (config, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud) |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
+| `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one |
+| `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
+| `src/screens.js` | `phase` flow (loading, title, play), title, class cards, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`) |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
@@ -54,31 +58,30 @@ Current version: see the top entry of `CHANGELOG.md`.
 ## Key numbers (change them in one place)
 
 - Arena 4000 by 4000, walls 48 thick; camera tilt `TILT = 0.8` (heights show at about 0.6)
-- Tank: size 34, height 20 (body 10, turret above), hitbox circle radius 20, max speed 320
-- Health 100, 8 damage per pellet, regeneration 13 per second after 3 quiet seconds,
-  respawn after 3 seconds with a 1.5 second shield
+- Per class (health, damage, range, speed, hitbox, model): `classList` in `classes.js`. All tanks are
+  20 high (body 10, turret above)
+- Regeneration starts after 3 quiet seconds; the player may return 3 seconds after a knock out, with a 1.5 second shield
   that ends early if you shoot
-- Pellets: range 500 from the shooter's center (`shot.range`), speed 950, one shot per 0.16 seconds, whether clicking or holding
-- Aim (`aimRules`): spread grows 0.16 per shot up to 4 degrees, focus keeps 15% of it at 60% speed
+- Range is measured from the shooter's center; clicking is never faster than holding
+- Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
 - Points: one every second level (15 by level 30), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
-- Damage, fire rate, pellet speed, health, regeneration and move speed above are the values with no
-  points spent. `statList` in `progress.js` holds what each point adds
+- Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
 - Level cost 30 + 30 per level (13920 in total to level 30). A bot that never misses needs 6.1 minutes
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
 ## Skill tree plan (chosen by the user on 2026-12-21)
 
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
-- Stage two: evolutions at level 5 (Sniper, Rapid, Shotgun, Brawler) and 15 (two forms each, 8 in
-  total), plus named combo bonuses shown on the tiles (example: high Speed and high Power gives
+- Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title and
+  after a knock out. This replaces the evolution at level 5.
+- Stage two: evolution at level 15 (two forms for each class, 8 in total), plus named combo bonuses shown on the tiles (example: high Speed and high Power gives
   Battering Ram).
 - Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on
   Space with a cooldown (right click is now focus; Space is kept free for this).
-- Ranges: Shotgun 300, Rapid 480, Sniper 700 with a slightly zoomed out camera, Brawler very short.
 - Evolutions and major skills change the body; plain stat points stay invisible.
 - Limits: level cap 30, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: lose half the level and choose again. The user first chose a full
@@ -103,7 +106,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-2`.
+  Raise the number when a message format changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
 - The cloud environment "Infinite-Void" allows the Supabase host, the Vercel site and
@@ -127,6 +131,11 @@ Current version: see the top entry of `CHANGELOG.md`.
   Not yet tested over the real server.
 - 2026-12-21 (0.15.0): aim precision, spread, focus, auto fire, tiles, touch (emulated phone), equal
   view on three screen shapes, knock out, hiding, shape sharing. Local mode only.
+- 2026-12-21 (0.16.0): local mode: every class against every class, ranges, volleys, class change seen by
+  others, limits on false shot messages, title, loading, failed file, knocked out flow by mouse, keyboard and
+  emulated phone, layouts from 320 by 568 to 1920 by 1080, shape sharing. Real server (from a local copy, in a
+  test channel, two browsers): all four classes, damage agrees, knock out, title player count.
+  Seconds of steady fire to knock out a Normal, by calculation: Shotgun 1.5, Sniper 1.9, Normal 1.9, Tank 2.7.
 
 ## Open items
 

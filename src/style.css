@@ -8,19 +8,12 @@ canvas {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23000' fill-opacity='.5'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23fff'/%3E%3C/svg%3E") 12 12, crosshair;
 }
 
+body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #net { position: fixed; top: 14px; left: 16px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
 }
-
-#down {
-  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: rgba(7, 8, 11, 0.5); opacity: 0; transition: opacity 0.25s; pointer-events: none;
-}
-#down.open { opacity: 1; }
-#down strong { font-size: 16px; font-weight: 600; color: #fff; }
-#down b { font-size: 56px; line-height: 1.1; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 
 /* The dock: everything about your tank, in one column at the bottom center */
 #dock {
@@ -70,4 +63,115 @@ canvas {
 #controls .thumb, #controls.touch .desk { display: none; }
 #controls.touch .thumb { display: inline; }
 @media (pointer: coarse) { #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+/* Screens: loading, title and knocked out share one column, one button and one set of cards */
+.screen {
+  position: fixed; inset: 0; z-index: 2; overflow-y: auto; box-sizing: border-box; padding: 20px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  background: rgba(7, 8, 11, 0.74); visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s;
+}
+.screen::before, .screen::after { content: ""; flex: 1 0 0; }
+.screen.open { visibility: visible; opacity: 1; }
+#loading { background: #07080b; }
+.screen h1 { margin: 0; font-size: clamp(34px, 7vmin, 60px); line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+.screen h2 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; color: #fff; text-align: center; overflow-wrap: anywhere; }
+.screen p { margin: 0; text-align: center; color: rgba(255, 255, 255, 0.7); }
+.screen fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.screen legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.screen canvas { cursor: inherit; touch-action: auto; }
+
+.track { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.track i { display: block; width: 0; height: 100%; background: var(--gold); transition: width 0.2s; }
+#loading.failed .track i { background: var(--red); }
+
+.cards { display: flex; gap: 8px; }
+.card {
+  position: relative; width: 152px; box-sizing: border-box; padding: 6px 10px 12px; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; cursor: pointer;
+  background: #1b1e26; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.card:hover { background: #252933; }
+.card:has(:checked) { background: #2f3441; box-shadow: inset 0 0 0 2px var(--gold); }
+.card:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.card input, .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.card canvas { width: 100%; height: 96px; pointer-events: none; }
+.card strong { font-size: 15px; font-weight: 700; color: #fff; }
+.card span { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+.small .card { width: 104px; padding: 2px 6px 8px; }
+.small .card canvas { height: 64px; }
+.small .card strong { font-size: 13px; }
+.small .card span { display: none; }
+
+#traits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(632px, 100%); }
+#traits div { display: grid; gap: 5px; padding: 0 10px; font-size: 12px; box-sizing: border-box; }
+#traits i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+#traits b { display: block; height: 100%; border-radius: inherit; background: var(--gold); transition: width 0.2s; }
+
+#identity { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 18px; margin-top: 4px; }
+#name {
+  width: 190px; height: 40px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 8px;
+  font: 600 16px system-ui, sans-serif; color: #fff; background: rgba(36, 40, 50, 0.9); user-select: text; -webkit-user-select: text;
+}
+#name::placeholder { color: rgba(255, 255, 255, 0.55); }
+#name:focus { outline: 2px solid var(--gold); }
+#colors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+/* A swatch is a small block like the ones in the arena: a lit top and a darker side */
+.swatch { position: relative; width: 34px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.swatch::before { content: ""; width: 24px; height: 18px; border-radius: 4px; background: var(--top); box-shadow: 0 8px 0 var(--side); transform: translateY(-4px); transition: transform 0.12s; }
+.swatch:has(:checked)::before { transform: translateY(-8px); }
+.swatch:has(:checked)::after { content: ""; position: absolute; bottom: 0; width: 14px; height: 3px; border-radius: 2px; background: #fff; }
+.swatch:has(:focus-visible) { outline: 2px solid #fff; border-radius: 6px; }
+
+.go {
+  min-width: 220px; height: 48px; padding: 0 28px; border: 0; border-radius: 10px; cursor: pointer; margin-top: 4px;
+  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--gold);
+}
+.go:hover:enabled { background: #ffdc8a; }
+.go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.go:disabled { cursor: default; color: #fff; background: linear-gradient(90deg, rgba(255, 209, 102, 0.35) var(--done, 0%), rgba(36, 40, 50, 0.95) var(--done, 0%)); }
+.plain { border: 0; background: none; padding: 8px 12px; font: 13px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); cursor: pointer; border-radius: 6px; }
+.plain:hover { color: #fff; }
+.plain:focus-visible { outline: 2px solid #fff; }
+
+#down { gap: 12px; background: rgba(7, 8, 11, 0.84); }
+#killer { width: 150px; height: 92px; }
+#killer[hidden] { display: none; }
+#down dl { display: flex; gap: 28px; margin: 6px 0; }
+#down dl div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+#down dt { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+#down dd { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 22px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+#down dd svg { width: 14px; fill: rgba(255, 255, 255, 0.5); }
+#down dd b { color: var(--gold); }
+
+/* Phones held upright: cards two by two */
+@media (max-width: 660px) {
+  .cards { display: grid; grid-template-columns: 1fr 1fr; }
+  .card { width: min(152px, 43vw); }
+  .small { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .small .card { width: 21vw; }
+  #down dl { gap: 18px; }
+  #traits { width: min(314px, 100%); }
+  #traits div { padding: 0 4px; }
+  #colors { display: grid; grid-template-columns: repeat(5, 40px); }
+  .swatch { width: 40px; }
+}
+/* Short upright phones */
+@media (max-width: 660px) and (max-height: 700px) {
+  .screen { gap: 9px; padding: 10px 12px; }
+  #titleClasses .card canvas { height: 58px; }
+  #titleClasses .card span { display: none; }
+}
+/* Phones held sideways: everything tighter so the button stays in view */
+@media (max-height: 520px) {
+  .screen { gap: 7px; padding: 8px 14px; }
+  .screen h1 { font-size: 26px; }
+  .card { padding: 0 8px 7px; }
+  .card canvas { height: 58px; }
+  .card span { display: none; }
+  .small .card canvas { height: 46px; }
+  .go { height: 42px; margin-top: 0; }
+  #killer { display: none; }
+  #down { gap: 6px; }
+  #down dl { margin: 0; }
+  .screen h2 { font-size: 22px; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

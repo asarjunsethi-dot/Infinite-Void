@@ -30,7 +30,9 @@ const HALF = arena.size / 2;
 const player = {
   x: (Math.random() - 0.5) * 500, y: (Math.random() - 0.5) * 500,
   vx: 0, vy: 0,
-  size: 34, radius: 3,          // side length, and how rounded the corners are drawn
+  corner: 3,                    // how rounded the corners are drawn
+  cls: 0, radius: 20,           // class (see classes.js) and its round hitbox
+  dead: true, away: true,       // away: not in the arena yet, on the loading or title screen
   height: 20, deck: 10,         // full height with the turret, and height of the body alone
   bodyAngle: 0,                 // the body turns with movement; angle is where the turret aims
   angle: 0,
@@ -43,6 +45,7 @@ const HIDE_DELAY = 0.45; // seconds of stillness in a bush before the player is 
 
 const camera = { x: 0, y: 0 };
 let time = 0;
+let phase = "loading"; // loading, title or play (see screens.js)
 
 // Every screen shows the same amount of arena, so a big monitor or a phone is no advantage.
 // view.w and view.h are measured in world units; view.scale is pixels per unit.
@@ -58,7 +61,7 @@ resize();
 
 function updateView() {
   // Focusing looks a little wider as well as further
-  view.scale = Math.sqrt(innerWidth * innerHeight / VIEW_AREA) * (1 - 0.08 * aim.focus);
+  view.scale = Math.sqrt(innerWidth * innerHeight / VIEW_AREA) * (1 - 0.08 * aim.focus) * (player.away ? 1 : classOf(player).zoom);
   view.w = innerWidth / view.scale;
   view.h = innerHeight / view.scale;
 }
@@ -91,7 +94,7 @@ function updatePlayer(dt) {
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
-  const limit = HALF - combat.radius;
+  const limit = HALF - player.radius;
   if (player.x < -limit) { player.x = -limit; player.vx = 0; }
   if (player.x > limit)  { player.x = limit;  player.vx = 0; }
   if (player.y < -limit) { player.y = -limit; player.vy = 0; }
@@ -106,9 +109,10 @@ function updatePlayer(dt) {
 
 // The camera follows the player and leans toward the cursor, much further while focusing
 function updateCamera(dt) {
+  if (player.away) return; // the title screen moves the camera itself
   const follow = 1 - Math.exp(-9 * dt);
-  const look = player.dead || input.touch ? 0 : 0.12 + 0.28 * aim.focus;
-  const most = 90 + 150 * aim.focus;
+  const look = player.dead || input.touch ? 0 : 0.12 + (classOf(player).look / 530) * aim.focus;
+  const most = 90 + classOf(player).look * aim.focus;
   const lean = (v) => Math.max(-most, Math.min(most, v * look));
   camera.x += (player.x + lean((mouse.x - innerWidth / 2) / view.scale) - camera.x) * follow;
   camera.y += (player.y + lean((mouse.y - innerHeight / 2) / view.scale / TILT) - camera.y) * follow;
@@ -215,7 +219,7 @@ function shade(hex, f) {
 }
 
 // Fills a polygon of [x, y] points. The matching outline rounds the corners slightly.
-function fillPoly(points, color, round = player.radius) {
+function fillPoly(points, color, round = player.corner) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
@@ -231,7 +235,7 @@ function fillPoly(points, color, round = player.radius) {
 // screen. Light comes from the upper left: faces turned that way are brighter.
 function drawPrism(b, colors) {
   const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
-  const round = b.round ?? player.radius;
+  const round = b.round ?? player.corner;
   const place = (u, v, z, lean) => [b.x + u * cos - v * sin + b.lx * lean, Y(b.y + u * sin + v * cos, z) + b.ly * lean];
   const low = b.outline.map(([u, v]) => place(u, v, b.z0, b.z0 / player.height));
   const top = b.outline.map(([u, v]) => place(u, v, b.z1, b.z1 / player.height));
@@ -262,7 +266,7 @@ function drawPrism(b, colors) {
 }
 
 function drawBox(b, colors) {
-  const round = b.round ?? player.radius;
+  const round = b.round ?? player.corner;
   const l = (b.len - round) / 2, w = (b.wide - round) / 2;
   return drawPrism({ ...b, outline: [[l, -w], [l, w], [-l, w], [-l, -w]] }, colors);
 }
@@ -298,43 +302,57 @@ function drawBlock(p, colors, alpha) {
   ctx.globalAlpha = 1;
 }
 
-// A tank: a body that turns with movement, and a turret with its barrel that turns with the aim
+// A tank: a body that turns with movement, and a turret with its barrels that turn with the aim.
+// The class decides the parts (see classes.js); all of them are the same kind of box.
 function paintBlock(p, colors) {
-  const s = player.size, h = player.height, deck = player.deck;
+  const c = classOf(p);
+  const s = c.size, h = player.height, deck = player.deck;
   // Recoil and flinch: a short kick away from where the block was pushed
   const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
   // Lean: the top trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
   const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
-  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
   const bodyAngle = p.bodyAngle || 0;
+  // A point given along and across an angle, on the floor
+  const around = (angle, u, v) => [x + Math.cos(angle) * u - Math.sin(angle) * v, y + Math.sin(angle) * u + Math.cos(angle) * v];
+  const quad = (l, w) => [[l, -w], [l, w], [-l, w], [-l, -w]];
+  const dark = { top: shade(colors.side, 0.85), side: shade(colors.side, 0.6) };
+  const lit = [];
 
-  drawFootprint(x, y, bodyAngle, [[s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2], [-s / 2, -s / 2]]);
+  // Armor posts stand on the corners. The far ones are drawn before the body's near side needs them.
+  const posts = c.posts ? quad(s / 2 - 2, s / 2 - 2).map(([u, v]) => around(bodyAngle, u, v)).sort((a, b) => a[1] - b[1]) : [];
+  const reach = s / 2 + (c.posts ? 3 : 0);
+  drawFootprint(x, y, bodyAngle, quad(reach, reach));
+  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
+    { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
+  for (const at of posts) post(at, 0, deck);
   const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
+  lit.push(body.top);
   // Shade the turret casts on the deck
-  const deckQuad = (r) => [[r, -r], [r, r], [-r, r], [-r, -r]];
-  fillPoly(deckQuad(12.5).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
+  const [tl, tw] = c.turret;
+  const under = Math.min(s / 2 - 3, Math.max(tl, tw) / 2 + 2);
+  fillPoly(quad(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
+  for (const at of posts) lit.push(post(at, deck - 3, deck + 3).top);
 
-  // The barrel slides back into the turret when it fires
-  const barrel = () => {
-    const mid = 18.5 - 5 * (p.muzzle || 0);
-    drawBox({ x: x + cos * mid, y: y + sin * mid, angle: p.angle, len: 17, wide: 9, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2 },
-      { top: shade(colors.side, 0.85), side: shade(colors.side, 0.6) });
+  // Barrels slide back into the turret when they fire
+  const slide = 5 * (p.muzzle || 0);
+  const barrels = c.barrels.map((b) => ({ b, at: around(p.angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
+  const drawBarrels = () => {
+    for (const { b, at } of barrels) {
+      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2 }, dark);
+    }
   };
-  if (sin < 0) barrel();
-  const turret = drawBox({ x, y, angle: p.angle, len: 21, wide: 21, z0: deck, z1: h, lx, ly }, { top: shade(colors.top, 1.06), side: shade(colors.side, 1.05) });
-  fillPoly(deckQuad(4).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(colors.side, 0.8), 3);
-  if (sin >= 0) barrel();
+  if (Math.sin(p.angle) < 0) drawBarrels();
+  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly }, { top: shade(colors.top, 1.06), side: shade(colors.side, 1.05) });
+  lit.push(turret.top);
+  fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(colors.side, 0.8), 3);
+  if (Math.sin(p.angle) >= 0) drawBarrels();
 
-  if (p.flash > 0.02) {
-    const white = `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`;
-    fillPoly(body.top, white);
-    fillPoly(turret.top, white);
-  }
+  if (p.flash > 0.02) for (const top of lit) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`);
   // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
-    const m = shot.muzzle + 6;
-    drawGlow(x + cos * m, Y(y + sin * m, shot.height), 34 * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
+    const [mx, my] = around(p.angle, c.muzzle + 6, 0);
+    drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
   }
 }
 
@@ -375,6 +393,7 @@ function frame(now) {
   updateEffects(dt);
   updateView();
   updateHud(dt);
+  updateScreens(dt);
 
   // Screen units first, then world units for everything inside the arena
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -409,9 +428,11 @@ function frame(now) {
   ctx.restore();
 
   drawScreenEdges();
-  drawMinimap();
-  drawSticks();
-  drawReticle();
+  if (phase === "play" && !player.dead) {
+    drawMinimap();
+    drawSticks();
+    drawReticle();
+  }
   requestAnimationFrame(frame);
 }
 

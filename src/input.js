@@ -48,12 +48,13 @@ function releaseInput() {
 }
 
 addEventListener("keydown", (e) => {
+  if (phase !== "play" || player.dead) return; // the title and knocked out screens have their own keys
   if (e.code === "Tab") { e.preventDefault(); input.help = true; return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
-  if (e.code === "KeyE" && !player.dead) input.auto = !input.auto;
+  if (e.code === "KeyE") input.auto = !input.auto;
   const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
   if (n) spendPoint(statList[n[1] - 1].id);
 });

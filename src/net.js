@@ -4,12 +4,21 @@
 // Uses player, projectiles, time, HALF from game.js and the settings in config.js.
 
 const playerColors = [
-  { top: "#ffd166", side: "#e8963d" }, // gold
-  { top: "#ff8a7a", side: "#d1584a" }, // coral
-  { top: "#7fe0b5", side: "#3fa57c" }, // mint
-  { top: "#8fd3ff", side: "#4c97c9" }, // sky
-  { top: "#c7a8ff", side: "#8a6bd1" }, // lilac
+  { name: "Gold", top: "#ffd166", side: "#e8963d" },
+  { name: "Coral", top: "#ff8a7a", side: "#d1584a" },
+  { name: "Mint", top: "#7fe0b5", side: "#3fa57c" },
+  { name: "Sky", top: "#8fd3ff", side: "#4c97c9" },
+  { name: "Lilac", top: "#c7a8ff", side: "#8a6bd1" },
+  { name: "Orange", top: "#ff9f5a", side: "#c9692b" },
+  { name: "Lime", top: "#c6e86c", side: "#86a93a" },
+  { name: "Ruby", top: "#ee5a66", side: "#a42f3d" },
+  { name: "Blue", top: "#5f8fff", side: "#355fc0" },
+  { name: "White", top: "#eef1f7", side: "#a2aabb" },
 ];
+
+// Names: single spaces, no invisible or direction changing characters, at most 16 characters
+const NAME_LENGTH = 16;
+const cleanName = (v) => [...String(v ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim()].slice(0, NAME_LENGTH).join("");
 
 const net = {
   id: Math.random().toString(36).slice(2, 10),
@@ -26,7 +35,7 @@ const NET_TIMEOUT = 4;       // seconds without a message before a player is rem
 const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there
 const REVEAL_RANGE = 150;    // hidden players closer than this are visible, as in Brawl Stars
 
-// A number from another player, kept between the starting value and a sensible ceiling
+// A number from another player, kept between what their class starts with and a sensible ceiling
 const limited = (v, base, most) => (typeof v === "number" && v >= base ? Math.min(v, most) : base);
 
 function markDown(r) {
@@ -42,6 +51,7 @@ function receive(type, d) {
     if (victim) markDown(victim);
     if (d.by === net.id && victim) {
       const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
+      life.kos++;
       gainXp(earned); // first, so the message below replaces the level up message
       showBanner(`You knocked out ${victim.name}: +${earned} experience`);
     }
@@ -51,22 +61,24 @@ function receive(type, d) {
   let r = net.remotes.get(d.id);
   if (!r) {
     if (type !== "state") return;
-    r = { id: d.id, x: d.x, y: d.y, angle: d.a, vx: 0, vy: 0, hidden: false };
+    r = { id: d.id, x: d.x, y: d.y, angle: d.a, vx: 0, vy: 0, hidden: false, cls: 0 };
     net.remotes.set(d.id, r);
     welcome(d.id);
   }
   r.last = time;
   if (type === "state") {
-    r.name = String(d.n).slice(0, 24);
+    r.name = cleanName(d.n) || "Player";
+    r.cls = classList[d.cl] ? d.cl : 0;
+    r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
     r.tx = d.x; r.ty = d.y; r.ta = d.a;
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
-    r.hp = typeof d.hp === "number" ? d.hp : combat.maxHp;
+    r.hp = typeof d.hp === "number" ? d.hp : classOf(r).health;
     r.shield = !!d.s;
     r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
-    r.maxHp = limited(d.mh, 100, 200);
-    r.body = limited(d.b, 6, 30);
+    r.maxHp = limited(d.mh, classOf(r).health, ceiling("health", 1.9));
+    r.body = limited(d.b, classOf(r).body, ceiling("body", 1) + 18);
     receiveShapeNews(d);
     r.heard = time;
     if (d.d) markDown(r);
@@ -76,9 +88,16 @@ function receive(type, d) {
   }
   if (type === "shot") {
     r.hidden = false;
-    kick(r, -d.dx, -d.dy, 4);
+    const c = classOf(r);
+    if (!Array.isArray(d.a) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
+    const angles = d.a.slice(0, c.pellets).filter(Number.isFinite);
+    if (!angles.length) return;
+    const middle = angles.reduce((sum, a) => sum + a, 0) / angles.length;
+    kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
     r.muzzle = 1;
-    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, dist: shot.muzzle, owner: d.id, damage: limited(d.m, 8, 20), speed: limited(d.v, 950, 1500), color: (playerColors[r.color] || playerColors[0]).top });
+    const power = { damage: limited(d.m, c.damage, c.damage * 1.54), pellet: limited(d.v, c.pellet, c.pellet * 1.3), range: c.range };
+    const from = { x: d.x, y: d.y, cls: r.cls };
+    for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, (playerColors[r.color] || playerColors[0]).top));
   }
 }
 
@@ -97,7 +116,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena", {
+  const ch = client.channel("infinite-void-arena-2", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field"]) {
@@ -134,16 +153,20 @@ addEventListener("pagehide", () => net.send("bye", { id: net.id }));
 // Send our state on the next frame instead of waiting, used right after taking damage
 function sendStateNow() { net.sendTimer = 0; }
 
-function sendShot(p) {
-  net.send("shot", { id: net.id, x: p.x, y: p.y, dx: p.dx, dy: p.dy, m: +p.damage.toFixed(2), v: Math.round(p.speed) });
+// One message for a whole shot, however many pellets it has
+function sendShot(angles) {
+  net.send("shot", {
+    id: net.id, x: +player.x.toFixed(1), y: +player.y.toFixed(1),
+    a: angles.map((a) => +a.toFixed(4)), m: +tune.damage.toFixed(2), v: Math.round(tune.pellet),
+  });
 }
 
 function updateNet(dt) {
   net.sendTimer -= dt;
-  if (net.sendTimer <= 0) {
+  if (net.sendTimer <= 0 && !player.away) {
     net.sendTimer = NET_RATE;
     net.send("state", {
-      id: net.id, n: net.name, c: net.color,
+      id: net.id, n: net.name, c: net.color, cl: player.cls,
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
@@ -162,7 +185,7 @@ function updateNet(dt) {
     // Aim for where they are by now, not where they were when the message left:
     // carry their last speed forward, plus the lag that the smoothing itself adds
     const lead = Math.min(time - r.heard, 0.2) + 1 / 14;
-    const edge = HALF - combat.radius;
+    const edge = HALF - (r.radius || combat.radius);
     const gx = Math.max(-edge, Math.min(edge, r.tx + r.vx * lead));
     const gy = Math.max(-edge, Math.min(edge, r.ty + r.vy * lead));
     r.x += (gx - r.x) * k;
@@ -172,7 +195,7 @@ function updateNet(dt) {
     r.angle += da * k;
   }
   // Count everyone we are hearing from, plus ourselves
-  net.count = net.remotes.size + 1;
+  net.count = net.remotes.size + (player.away ? 0 : 1);
 }
 
 function canSee(r) {

@@ -4,11 +4,8 @@
 const projectiles = [];
 const impacts = [];
 const shot = {
-  // Speed, damage and fire rate come from `tune` in progress.js
+  // Speed, damage, range and fire rate come from the class and its ranks: `tune` in progress.js
   height: 14,       // how high above the floor pellets fly: the middle of the barrel
-  streak: 80,       // length of the light streak behind a pellet
-  range: 500,       // how far a pellet reaches, measured from the center of the shooter
-  muzzle: 27,       // distance from the center of a block to the end of its barrel
 };
 let fireTimer = 0;
 
@@ -22,17 +19,24 @@ function updateShooting(dt) {
   // Carry over the part of a frame we were late by, so the rate is the same on every screen
   fireTimer = Math.max(fireTimer, -dt) + tune.rate;
 
-  const angle = aimedShot();
-  const dx = Math.cos(angle), dy = Math.sin(angle);
-  const start = shot.muzzle;
-  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, dist: start, owner: net.id, damage: tune.damage, speed: tune.pellet };
-  projectiles.push(p);
-  sendShot(p);
-  kick(player, -dx, -dy, 4); // recoil: the block jolts back from the shot
+  const angles = aimedShot();
+  const c = classOf(player);
+  for (const a of angles) projectiles.push(makePellet(player, net.id, a, tune));
+  sendShot(angles);
+  kick(player, -Math.cos(player.angle), -Math.sin(player.angle), c.kick); // recoil: the block jolts back
   player.muzzle = 1;
   if (time < player.shieldUntil) { player.shieldUntil = 0; sendStateNow(); } // no shooting from behind the shield
   player.lastActive = time; // shooting reveals you
   player.lastShot = time;   // and pauses health regeneration
+}
+
+// A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
+function makePellet(from, owner, angle, power, color) {
+  const c = classOf(from), dx = Math.cos(angle), dy = Math.sin(angle);
+  return {
+    x: from.x + dx * c.muzzle, y: from.y + dy * c.muzzle, dx, dy, dist: c.muzzle, start: c.muzzle, owner, color,
+    damage: power.damage, speed: power.pellet, range: power.range, streak: c.streak, bore: c.bore,
+  };
 }
 
 function updateProjectiles(dt) {
@@ -40,7 +44,7 @@ function updateProjectiles(dt) {
     const p = projectiles[i];
     const x0 = p.x, y0 = p.y;
     // The last step is cut short, so the reach is exact at any frame rate
-    const step = Math.min(p.speed * dt, shot.range - p.dist);
+    const step = Math.min(p.speed * dt, p.range - p.dist);
     p.x += p.dx * step;
     p.y += p.dy * step;
     p.dist += step;
@@ -60,7 +64,7 @@ function updateProjectiles(dt) {
       impacts.push({ x: wx, y: wy, age: 0 });
       sparks(wx, wy, p.dx, p.dy, "#9a9fab");
     }
-    const spent = p.dist >= shot.range;
+    const spent = p.dist >= p.range;
     if (spent && !hitWall) sparks(p.x, p.y, -p.dx * 0.5, -p.dy * 0.5, p.color || "#ffe4a8", 3); // fizzles out
     if (hitWall || spent) projectiles.splice(i, 1);
   }
@@ -73,9 +77,9 @@ function updateProjectiles(dt) {
 // A bright core with a streak of light behind it, and its glow on the floor below
 function drawProjectile(p) {
   const color = p.color || "#ffd98a"; // other players' pellets carry their color
-  const left = Math.min(1, 0.35 + (shot.range - p.dist) / 120); // shrinks near the end of its range
+  const left = Math.min(1, 0.35 + (p.range - p.dist) / 120); // shrinks near the end of its range
   const x = p.x, y = Y(p.y, shot.height);
-  const len = Math.min(shot.streak, p.dist - shot.muzzle);
+  const len = Math.min(p.streak, p.dist - p.start);
   const dx = p.dx, dy = p.dy * TILT;
 
   drawGlow(x, Y(p.y), 30 * left, color, 0.22);
@@ -83,7 +87,7 @@ function drawProjectile(p) {
   if (len > 4) {
     const tx = x - dx * len, ty = y - dy * len;
     const flat = Math.hypot(dx, dy) || 1;
-    const nx = -dy / flat * 3.2 * left, ny = dx / flat * 3.2 * left;
+    const nx = -dy / flat * p.bore * 0.58 * left, ny = dx / flat * p.bore * 0.58 * left;
     const g = ctx.createLinearGradient(tx, ty, x, y);
     g.addColorStop(0, color + "00");
     g.addColorStop(1, color + "bb");
@@ -96,7 +100,7 @@ function drawProjectile(p) {
   }
   drawGlow(x, y, 16 * left, color, 0.8);
   ctx.strokeStyle = "#fffdf5";
-  ctx.lineWidth = 5.5 * left;
+  ctx.lineWidth = p.bore * left;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(x - dx * 6 * left, y - dy * 6 * left);

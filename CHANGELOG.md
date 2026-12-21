@@ -2,6 +2,34 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.16.0 (2026-12-21): four classes, title, loading and knocked out screens
+
+**Classes** (`src/classes.js`). Chosen on the title screen and again after every knock out.
+
+| Class | Health | Damage | Shots a second | Range | Speed | Hitbox | Gives up |
+|---|---|---|---|---|---|---|---|
+| Normal | 100 | 8 | 6.3 | 500 | 320 | 20 | No peak |
+| Tank | 160 | 7 | 5.3 | 430 | 265 | 24 | Slow, large, least damage |
+| Sniper | 75 | 30 | 1.6 | 700 | 300 | 18 | Least health, a miss costs a lot |
+| Shotgun | 100 | 6 times 8 | 1.3 | 300 | 335 | 20 | Shortest range, pellets fan out |
+
+- Stat points multiply the class numbers, so classes stay different at every level. Range has no stat.
+- The Sniper sees slightly more of the arena and looks further ahead while focusing.
+- New models from the same lit blocks: armor posts and a wide barrel (Tank), a slim body and long barrel
+  with a muzzle brake (Sniper), a wide turret with two barrels (Shotgun).
+- A whole shot is one network message, however many pellets it has.
+
+**Screens** (`src/screens.js`, `src/boot.js`)
+- Loading: the bar follows real progress (game files, then the server) and says so if a file fails.
+- Title: live arena behind, class cards with live models, trait bars, name, ten colors, Play.
+  Name, color and class are remembered on this device.
+- Knocked out: who did it with their tank, class and level, a short summary of the life, a class for
+  the next one, and a return button that fills up over three seconds. You now return when you choose.
+- Players on the title screen are not in the arena: nobody sees them or can hit them.
+
+**Other**
+- The server channel has a new name, so a tab still running an older version cannot mix with this one.
+
 ## 0.15.0 (2026-12-21)
 Rebuilt stats, interface, controls, aim and graphics.
 ### Stats (replaces the seven stats and the Tab menu of 0.14.0)

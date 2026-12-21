@@ -2,19 +2,19 @@
 // Uses player, net, projectiles, time, HALF, Y, ctx, TILT and drawBlock from the other files.
 
 const combat = {
-  radius: 20,        // circular hitbox of every player block
+  radius: 20,        // circular hitbox when a class does not say otherwise
   pelletRadius: 5,   // hitbox of a pellet
   maxHp: 100,
   damage: 8,         // per pellet with no upgrades: 13 hits to knock someone out
   low: 0.35,         // below this part of full health your bar and the screen edges turn red
   regenDelay: 3,     // seconds without shooting or being hit before health regenerates
   regenRate: 13,     // health per second while regenerating
-  respawn: 3,        // seconds before you come back
+  respawn: 3,        // seconds before you may come back
   shield: 1.5,       // seconds of protection after respawning, ends early if you shoot
   dummyRespawn: 1.2, // seconds before the training dummy comes back
 };
 
-Object.assign(player, { hp: combat.maxHp, dead: false, respawnAt: 0, shieldUntil: 0, lastHurt: -10, lastShot: -10, flash: 0 });
+Object.assign(player, { hp: combat.maxHp, respawnAt: 0, shieldUntil: 0, lastHurt: -10, lastShot: -10, flash: 0 });
 
 // A target near spawn for practising alone. It only exists on your own screen.
 const dummy = {
@@ -42,7 +42,7 @@ function resolveCollisions() {
   touching.clear();
   if (player.dead) return;
   for (const b of solidBodies()) {
-    const min = combat.radius + (b.radius || combat.radius);
+    const min = player.radius + (b.radius || combat.radius);
     let dx = player.x - b.x, dy = player.y - b.y;
     let d = Math.hypot(dx, dy);
     if (d < min + 3) touching.add(b);
@@ -111,25 +111,29 @@ function knockOut(byId) {
   effects.shake = 9;
   input.auto = false;
   shatter(player, playerColors[net.color]);
+  life.level = build.level;
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
-  showBanner(killer ? `Knocked out by ${killer.name}` : "Knocked out", combat.respawn);
   net.send("down", { id: net.id, by: byId, lv: build.level });
   loseProgress();
+  showKnockOut(killer, !byId);
 }
 
-function respawn() {
+// Enter the arena, for the first time or again. The first life starts near the training dummy.
+function respawn(firstLife) {
   // Pick a clear spot away from other players and out of the grass
   let best = null;
   for (let i = 0; i < 30; i++) {
-    const x = (Math.random() - 0.5) * (HALF * 2 - 400);
-    const y = (Math.random() - 0.5) * (HALF * 2 - 400);
+    const area = firstLife ? 500 : HALF * 2 - 400;
+    const x = (Math.random() - 0.5) * area;
+    const y = (Math.random() - 0.5) * area;
     if (isInBush(x, y) || shapeTouching(x, y, x, y, 60)) continue;
     let near = Infinity;
     for (const r of net.remotes.values()) near = Math.min(near, Math.hypot(r.x - x, r.y - y));
     if (!best || near > best.near) best = { x, y, near };
     if (near > 600) break;
   }
+  player.vx = player.vy = 0;
   Object.assign(player, best ? { x: best.x, y: best.y } : { x: 0, y: 0 });
   player.hp = tune.health;
   player.dead = false;
@@ -150,15 +154,15 @@ function touch(p, target) {
 
 // Called for every pellet each frame with its previous position. Returns true if it hit something.
 function pelletHit(p, x0, y0) {
-  const reach = combat.radius + combat.pelletRadius;
-  if (p.owner !== net.id && !player.dead && segmentHits(x0, y0, p.x, p.y, player.x, player.y, reach)) {
+  const reach = (e) => (e.radius || combat.radius) + combat.pelletRadius;
+  if (p.owner !== net.id && !player.dead && segmentHits(x0, y0, p.x, p.y, player.x, player.y, reach(player))) {
     touch(p, player);
     hurtLocal(p.owner, p.dx, p.dy, p.damage);
     return true;
   }
   for (const r of net.remotes.values()) {
     if (r.dead || r.id === p.owner) continue;
-    if (segmentHits(x0, y0, p.x, p.y, r.x, r.y, reach)) {
+    if (segmentHits(x0, y0, p.x, p.y, r.x, r.y, reach(r))) {
       // The other player's own game applies the damage; show the hit here right away
       touch(p, r);
       if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); }
@@ -166,7 +170,7 @@ function pelletHit(p, x0, y0) {
       return true;
     }
   }
-  if (!dummy.dead && segmentHits(x0, y0, p.x, p.y, dummy.x, dummy.y, reach)) {
+  if (!dummy.dead && segmentHits(x0, y0, p.x, p.y, dummy.x, dummy.y, reach(dummy))) {
     touch(p, dummy);
     if (p.owner === net.id) confirmHit(dummy, false, p.damage);
     hurtDummy(p.damage, p.dx, p.dy);
@@ -214,7 +218,7 @@ function updateCrashes() {
     } else {
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
-      hurtLocal(b.id, -nx, -ny, b.body || 6);
+      hurtLocal(b.id, -nx, -ny, b.body || 4);
     }
   }
 }
@@ -237,7 +241,6 @@ function updateCombat(dt) {
     player.hp = Math.min(tune.health, player.hp + tune.regen * dt);
   }
   if (time - dummy.lastHurt > combat.regenDelay) dummy.hp = Math.min(combat.maxHp, dummy.hp + combat.regenRate * 2 * dt);
-  if (player.dead && time >= player.respawnAt) respawn();
   if (dummy.dead && time >= dummy.respawnAt) Object.assign(dummy, { dead: false, hp: combat.maxHp, flash: 1, lastHurt: -10 });
 
   const fade = Math.exp(-8 * dt);
@@ -309,7 +312,7 @@ function drawLabels() {
   const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r));
   if (!dummy.dead) list.push(dummy);
   for (const e of list) {
-    drawHealthBar(e);
+    drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
     drawNameTag(e, (e.name || "Player") + (e.level ? ` · ${e.level}` : ""));
   }
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) drawHealthBar(s, s.radius + 14);
@@ -321,7 +324,8 @@ function drawShield(e) {
   ctx.fillStyle = "rgba(143, 211, 255, 0.1)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(e.x, Y(e.y), combat.radius + 8, (combat.radius + 8) * TILT, 0, 0, Math.PI * 2);
+  const r = (e.radius || combat.radius) + 9;
+  ctx.ellipse(e.x, Y(e.y), r, r * TILT, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
