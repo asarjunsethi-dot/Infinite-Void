@@ -39,12 +39,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
-| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`) |
+| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
+| `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
@@ -52,7 +53,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
-| `src/effects.js` | Show only: cube particles, screen shake, glows (`drawGlow`), dark and red screen edges |
+| `src/effects.js` | Show only: cube particles, rings, arrivals (`arrive`), hit direction, screen shake, glows (`drawGlow`), screen edges (`#shade`, `#hurt`) |
 | `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, controls, messages |
@@ -114,12 +115,16 @@ Current version: see the top entry of `CHANGELOG.md`.
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
 - Multiplayer is client authoritative: each player's own game applies damage it receives.
   Fine for testing; needs server checks before a public release (open item).
+- Speed: painting is nearly all of a frame, game logic about 3 percent. Paint a thing once and reuse it
+  (`pictureOf`, `streakOf`, `fade`, `shade`) before anything else. Full screen effects are page elements.
+- Class balance is set by simulated duels, not by feel. Averages near 50 percent for good players; Shotgun wins
+  against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
 - The training dummy is local only, for testing combat alone.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-2`.
-  Raise the number when a message format changes, so old tabs cannot mix with new ones.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-3`.
+  Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
 - The cloud environment "Infinite-Void" allows the Supabase host, the Vercel site and
@@ -156,6 +161,12 @@ Current version: see the top entry of `CHANGELOG.md`.
   player, both screens and the window at five sizes. Local mode only.
 - 2026-12-21 (0.21.0): edges of every row measured equal at seven window sizes from 320 by 568 to 2560 by
   1080, knocked out flow by mouse, keyboard and emulated phone. Local mode only.
+
+- 2026-12-21 (0.21.0, live site, two browsers): online, colors, damage agreed, knocked out, respawn, home.
+- 2026-12-21 (0.22.0): local mode: all earlier scripts again (shapes, aim, hiding, touch, layouts at seven sizes), sound
+  on, off and remembered, arrivals seen by a second player, automatic resolution. Real server in a test channel, two
+  browsers: all four classes, damage agrees, knock out. Sound was checked to run, not listened to.
+  Seconds of steady fire to knock out a still Normal, by calculation: Shotgun 1.4, Normal 1.9, Tank 2.3, Sniper 2.3.
 
 ## Open items
 

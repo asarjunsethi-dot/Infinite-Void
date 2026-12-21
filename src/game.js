@@ -1,7 +1,7 @@
 // VOID: core loop, player, arena and rendering.
 // Three quarter top down view: world (x, y, z) -> screen (x, y * TILT - z).
 const canvas = document.getElementById("game");
-let ctx = canvas.getContext("2d"); // swapped for a moment while a see-through block is drawn
+let ctx = canvas.getContext("2d", { alpha: false }); // swapped for a moment while a see-through block is drawn
 
 const TILT = 0.8;
 
@@ -51,13 +51,38 @@ let phase = "loading"; // loading, title or play (see screens.js)
 // view.w and view.h are measured in world units; view.scale is pixels per unit.
 const VIEW_AREA = 1280 * 720;
 const view = { w: 1280, h: 720, scale: 1, dpr: 1 };
+// Pixels painted per screen pixel. More than 2 cannot be seen. Slow devices get fewer (see keepSmooth).
+const quality = { now: 1, least: 0.6, frames: 0, sum: 0, before: 0, wait: 0, patience: 900 };
 function resize() {
-  view.dpr = window.devicePixelRatio || 1;
+  view.dpr = Math.min(2, window.devicePixelRatio || 1) * quality.now;
   canvas.width = Math.round(innerWidth * view.dpr);
   canvas.height = Math.round(innerHeight * view.dpr);
 }
 addEventListener("resize", resize);
 resize();
+
+// When frames take too long, paint fewer pixels, one step at a time. If a step does not help, the
+// cause is something else (a 30 frame screen, battery saving), so it is taken back and tried again
+// later, each time after a longer wait.
+function keepSmooth(ms) {
+  if (phase !== "play" || ms > 250 || quality.wait-- > 0) return;
+  quality.sum += ms;
+  if (++quality.frames < 90) return;
+  const average = quality.sum / quality.frames;
+  quality.sum = quality.frames = 0;
+  if (quality.before && average > quality.before * 0.92) {
+    quality.now += 0.2;
+    quality.before = 0;
+    quality.wait = quality.patience *= 2;
+  } else if (average > 21 && quality.now - 0.2 >= quality.least - 0.01) {
+    quality.before = average;
+    quality.now -= 0.2;
+  } else {
+    quality.before = 0;
+    return;
+  }
+  resize();
+}
 
 function updateView() {
   // Focusing looks a little wider as well as further
@@ -120,6 +145,8 @@ function updateCamera(dt) {
 
 // ---------- Arena drawing ----------
 function drawVoid() {
+  const inside = Math.abs(camera.x) + view.w / 2 < HALF - 20 && (Math.abs(camera.y) + 20) * TILT + view.h / 2 < HALF * TILT;
+  if (inside) return; // the floor covers the whole screen
   ctx.fillStyle = palette.void;
   ctx.fillRect(0, 0, innerWidth, innerHeight);
 }
@@ -173,6 +200,7 @@ function drawFloor() {
     [HALF, 0, HALF - s, 0, HALF - s, -HALF, s, arena.size],
   ];
   for (const [x0, y0, x1, y1, rx, ry, rw, rh] of edges) {
+    if (rx > camera.x + view.w / 2 + 20 || rx + rw < camera.x - view.w / 2 - 20 || Y(ry + rh) < Y(camera.y) - view.h / 2 - 20) continue;
     const g = ctx.createLinearGradient(x0, Y(y0), x1, Y(y1));
     g.addColorStop(0, palette.shadow);
     g.addColorStop(1, "rgba(0,0,0,0)");
@@ -212,10 +240,17 @@ function drawFrontWall(dt) {
 
 // ---------- Player drawing ----------
 // "#rrggbb" made darker (f below 1) or lighter (f above 1), returned in the same form
+const shades = new Map(); // answers already worked out, by color and step of f
 function shade(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0");
-  return "#" + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
+  const step = Math.round(f * 128), key = hex + step;
+  let answer = shades.get(key);
+  if (!answer) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v) => Math.min(255, Math.round(v * step / 128)).toString(16).padStart(2, "0");
+    answer = "#" + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
+    shades.set(key, answer);
+  }
+  return answer;
 }
 
 // Fills a polygon of [x, y] points. The matching outline rounds the corners slightly.
@@ -282,17 +317,33 @@ function drawFootprint(x, y, angle, outline) {
   }
 }
 
+const GROW = 0.32; // seconds a tank takes to arrive
 const LAYER = 128; // side of the scratch canvas for see-through blocks
 const layer = document.createElement("canvas").getContext("2d");
 
 // Draws any player block: you or someone else. colors: { top, side }
 function drawBlock(p, colors, alpha) {
+  const age = time - (p.bornAt ?? -10);
+  if (age < GROW && !calmMotion.matches) {
+    // Arriving: grows out of the floor, a touch too far, then settles
+    const k = age / GROW - 1, size = Math.max(0.01, 1 + 2.7 * k ** 3 + 1.7 * k ** 2);
+    ctx.save();
+    ctx.translate(p.x, Y(p.y));
+    ctx.scale(size, size);
+    ctx.translate(-p.x, -Y(p.y));
+    paintBlock(p, colors);
+    ctx.restore();
+    return;
+  }
   if (alpha > 0.99) { paintBlock(p, colors); return; }
   // See-through blocks are painted solid on a scratch canvas first, so overlapping faces do not show
   const dpr = view.dpr * view.scale;
   const main = ctx;
   const left = p.x - LAYER / 2, up = Y(p.y) - LAYER / 2;
-  layer.canvas.width = layer.canvas.height = Math.ceil(LAYER * dpr); // also clears it
+  const side = Math.ceil(LAYER * dpr);
+  if (layer.canvas.width !== side) layer.canvas.width = layer.canvas.height = side;
+  layer.setTransform(1, 0, 0, 1, 0, 0);
+  layer.clearRect(0, 0, side, side);
   layer.setTransform(dpr, 0, 0, dpr, -left * dpr, -up * dpr);
   ctx = layer;
   paintBlock(p, colors);
@@ -373,7 +424,10 @@ function drawRemote(r) {
 
 // ---------- Main loop ----------
 let last = performance.now();
+let frames = 0;
 function frame(now) {
+  frames++;
+  keepSmooth(now - last);
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
   last = now;
   time += dt;
@@ -395,6 +449,9 @@ function frame(now) {
   updateHud(dt);
   updateScreens(dt);
 
+  // Behind the title the arena is dim and drifts slowly, so painting every second frame is enough
+  if (phase === "title" && frames % 2) { requestAnimationFrame(frame); return; }
+
   // Screen units first, then world units for everything inside the arena
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   drawVoid();
@@ -407,16 +464,16 @@ function frame(now) {
   drawBushBeds();
   drawBackWalls();
   drawAimGuides();
-  drawLevelUp();
+  drawRings();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
-  for (const r of net.remotes.values()) if (!r.dead && canSee(r)) items.push({ y: r.y, draw: () => drawRemote(r) });
-  if (!dummy.dead) items.push({ y: dummy.y, draw: drawDummy });
+  for (const r of net.remotes.values()) if (!r.dead && canSee(r) && nearCamera(r.x, r.y, 80)) items.push({ y: r.y, draw: () => drawRemote(r) });
+  if (!dummy.dead && nearCamera(dummy.x, dummy.y, 80)) items.push({ y: dummy.y, draw: drawDummy });
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) items.push({ y: s.y, draw: () => drawShape(s) });
   for (const h of shards) if (nearCamera(h.x, h.y, 30)) items.push({ y: h.y, draw: () => drawShard(h) });
-  for (const p of projectiles) items.push({ y: p.y, draw: () => drawProjectile(p) });
+  for (const p of projectiles) if (nearCamera(p.x, p.y, 200)) items.push({ y: p.y, draw: () => drawProjectile(p) });
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
@@ -427,9 +484,10 @@ function frame(now) {
   drawFrontWall(dt);
   ctx.restore();
 
-  drawScreenEdges();
+  updateScreenEdges();
+  drawMinimap();
   if (phase === "play" && !player.dead) {
-    drawMinimap();
+    drawHitFrom();
     drawSticks();
     drawReticle();
   }

@@ -5,6 +5,7 @@
 const CELL = 44;
 const bushCells = new Set();
 const blocks = [];
+const blockAt = new Map(); // cell key -> its block
 
 const grass = {
   // By height: taller blocks catch more light
@@ -66,6 +67,7 @@ function isInBush(x, y) {
   const heights = new Map(blocks.map((t) => [cellKey(t.i, t.j), t.h]));
   for (const t of blocks) t.rim = !(heights.get(cellKey(t.i, t.j + 1)) >= t.h);
   blocks.sort((a, b) => a.y - b.y);
+  for (const t of blocks) blockAt.set(cellKey(t.i, t.j), t);
 }
 
 const grassPhysics = { stiffness: 90, damping: 8, reach: 56, maxBend: 9 };
@@ -104,8 +106,10 @@ function updateBushes(dt, movers) {
 // Pellets nudge the blocks they fly through
 function pushGrass(x, y, dx, dy) {
   if (!isInBush(x, y)) return;
-  for (const t of blocks) {
-    if (Math.abs(t.y + CELL / 2 - y) > 30 || Math.abs(t.x + CELL / 2 - x) > 30) continue;
+  const ci = cellOf(x), cj = cellOf(y);
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+    const t = blockAt.get(cellKey(i, j));
+    if (!t || Math.abs(t.y + CELL / 2 - y) > 30 || Math.abs(t.x + CELL / 2 - x) > 30) continue;
     t.vx += dx * 50; t.vy += dy * 50;
   }
 }
@@ -116,16 +120,28 @@ function visibleCells(fn) {
   for (let i = l; i <= r; i++) for (let j = tp; j <= b; j++) if (hasCell(i, j)) fn(i, j);
 }
 
+// A gradient is made once around zero and moved into place, instead of made again for every block
+const fades = new Map();
+function fade(key, y0, y1, from, to) {
+  let g = fades.get(key);
+  if (!g) {
+    g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, from);
+    g.addColorStop(1, to);
+    fades.set(key, g);
+  }
+  return g;
+}
+
 // Soft shadow on the floor in front of each patch (a gradient, so no hard edge)
 function drawBushBeds() {
   visibleCells((i, j) => {
     if (hasCell(i, j + 1)) return;
     const x = -HALF + i * CELL, y = Y(-HALF + (j + 1) * CELL);
-    const g = ctx.createLinearGradient(0, y, 0, y + 22);
-    g.addColorStop(0, grass.floorShade);
-    g.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x + 4, y, CELL, 22);
+    ctx.fillStyle = fade("bed", 0, 22, grass.floorShade, "rgba(0, 0, 0, 0)");
+    ctx.translate(0, y);
+    ctx.fillRect(x + 4, 0, CELL, 22);
+    ctx.translate(0, -y);
   });
 }
 
@@ -140,18 +156,19 @@ function drawBushBlock(t, alpha) {
   const topFront = Y(t.y + c, h) + sy;
   ctx.globalAlpha = alpha;
 
-  // Front face: bottom stays planted, top follows the bend
-  const g = ctx.createLinearGradient(0, topFront, 0, base);
-  g.addColorStop(0, grass.front);
-  g.addColorStop(1, grass.frontLow);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x, base);
-  ctx.lineTo(x + c, base);
-  ctx.lineTo(x + c + sx, topFront);
-  ctx.lineTo(x + sx, topFront);
-  ctx.closePath();
-  ctx.fill();
+  // Front face: bottom stays planted, top follows the bend. Not painted where the next block hides it.
+  if (t.rim || player.inBush || Math.abs(t.ox) + Math.abs(t.oy) > 0.5) {
+    ctx.fillStyle = fade(h, -h, 0, grass.front, grass.frontLow);
+    ctx.translate(x, base);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(c, 0);
+    ctx.lineTo(c + sx, topFront - base);
+    ctx.lineTo(sx, topFront - base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.translate(-x, -base);
+  }
 
   // Top face
   ctx.fillStyle = t.top;

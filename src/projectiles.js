@@ -23,6 +23,7 @@ function updateShooting(dt) {
   const c = classOf(player);
   for (const a of angles) projectiles.push(makePellet(player, net.id, a, tune));
   sendShot(angles);
+  playShot(player);
   kick(player, -Math.cos(player.angle), -Math.sin(player.angle), c.kick); // recoil: the block jolts back
   player.muzzle = 1;
   if (time < player.shieldUntil) { player.shieldUntil = 0; sendStateNow(); } // no shooting from behind the shield
@@ -74,6 +75,29 @@ function updateProjectiles(dt) {
   }
 }
 
+// The streak of each color, painted once: a wedge that starts as nothing and brightens to its head
+const streaks = new Map();
+function streakOf(color) {
+  let picture = streaks.get(color);
+  if (!picture) {
+    picture = document.createElement("canvas");
+    picture.width = 128;
+    picture.height = 16;
+    const c = picture.getContext("2d");
+    const g = c.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0, color + "00");
+    g.addColorStop(1, color + "bb");
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(0, 8);
+    c.lineTo(128, 0);
+    c.lineTo(128, 16);
+    c.fill();
+    streaks.set(color, picture);
+  }
+  return picture;
+}
+
 // A bright core with a streak of light behind it, and its glow on the floor below
 function drawProjectile(p) {
   const color = p.color || "#ffd98a"; // other players' pellets carry their color
@@ -88,15 +112,11 @@ function drawProjectile(p) {
     const tx = x - dx * len, ty = y - dy * len;
     const flat = Math.hypot(dx, dy) || 1;
     const nx = -dy / flat * p.bore * 0.58 * left, ny = dx / flat * p.bore * 0.58 * left;
-    const g = ctx.createLinearGradient(tx, ty, x, y);
-    g.addColorStop(0, color + "00");
-    g.addColorStop(1, color + "bb");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(x + nx, y + ny);
-    ctx.lineTo(x - nx, y - ny);
-    ctx.fill();
+    // The picture runs from (0, 0) to (1, 1); stretch it from the tail to the head
+    ctx.save();
+    ctx.transform(x - tx, y - ty, 2 * nx, 2 * ny, tx - nx, ty - ny);
+    ctx.drawImage(streakOf(color), 0, 0, 1, 1);
+    ctx.restore();
   }
   drawGlow(x, y, 16 * left, color, 0.8);
   ctx.strokeStyle = "#fffdf5";

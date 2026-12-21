@@ -95,6 +95,7 @@ function hurtShape(s, amount, mine) {
 function breakShape(s) {
   const k = shapeKinds[s.kind];
   shatter(s, k.colors);
+  playSound("break", s.x, s.y);
   // Experience is shared by damage dealt, so nobody can steal the last hit
   const earned = Math.round(k.xp * Math.min(1, s.mine / k.hp));
   if (earned > 0) {
@@ -186,6 +187,7 @@ function updateShapes(dt) {
     if (h.age > SHARD_LIFE) { shards.splice(i, 1); continue; }
     if (player.dead || h.age < 0.25 || Math.hypot(h.x - player.x, h.y - player.y) > 38) continue;
     popups.push({ target: { x: h.x - 30, y: h.y }, text: "+" + h.xp, color: shapeKinds[h.kind].colors.top, age: 0 });
+    playSound("pick", h.x, h.y);
     gainXp(h.xp);
     outbox.taken.push(h.key);
     takeShard(h.key);
@@ -196,8 +198,36 @@ function updateShapes(dt) {
 
 function drawShape(s) {
   const k = shapeKinds[s.kind];
-  const grow = 1 - (1 - s.grow) ** 3;
-  drawSolid(s.x, s.y, s.angle, k, grow, s.flash);
+  if (s.grow < 1 || s.flash > 0.02) { drawSolid(s.x, s.y, s.angle, k, 1 - (1 - s.grow) ** 3, s.flash); return; }
+  const p = pictureOf(k, s.angle);
+  ctx.drawImage(p.canvas, s.x - p.left, Y(s.y) - p.up, p.w, p.h);
+}
+
+// Resting shapes only turn, slowly. Each kind is painted once per step of its turn and reused, by
+// every shape of that kind. A turn repeats after one side, so few steps are needed.
+const TURN_STEP = Math.PI / 120;
+const pictures = { all: new Map(), pixels: 0 };
+function pictureOf(k, angle) {
+  const repeat = k.narrow ? Math.PI : Math.PI * 2 / k.corners;
+  const step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP);
+  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
+  const key = k.corners + (k.narrow ? "n" : "") + step + "/" + res;
+  let p = pictures.all.get(key);
+  if (p) return p;
+  const reach = Math.max(...k.outline.map(([u, v]) => Math.hypot(u, v)));
+  p = { left: reach + 4, up: reach * TILT + k.height + 4, w: reach * 2 + 22, h: reach * 2 * TILT + k.height + 18 };
+  p.canvas = document.createElement("canvas");
+  p.canvas.width = Math.ceil(p.w * res);
+  p.canvas.height = Math.ceil(p.h * res);
+  if (pictures.pixels > 1.2e7) { pictures.all.clear(); pictures.pixels = 0; } // about 48 megabytes
+  pictures.pixels += p.canvas.width * p.canvas.height;
+  pictures.all.set(key, p);
+  const main = ctx;
+  ctx = p.canvas.getContext("2d");
+  ctx.setTransform(p.canvas.width / p.w, 0, 0, p.canvas.height / p.h, 0, 0);
+  ctx.translate(p.left, p.up);
+  try { drawSolid(0, 0, (step + 0.5) * TURN_STEP, k, 1, 0); } finally { ctx = main; }
+  return p;
 }
 
 // A prism in the same style as the player cubes: footprint shadow, lit sides, bevel, raised plate

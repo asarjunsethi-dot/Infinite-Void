@@ -5,7 +5,7 @@
 const particles = [];
 const MAX_PARTICLES = 260;
 const calmMotion = matchMedia("(prefers-reduced-motion: reduce)"); // system setting: no screen shake
-const effects = { shake: 0, hitMarker: 0, hurt: 0, levelUp: 0 };
+const effects = { shake: 0, hitMarker: 0, hurt: 0, from: 0, fromAge: 9 };
 
 function addParticle(p) {
   if (particles.length >= MAX_PARTICLES || !nearCamera(p.x, p.y, 40)) return;
@@ -24,8 +24,22 @@ function sparks(x, y, dx, dy, color, count = 5) {
   }
 }
 
+// A ring that spreads over the floor: arriving, breaking, gaining a level
+const rings = [];
+function ring(x, y, color, size, life = 0.5) {
+  if (nearCamera(x, y, 80)) rings.push({ x, y, color, size, life, age: 0 });
+}
+
+// A tank enters the arena
+function arrive(e, colors) {
+  e.bornAt = time;
+  ring(e.x, e.y, glowOf(colors), 70);
+  playSound("arrive", e.x, e.y);
+}
+
 // A knocked out block breaks into small cubes of its own colors
 function shatter(e, colors) {
+  ring(e.x, e.y, glowOf(colors), (e.radius || combat.radius) * 2.4, 0.4);
   for (let i = 0; i < 22; i++) {
     const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 170;
     addParticle({
@@ -61,7 +75,8 @@ function footsteps(e, dt) {
 function updateEffects(dt) {
   effects.shake *= Math.exp(-14 * dt);
   effects.hurt *= Math.exp(-5 * dt);
-  effects.levelUp = Math.max(0, effects.levelUp - dt / 0.7);
+  effects.fromAge += dt;
+  for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].age += dt) >= rings[i].life) rings.splice(i, 1);
   effects.hitMarker = Math.max(0, effects.hitMarker - dt / 0.16);
 
   if (!player.dead) footsteps(player, dt);
@@ -89,16 +104,35 @@ function drawParticle(p) {
   ctx.globalAlpha = 1;
 }
 
-// A ring that spreads from your cube when you gain a level
-function drawLevelUp() {
-  const k = effects.levelUp;
-  if (k <= 0 || player.dead) return;
-  const r = 24 + (1 - k) * 50;
-  ctx.strokeStyle = `rgba(255, 209, 102, ${k.toFixed(3)})`;
-  ctx.lineWidth = 3 * k + 0.5;
+function drawRings() {
+  for (const g of rings) {
+    const left = 1 - g.age / g.life;
+    const r = g.size * (0.3 + 0.7 * (1 - left ** 3));
+    ctx.globalAlpha = left;
+    ctx.strokeStyle = g.color;
+    ctx.lineWidth = 3.5 * left + 0.5;
+    ctx.beginPath();
+    ctx.ellipse(g.x, Y(g.y), r, r * TILT, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// A red arc around you on the side a hit came from, so a shot from off the screen is never a mystery
+function drawHitFrom() {
+  const left = 1 - effects.fromAge / 0.9;
+  if (left <= 0) return;
+  const x = innerWidth / 2 + (player.x - camera.x) * view.scale;
+  const y = innerHeight / 2 + (Y(player.y, 8) - Y(camera.y)) * view.scale;
+  const r = 62 * view.scale;
+  ctx.globalAlpha = Math.min(1, left * 1.6);
+  ctx.strokeStyle = "#ff6b6b";
+  ctx.lineWidth = 4 * view.scale;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.ellipse(player.x, Y(player.y), r, r * TILT, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y, r, r * TILT, 0, effects.from - 0.32, effects.from + 0.32);
   ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
 function shakeOffset() {
@@ -106,33 +140,13 @@ function shakeOffset() {
   return { x: Math.sin(time * 71) * effects.shake, y: Math.cos(time * 83) * effects.shake };
 }
 
-// Screen edge shading. Gradients are rebuilt only when the window changes size.
-const edge = { w: 0, h: 0 };
-function edgeGradient(rgb, inner) {
-  const reach = Math.hypot(innerWidth, innerHeight) / 2;
-  const g = ctx.createRadialGradient(innerWidth / 2, innerHeight / 2, reach * inner, innerWidth / 2, innerHeight / 2, reach);
-  g.addColorStop(0, `rgba(${rgb}, 0)`);
-  g.addColorStop(1, `rgba(${rgb}, 1)`);
-  return g;
-}
-
-function drawScreenEdges() {
-  if (edge.w !== innerWidth || edge.h !== innerHeight) {
-    Object.assign(edge, { w: innerWidth, h: innerHeight, dark: edgeGradient("0, 0, 0", 0.5), red: edgeGradient("200, 40, 40", 0.55) });
-  }
-  ctx.fillStyle = edge.dark;
-  ctx.globalAlpha = 0.4;
-  ctx.fillRect(0, 0, innerWidth, innerHeight);
-
+// Screen edge shading. Two page elements (#shade is always there, #hurt is red) that the browser
+// blends by itself, which costs far less than painting the whole screen again every frame.
+function updateScreenEdges() {
   // Red edges: a pulse when hit, and a steady warning below the low health mark
   const low = player.dead ? 0 : Math.max(0, 1 - player.hp / (combat.low * tune.health)) * 0.45;
-  const red = Math.min(0.6, low + effects.hurt * 0.25);
-  if (red > 0.01) {
-    ctx.fillStyle = edge.red;
-    ctx.globalAlpha = red;
-    ctx.fillRect(0, 0, innerWidth, innerHeight);
-  }
-  ctx.globalAlpha = 1;
+  const red = phase === "play" ? Math.min(0.6, low + effects.hurt * 0.25) : 0;
+  set("hurt", red > 0.01 ? red.toFixed(2) : "0", (v) => { el("hurt").style.opacity = v; });
 }
 
 // A soft light. Each color is painted once and reused. Lights add up instead of covering things.

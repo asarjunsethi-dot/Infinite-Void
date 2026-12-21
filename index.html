@@ -9,6 +9,12 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="shade" class="edge"></div>
+  <div id="hurt" class="edge"></div>
+  <canvas id="map"></canvas>
+  <button id="sound" type="button" aria-label="Sound" title="Sound (M)">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2Z"/><path class="on" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/><path class="off" d="m13.5 7.5 5 5m0-5-5 5"/></svg>
+  </button>
   <div id="net"></div>
   <div id="banner" aria-live="polite"></div>
   <div id="dock">
@@ -17,6 +23,7 @@
       <span class="desk"><kbd>Left click</kbd> shoot</span>
       <span class="desk"><kbd>Right click</kbd> focus</span>
       <span class="desk"><kbd>E</kbd> auto fire</span>
+      <span class="desk"><kbd>M</kbd> sound</span>
       <span class="desk"><kbd>Tab</kbd> help</span>
       <span class="thumb">Left thumb moves</span>
       <span class="thumb">Right thumb aims and shoots</span>
@@ -26,7 +33,7 @@
     <div id="stats"></div>
     <div id="vitals">
       <span id="level"></span>
-      <div id="bars"><div><i id="life"></i></div><div><i id="xp"></i></div></div>
+      <div id="bars"><div><i id="lost"></i><i id="life"></i></div><div><i id="xp"></i></div></div>
       <span id="hp"></span>
     </div>
   </div>
@@ -76,6 +83,7 @@
   <script data-game src="src/input.js"></script>
   <script data-game src="src/aim.js"></script>
   <script data-game src="src/net.js"></script>
+  <script data-game src="src/sound.js"></script>
   <script data-game src="src/combat.js"></script>
   <script data-game src="src/bushes.js"></script>
   <script data-game src="src/projectiles.js"></script>

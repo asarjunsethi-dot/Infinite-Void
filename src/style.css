@@ -8,8 +8,23 @@ canvas {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23000' fill-opacity='.5'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23fff'/%3E%3C/svg%3E") 12 12, crosshair;
 }
 
+/* Shading at the edges of the screen, above the arena and below all text */
+.edge { position: fixed; inset: 0; pointer-events: none; }
+#shade { opacity: 0.4; background: radial-gradient(circle farthest-corner, transparent 50%, #000); }
+#hurt { opacity: 0; background: radial-gradient(circle farthest-corner, transparent 55%, #c82828); }
+#map { position: fixed; top: 14px; right: 14px; display: none; pointer-events: none; }
+#sound {
+  position: fixed; top: 8px; left: 8px; z-index: 3; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6); background: none; cursor: pointer; touch-action: manipulation;
+}
+#sound:hover { color: #fff; }
+#sound:focus-visible { outline: 2px solid #fff; }
+#sound svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+#sound svg path + path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#sound.muted .on, #sound:not(.muted) .off { display: none; }
+
 body:not(.playing) :is(#net, #banner, #dock) { display: none; }
-#net { position: fixed; top: 14px; left: 16px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
+#net { position: fixed; top: 16px; left: 46px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
@@ -24,9 +39,12 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #level { min-width: 26px; text-align: right; font-size: 18px; color: var(--gold); }
 #hp { min-width: 26px; font-size: 13px; color: #fff; }
 #bars { width: min(240px, 46vw); display: grid; gap: 3px; }
-#bars div { height: 8px; border-radius: 4px; background: var(--glass); overflow: hidden; }
+#bars div { position: relative; height: 8px; border-radius: 4px; background: var(--glass); overflow: hidden; }
 #bars div + div { height: 3px; }
 #bars i { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width 0.12s; }
+/* The health you just lost stays for a moment, then drains */
+#life { position: absolute; top: 0; left: 0; }
+#bars #lost { background: rgba(255, 255, 255, 0.55); transition: width 0.45s 0.2s; }
 #bars div + div i { background: var(--gold); }
 #dock.low #life { background: var(--red); }
 #dock.low #hp { color: var(--red); }
@@ -37,15 +55,18 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #stats { display: none; gap: 6px; }
 #stats.open { display: flex; animation: rise 0.18s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+/* Tiles are the same blocks as the buttons on the screens */
 #stats button {
-  position: relative; width: 74px; padding: 10px 8px 9px; display: grid; justify-items: center; gap: 5px;
-  font: inherit; color: #fff; background: var(--glass); border: 0; border-radius: 8px;
-  pointer-events: auto; cursor: pointer; touch-action: manipulation;
+  --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22);
+  position: relative; width: 74px; margin-bottom: 4px; padding: 10px 8px 9px; display: grid; justify-items: center; gap: 5px;
+  font: inherit; color: #fff; background: var(--top); border: 0; border-radius: 5px;
+  box-shadow: inset 0 -1.5px 0 var(--lit), 0 4px 0 var(--front);
+  pointer-events: auto; cursor: pointer; touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
 }
-#stats button:hover:enabled, #stats button:focus-visible { background: rgba(48, 53, 65, 0.92); outline: none; }
-#stats button:focus-visible { box-shadow: 0 0 0 2px var(--gold); }
-#stats button:active:enabled { transform: translateY(1px); }
-#stats button:disabled { cursor: default; color: rgba(255, 255, 255, 0.65); }
+#stats button:hover:enabled { --top: #414858; }
+#stats button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#stats button:active:enabled { transform: translateY(3px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 1px 0 var(--front); }
+#stats button:disabled { --top: #232731; --front: #14161c; --lit: rgba(255, 255, 255, 0.1); cursor: default; color: rgba(255, 255, 255, 0.65); }
 #stats svg { width: 18px; height: 18px; fill: currentColor; }
 #stats button:enabled svg { fill: var(--gold); }
 #stats strong { font-size: 12px; font-weight: 600; }
@@ -62,7 +83,7 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #controls kbd { font: 600 11px system-ui, sans-serif; padding: 2px 6px; margin-right: 3px; border-radius: 4px; background: var(--glass); color: #fff; }
 #controls .thumb, #controls.touch .desk { display: none; }
 #controls.touch .thumb { display: inline; }
-@media (pointer: coarse) { #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+@media (pointer: coarse) { #sound { top: 4px; left: 4px; width: 40px; height: 40px; padding: 10px; } #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
 /* Screens: loading, title and knocked out share one centered column. Everything in it keeps the same
    left and right edge and sits on an 8 pixel grid. --ui (boot.js) grows it on large windows. */
 .screen {
@@ -76,6 +97,8 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 .screen::after { content: ""; flex: 1.25 0 0; }
 .screen > * { flex-shrink: 0; zoom: var(--ui, 1); }
 .screen.open { visibility: visible; opacity: 1; }
+.screen.open > * { animation: rise 0.35s ease-out backwards; }
+#loading.open > * { animation: none; }
 #loading { background: #07080b; }
 #title { background: rgba(7, 8, 11, 0.9); }
 .screen h1 { margin: 0 -0.14em 0 0; font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
@@ -98,7 +121,8 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 .class:has(:checked) span { color: var(--gold); }
 .class:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
 .class input, .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.class canvas { width: 100%; height: 96px; pointer-events: none; }
+.class canvas { width: 100%; height: 96px; pointer-events: none; transition: transform 0.18s; }
+.class:has(:checked) canvas { transform: scale(1.08); }
 .class span { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
 #classLine { margin-top: 8px; }
 
@@ -153,6 +177,7 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 /* Knocked out: the arena stays in view for a moment, then a name and two choices */
 #down { --column: 400px; }
 #down.open { transition-delay: 0.5s; }
+#down.open > * { animation-delay: 0.55s; }
 #down .buttons { margin-top: 32px; }
 #down .buttons p { margin-top: 8px; }
 

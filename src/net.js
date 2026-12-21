@@ -45,7 +45,10 @@ const REVEAL_RANGE = 150;    // hidden players closer than this are visible, as 
 const limited = (v, base, most) => (typeof v === "number" && v >= base ? Math.min(v, most) : base);
 
 function markDown(r) {
-  if (!r.dead) shatter(r, playerColors[r.color] || playerColors[0]);
+  if (r.dead === false) { // not for someone who was already down when we first heard of them
+    shatter(r, playerColors[r.color] || playerColors[0]);
+    playSound("break", r.x, r.y);
+  }
   r.dead = true;
 }
 
@@ -58,6 +61,7 @@ function receive(type, d) {
     if (d.by === net.id && victim) {
       const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
       gainXp(earned); // first, so the message below replaces the level up message
+      playSound("won");
       showBanner(`You knocked out ${victim.name}: +${earned} experience`);
     }
     return;
@@ -88,9 +92,11 @@ function receive(type, d) {
     receiveShapeNews(d);
     r.heard = time;
     if (d.d) markDown(r);
-    else r.dead = false;
     // A big jump is a respawn: appear there instead of sliding across the arena
-    if (Math.hypot(r.tx - r.x, r.ty - r.y) > SNAP_RANGE) { r.x = r.tx; r.y = r.ty; }
+    const back = r.dead && !d.d;
+    if (back || Math.hypot(r.tx - r.x, r.ty - r.y) > SNAP_RANGE) { r.x = r.tx; r.y = r.ty; }
+    if (back && !r.hidden) arrive(r, playerColors[r.color]);
+    if (!d.d) r.dead = false;
   }
   if (type === "shot") {
     r.hidden = false;
@@ -101,6 +107,7 @@ function receive(type, d) {
     const middle = angles.reduce((sum, a) => sum + a, 0) / angles.length;
     kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
     r.muzzle = 1;
+    playShot(r);
     const power = { damage: limited(d.m, c.damage, c.damage * 1.54), pellet: limited(d.v, c.pellet, c.pellet * 1.3), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls };
     for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
@@ -122,7 +129,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-2", {
+  const ch = client.channel("infinite-void-arena-3", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field"]) {

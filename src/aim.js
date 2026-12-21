@@ -118,6 +118,15 @@ function drawReticle() {
   const far = aim.distance > tune.range + combat.radius;
   const color = aim.target?.foe ? "255, 107, 107" : "255, 255, 255";
   ctx.lineCap = "round";
+  // Slow guns show their reload as an arc that closes around the cursor
+  const wait = fireTimer / tune.rate;
+  if (tune.rate > 0.35 && wait > 0) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255, 209, 102, 0.8)";
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - wait));
+    ctx.stroke();
+  }
   for (const [width, style] of [[4, "rgba(0, 0, 0, 0.35)"], [2, `rgba(${color}, ${far ? 0.35 : 0.95})`]]) {
     ctx.lineWidth = width;
     ctx.strokeStyle = style;

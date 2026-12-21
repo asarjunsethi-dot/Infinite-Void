@@ -1,13 +1,21 @@
 // Minimal minimap in the top right corner: the arena and the player only.
+// It has a canvas of its own (#map), painted less often than the arena.
 // Uses ctx, player, HALF and palette from game.js.
 
-const minimap = { size: 96, margin: 14 };
+const minimap = { size: 96 };
 
 function drawMinimap() {
-  const s = Math.min(minimap.size, innerWidth * 0.22);
-  const ox = innerWidth - s - minimap.margin;
-  const oy = minimap.margin;
+  const show = phase === "play" && !player.dead;
+  set("map", show, () => { el("map").style.display = show ? "block" : "none"; });
+  if (!show || frames % 3) return; // 20 times per second is plenty at this size
+  const s = Math.round(Math.min(minimap.size, innerWidth * 0.22)), ox = 0, oy = 0;
   const scale = s / (HALF * 2);
+  const dpr = window.devicePixelRatio || 1, side = Math.round(s * dpr);
+  const picture = el("map"), main = ctx;
+  if (picture.width !== side) { picture.width = picture.height = side; picture.style.width = picture.style.height = s + "px"; }
+  ctx = picture.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, s, s);
 
   ctx.fillStyle = "rgba(12, 14, 18, 0.55)"; // dark backing, readable over grass
   ctx.beginPath();
@@ -34,4 +42,5 @@ function drawMinimap() {
   ctx.beginPath();
   ctx.arc(px, py, 3, 0, Math.PI * 2);
   ctx.fill();
+  ctx = main;
 }
