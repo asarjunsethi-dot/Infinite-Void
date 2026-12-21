@@ -2,6 +2,16 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.26.0 (2026-12-21): test mode, saved up upgrades, plainer skill tree
+- Test mode, on the title: every class, part and stat to try freely at level 30. The skill tree picks the tank, the stat tiles never
+  run out (after the sixth rank a stat starts over), and a crash costs nothing. You are alone and cut off from the
+  server; the shapes you break are put back when you leave.
+- Upgrades can be saved up. The tiles and evolution cards leave after 8 seconds without use and one small line stays with
+  the number waiting. U, or a tap on that line, brings them back. The key can be changed. The number keys always spend;
+  the evolution keys choose only while the cards or the tree are in sight.
+- Skill tree: plain names joined by thin lines, and one picture of your tank. Pointing at a part shows it on the tank.
+- Title: the four bars (Health, Damage, Range, Speed) are back as they were.
+
 ## 0.25.0 (2026-12-21): one hint for new players
 - The first life ever shows one line for 14 seconds: the keys for focus, auto fire, the skill tree and settings, or what
   the thumbs do on a phone. It follows changed keys, ends with a knock out, and never comes back.

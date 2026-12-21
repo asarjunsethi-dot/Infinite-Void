@@ -55,11 +55,21 @@ applyBuild();
 
 function spendPoint(id) {
   const rank = build.stats[id] || 0;
+  if (net.alone) return testRank(id, rank);
   if (build.points < 1 || rank >= MAX_RANK || !statList.some((s) => s.id === id)) return false;
   build.points--;
   build.stats[id] = rank + 1;
   applyBuild();
   ring(player.x, player.y, "#ffd166", 60);
+  playSound("upgrade");
+  return true;
+}
+
+// Test mode: free, and after the last rank a stat starts over
+function testRank(id, rank) {
+  build.stats[id] = (rank + 1) % (MAX_RANK + 1);
+  applyBuild();
+  player.hp = tune.health;
   playSound("upgrade");
   return true;
 }

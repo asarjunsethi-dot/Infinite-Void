@@ -24,7 +24,7 @@ canvas {
 #gear g path { stroke-width: 3; }
 #gear:not(.close) .cross, #gear.close g { display: none; } /* a cross while the skill tree is open */
 
-body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
+body:not(.playing) :is(#banner, #dock, #boost, #tree, #testBar) { display: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
@@ -51,8 +51,15 @@ body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 #hint:empty { display: none; }
 #hint b { margin-right: 5px; font-weight: 600; color: #fff; }
 #state { font-size: 12px; min-height: 16px; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px #000; }
-#points { font-size: 12px; font-weight: 600; color: var(--gold); text-shadow: 0 1px 2px #000; }
-#points:empty { display: none; }
+/* The line above the tiles, all that is left of them while they are away */
+#points { padding: 4px 8px; border: 0; font: 600 12px/16px system-ui, sans-serif; color: var(--gold); background: none; text-shadow: 0 1px 2px #000; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+#points:has(span:empty) { display: none; }
+#points:focus-visible { outline: 2px solid #fff; }
+/* Test mode */
+#testBar { position: fixed; top: 12px; left: 50%; z-index: 3; transform: translateX(-50%); display: flex; align-items: center; font-size: 13px; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 2px #000; }
+#testBar button { color: var(--gold); }
+body:not(.testing) :is(#testBar, #testClasses) { display: none; }
+.testing #banner { top: 44px; }
 
 #stats { display: none; gap: 6px; }
 #stats.open { display: flex; animation: rise 0.18s ease-out; }
@@ -101,23 +108,29 @@ body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 }
 #tree.open { visibility: visible; opacity: 1; }
 #tree > div { width: min(720px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Plain names on one line of dots and strokes; the only picture is your own tank */
 #tree button {
-  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 2px; border: 0; background: none;
-  font: 12px/16px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); transition: opacity 0.2s, transform 0.12s;
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 2px; border: 0; border-radius: 6px; background: none;
+  font: 12px/16px system-ui, sans-serif; color: rgba(255, 255, 255, 0.55); transition: opacity 0.2s;
 }
-#tree canvas { width: 100%; height: min(88px, 12vh); cursor: inherit; pointer-events: none; }
-#tree strong { font-size: 14px; line-height: 20px; color: #fff; }
+#tree canvas { width: 160px; max-width: 100%; height: min(96px, 14vh); cursor: inherit; pointer-events: none; }
+#tree strong { font-size: 14px; line-height: 20px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
 #tree em { font-style: normal; color: var(--red); display: none; }
-#tree .on strong, #tree .now strong { color: var(--gold); }
-#tree button.later { opacity: 0.6; }
-#tree button.lost { opacity: 0.2; }
-#tree button.now { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
-#tree .now em { display: block; }
-#tree button.now:hover { transform: translateY(-3px); }
+#tree .on strong { color: var(--gold); }
+#tree .now strong { color: #fff; }
+#tree button.lost { opacity: 0.3; }
+#tree button.now, .testing #tree button { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+#tree .now em, .testing #tree em { display: block; }
+#tree button.now, .testing #tree button:hover { background: rgba(255, 255, 255, 0.07); }
+#tree button.now { margin: 0 6px; }
+#tree button.now:hover { background: rgba(255, 255, 255, 0.14); }
+#testClasses { grid-column: span 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
+#testClasses button { font-size: 13px; line-height: 24px; font-weight: 600; }
+#testClasses [aria-pressed="true"] { color: var(--gold); }
 .wires { grid-column: span 4; position: relative; height: 28px; margin: 4px 0; }
 .wires svg { display: block; width: 100%; height: 100%; }
 .wires b { position: absolute; left: 0; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
-.wires path { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wires path { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .wires path.on, .wires path.now { stroke: var(--gold); }
 .wires path.lost { stroke: rgba(255, 255, 255, 0.1); }
 
@@ -150,7 +163,7 @@ body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 #loading.failed .track i { background: var(--red); }
 
 /* Classes: just the tanks. The chosen one is lit, the others step back */
-#classes, #name, #play, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
+#classes, #traits, #name, #play, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
 #classes { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; }
 .class { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
 .class:hover { opacity: 0.8; }
@@ -162,6 +175,14 @@ body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 .class:has(:checked) canvas { transform: scale(1.08); }
 .class span { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
 #classLine { margin-top: 8px; }
+
+#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+#traits div { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.7); }
+#traits i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+#traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
+#traits .better b { background: var(--gold); }
+#traits .worse b { background: var(--red); }
+
 
 #name {
   height: 40px; margin-top: 24px; padding: 0; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
@@ -184,7 +205,7 @@ body:not(.playing) :is(#banner, #dock, #boost, #tree) { display: none; }
 #play { margin-top: 24px; }
 .plain { padding: 8px 12px; border: 0; border-radius: 6px; font: 600 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); background: none; cursor: pointer; touch-action: manipulation; }
 .plain:hover { color: #fff; }
-#customize { margin-top: 12px; }
+#more { display: flex; gap: 8px; margin-top: 12px; }
 #version { order: 1; font-size: 12px; color: rgba(255, 255, 255, 0.55); } /* after the space below the column: the bottom of the screen */
 
 /* Waiting to respawn: a dark button, filling with gold from the left */
@@ -205,7 +226,7 @@ dialog::backdrop { background: rgba(7, 8, 11, 0.7); }
 button.row, label.row { cursor: pointer; }
 .row[hidden] { display: none; }
 button.row span { color: var(--gold); }
-#keyList { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 0 32px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+#keyList { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(9, auto); gap: 0 32px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
 #keyList button { flex: none; width: 104px; height: 28px; padding: 0 4px; border: 0; border-radius: 5px; font: 600 13px system-ui, sans-serif; color: #fff; background: #2a2f3a; cursor: pointer; }
 #keyList button:hover { background: #383e4c; }
 #keyList button.waiting { color: #1b1503; background: var(--gold); }
@@ -243,10 +264,12 @@ button.row span { color: var(--gold); }
   #classes { margin-top: 12px; }
   .class canvas { height: 64px; }
   .class { gap: 0; }
+  #traits { margin-top: 12px; }
   #classLine { margin-top: 4px; }
   #name { height: 36px; margin-top: 8px; }
   .buttons, #play { margin-top: 16px; }
-  #customize { margin-top: 4px; padding: 4px 12px; }
+  #more { margin-top: 4px; }
+  #more button { padding: 4px 12px; }
   #settings { padding: 12px 20px 16px; }
   .go { height: 40px; }
   #custom { padding: 12px 20px 16px; }
@@ -270,15 +293,21 @@ button.row span { color: var(--gold); }
   #evolve button { padding: 6px 8px 8px; }
   #tree { padding: 12px 16px 64px; }
   #tree span { display: none; }
-  #tree canvas { height: 15vh; }
+  #tree canvas { height: 17vh; }
+  #testClasses { margin: 24px 0 0; }
+  #tree button { padding: 1px 2px; }
+  .testing #tree em { display: none; }
   .wires { height: 14px; margin: 2px 0; }
   .wires b { top: -2px; }
   #tree.open ~ #dock :is(#stats, #points, #state) { display: none; }
+  .testing #tree.open ~ #dock #stats { display: flex; }
+  .testing #tree { padding-bottom: 104px; }
 }
 /* Phones held upright */
 @media (max-width: 480px) {
   #keyList { grid-auto-flow: row; grid-template: none; }
   .class canvas { height: 76px; }
+  #traits { gap: 12px; }
   .buttons { column-gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

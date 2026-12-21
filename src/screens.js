@@ -66,10 +66,34 @@ function paintClasses() {
   });
 }
 
+// Four bars for the chosen class. Gold is better than Normal, red is worse, white is about the same.
+// Damage is per second, so slow heavy shots and fast light ones compare fairly.
+const traits = [
+  ["Health", (c) => c.health],
+  ["Damage", (c) => c.damage * c.pellets / c.rate],
+  ["Range", (c) => c.range],
+  ["Speed", (c) => c.speed],
+];
+const traitBars = traits.map(([label, value]) => {
+  const row = document.createElement("div");
+  row.innerHTML = `${label}<i><b></b></i>`;
+  el("traits").append(row);
+  const fill = row.querySelector("b");
+  const most = Math.max(...classList.map(value)), normal = value(classList[0]);
+  return (c) => {
+    const gain = value(c) / normal - 1;
+    row.className = gain > 0.05 ? "better" : gain < -0.05 ? "worse" : "";
+    row.setAttribute("aria-label", `${label}: ${gain > 0.05 ? "better than" : gain < -0.05 ? "worse than" : "same as"} Normal`);
+    row.setAttribute("role", "img");
+    fill.style.width = 100 * value(c) / most + "%";
+  };
+});
+
 function chooseClass(i) {
   profile.cls = i;
   picks[i].pick.checked = true;
   setText("classLine", classList[i].line);
+  traitBars.forEach((show) => show(classList[i]));
   applyProfile();
 }
 
@@ -114,6 +138,7 @@ function showScreen(id) {
 // Home: leave the arena and start over, free to pick another tank
 function openTitle() {
   if (phase === "play") net.send("bye", { id: net.id });
+  stopTest();
   phase = "title";
   player.away = player.dead = true;
   setLevel(1);
@@ -130,7 +155,7 @@ function enterArena(firstLife) {
   if (firstLife) player.cls = profile.cls;
   applyBuild();
   respawn();
-  startHint();
+  if (!net.alone) startHint();
   showScreen(null);
 }
 
@@ -145,7 +170,7 @@ const isOutside = (e) => {
   return e.target === e.currentTarget && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
 };
 el("custom").addEventListener("click", (e) => { if (isOutside(e)) el("custom").close(); });
-const canReturn = () => phase === "play" && player.dead && time >= player.respawnAt;
+const canReturn = () => !net.alone && phase === "play" && player.dead && time >= player.respawnAt;
 
 // Keys on the screens: 1 to 4 choose a class on the title, Enter or Space starts or respawns
 addEventListener("keydown", (e) => {
@@ -191,7 +216,7 @@ function updateScreens(dt) {
       paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), el("customTank").clientHeight / 80, 14);
     }
   }
-  if (phase === "play" && player.dead) {
+  if (phase === "play" && player.dead && !net.alone) {
     const left = player.respawnAt - time;
     set("respawnReady", left <= 0, (ready) => { el("respawn").disabled = !ready; });
     set("wait", (100 * Math.min(1, 1 - left / combat.respawn)).toFixed(0), (v) => el("respawn").style.setProperty("--done", v + "%"));

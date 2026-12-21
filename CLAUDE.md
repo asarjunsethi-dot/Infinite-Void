@@ -40,13 +40,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree, settings). Game scripts carry `data-game`; their number is `boot.files` |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree, settings, test). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` (choices of each class), `formOf`, how each part looks |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, auto turret, drones, rockets, shield, boost, their messages |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open) |
 | `src/settings.js` | Settings window: sound, one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
+| `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
@@ -110,8 +111,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - The user asked (0.24.0) for a much simpler interface with minimal visuals. Everything on the glass is flat: no block
   edges, icons, health number or control list. Controls live in the settings, behind the gear. One hint line shows in a
   player's first life only (`startHint` in `hud.js`, 0.25.0).
-- Title: four tanks, one tradeoff `line`, name, Play, Customize as plain words, version at the bottom. No cards, percentages
-  or bars (bars were asked for in 0.20.0 and removed in 0.24.0, because the line says the same). Colors live only in the
+- Title: four tanks, one tradeoff `line`, four plain bars (removed in 0.24.0, brought back at the user's request in 0.26.0: keep them),
+  name, Play, Customize and Test mode as plain words, version at the bottom. No cards or percentages. Colors live only in the
   customize window (`<dialog id="custom">`), never on the title.
 - Knocked out: name, Respawn (same class, half the level), Home (level 1, choose everything again), and the
   level under each. Pictures and a life summary were tried twice and removed. No class choice there.
@@ -130,6 +131,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Class balance was set by simulated duels (0.22.0), not by feel. Averages near 50 percent for good players; Shotgun wins
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
 - Automatic parts hold fire while you are hidden, and attack shapes only while you shoot yourself.
+- Upgrades (0.26.0): points are saved up; tiles and cards leave after 8 seconds unused, `#points` stays, U brings them back.
+- Skill tree (0.26.0): names and lines with one picture of the tank, no picture for each part.
 - Evolution starts on Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
 - No training dummy (removed at the user's request in 0.24.0). Every life starts at a random clear spot (`clearSpot`). The title
   sends `hello`, and the arena answers with the shapes, so that the spot is right.
@@ -187,6 +190,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.24.0): local mode: every key change, trade, reset and saved key; 6000 starting spots among 12 tanks, none on grass, shapes
   or tanks; shapes known on the title; eight final builds dealing damage; layouts at five sizes; emulated phone.
   Real server, two browsers: online, shapes known on the title, 1024 apart at the start, damage arrives. Balance by simulation only.
+- 2026-12-21 (0.26.0): local mode: test mode (24 builds, stats, crash, nobody sees the tester, shapes put back, normal play after), saving and
+  hiding upgrades, keys saved by older versions, all earlier key and layout scripts, emulated phone both ways up.
 
 ## Open items
 
