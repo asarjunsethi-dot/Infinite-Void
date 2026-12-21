@@ -2,6 +2,19 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.6.0 (2026-12-21)
+### Mechanics
+- Shooting: click to fire a small rounded arrow pellet toward the mouse; hold to keep firing (about 6 per second)
+- Pellets have a ghost trail, a floor shadow, and pop with a small ring when they hit a wall
+- Grass patches (22 seeded patches) you can hide in: stand still inside for about half a second to become hidden; moving or shooting reveals you
+- While inside grass, nearby grass turns see-through and the player fades so you can still see yourself
+- Grass physics: tufts bend away when you walk through and spring back; pellets flick the grass they pass through; gentle idle sway
+- `player.hidden` flag ready for future enemies to check
+### Visuals
+- Removed islands, trees and all scenery outside the arena; outside is now a black void
+- Arena restyled in charcoal and grey tones; floor is one consistent shade (tiles removed)
+- Minimap is smaller and minimal: arena outline and player dot only
+
 ## 0.5.0 (2026-12-21)
 - Minimap in the top right corner: arena with walls, nearby islands, a white box for what the camera shows, and the player as a gold dot with a facing tick
 - Minimap shrinks on narrow screens (at most 30 percent of the width)

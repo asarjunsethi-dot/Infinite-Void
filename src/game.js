@@ -1,51 +1,47 @@
-// Infinite Void: player in a giant walled arena, three quarter top down view
-// Art direction: minimal pastel blocks, flat shading, floating platform over a calm sea.
+// Infinite Void: core loop, player, arena and rendering.
+// Three quarter top down view: world (x, y, z) -> screen (x, y * TILT - z).
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+const hud = document.getElementById("status");
 
-// Projection: world (x, y, z) -> screen (x, y * TILT - z). z is height above the floor.
 const TILT = 0.8;
 
 const palette = {
-  seaTop: "#2b6c85",
-  seaBottom: "#3f9e95",
-  floor: "#f3cfa6",
-  floorTile: "#e9bd92",
-  wallTop: "#f39a83",
-  wallFront: "#cf6652",
-  wallBand: "#b9533f",
-  cliffTop: "#d9946d",
-  cliffBottom: "#3f9e95",
-  tileFill: "#f7dab8",
+  void: "#08090b",
+  floor: "#26282d",
+  wallTop: "#3b3e45",
+  wallFront: "#1b1d21",
+  wallBand: "#2e3137",
+  cliffTop: "#17191d",
   playerTop: "#ffd166",
   playerSide: "#e8963d",
-  shadow: "rgba(90, 50, 30, 0.22)",
+  shadow: "rgba(0, 0, 0, 0.35)",
 };
 
 const arena = {
   size: 4000,   // playable side length
   wall: 48,     // wall thickness
   height: 56,   // wall height
-  depth: 260,   // how far the platform cliff drops into the sea
-  tile: 200,    // floor tile size (divides the arena size evenly)
+  depth: 320,   // how far the platform edge drops into the void
 };
 const HALF = arena.size / 2;
 
 const player = {
   x: 0, y: 0,
   vx: 0, vy: 0,
-  size: 36,          // side length of the rounded square
-  radius: 9,         // corner radius
-  height: 22,        // block height
-  angle: 0,          // facing angle in radians
-  maxSpeed: 320,     // pixels per second
-  accel: 2200,       // pixels per second squared
-  friction: 10,      // higher stops faster
+  size: 36, radius: 9, height: 22,
+  angle: 0,
+  maxSpeed: 320, accel: 2200, friction: 10,
+  lastActive: -10,   // time of the last move or shot, used for hiding
+  inBush: false,
+  hidden: false,     // true when standing still inside a bush: enemies will read this later
 };
+const HIDE_DELAY = 0.45; // seconds of stillness in a bush before the player is hidden
 
 const camera = { x: 0, y: 0 };
 const keys = new Set();
-const mouse = { x: innerWidth / 2 + 100, y: innerHeight / 2 };
+const mouse = { x: innerWidth / 2 + 100, y: innerHeight / 2, down: false };
+let time = 0;
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
@@ -58,10 +54,14 @@ resize();
 
 addEventListener("keydown", (e) => keys.add(e.code));
 addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => { keys.clear(); mouse.down = false; });
 addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener("mousedown", (e) => { if (e.button === 0) mouse.down = true; });
+addEventListener("mouseup", (e) => { if (e.button === 0) mouse.down = false; });
+addEventListener("contextmenu", (e) => e.preventDefault());
 
-// Screen point -> point on the floor (z = 0)
+const Y = (y, z = 0) => y * TILT - z;
+
 function screenToWorld(sx, sy) {
   return {
     x: sx - innerWidth / 2 + camera.x,
@@ -69,7 +69,11 @@ function screenToWorld(sx, sy) {
   };
 }
 
-function update(dt) {
+function floorRect(x, y, w, h, z = 0) {
+  ctx.fillRect(x, Y(y, z), w, h * TILT);
+}
+
+function updatePlayer(dt) {
   let ix = 0, iy = 0;
   if (keys.has("KeyW")) iy -= 1;
   if (keys.has("KeyS")) iy += 1;
@@ -80,7 +84,6 @@ function update(dt) {
 
   player.vx += ix * player.accel * dt;
   player.vy += iy * player.accel * dt;
-
   const damp = Math.exp(-player.friction * dt);
   if (ix === 0) player.vx *= damp;
   if (iy === 0) player.vy *= damp;
@@ -90,7 +93,6 @@ function update(dt) {
     player.vx *= player.maxSpeed / speed;
     player.vy *= player.maxSpeed / speed;
   }
-
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
@@ -101,35 +103,33 @@ function update(dt) {
   if (player.y < -limit) { player.y = -limit; player.vy = 0; }
   if (player.y > limit)  { player.y = limit;  player.vy = 0; }
 
-  const follow = 1 - Math.exp(-8 * dt);
-  camera.x += (player.x - camera.x) * follow;
-  camera.y += (player.y - camera.y) * follow;
+  if (len > 0 || Math.hypot(player.vx, player.vy) > 25) player.lastActive = time;
 
   const m = screenToWorld(mouse.x, mouse.y);
   player.angle = Math.atan2(m.y - player.y, m.x - player.x);
+
+  // Stealth: hidden only while inside a bush and still (no moving, no shooting)
+  player.inBush = isInBush(player.x, player.y);
+  player.hidden = player.inBush && time - player.lastActive > HIDE_DELAY;
 }
 
-// ---------- Drawing helpers (inside the world transform) ----------
-const Y = (y, z = 0) => y * TILT - z;
-
-function floorRect(x, y, w, h, z = 0) {
-  ctx.fillRect(x, Y(y, z), w, h * TILT);
+function updateCamera(dt) {
+  const follow = 1 - Math.exp(-8 * dt);
+  camera.x += (player.x - camera.x) * follow;
+  camera.y += (player.y - camera.y) * follow;
 }
 
-function drawSea() {
-  const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
-  g.addColorStop(0, palette.seaTop);
-  g.addColorStop(1, palette.seaBottom);
-  ctx.fillStyle = g;
+// ---------- Arena drawing ----------
+function drawVoid() {
+  ctx.fillStyle = palette.void;
   ctx.fillRect(0, 0, innerWidth, innerHeight);
 }
 
 function drawCliff() {
-  // Front face of the floating platform, fading down into the sea
   const top = Y(HALF + arena.wall);
   const g = ctx.createLinearGradient(0, top, 0, top + arena.depth);
   g.addColorStop(0, palette.cliffTop);
-  g.addColorStop(1, palette.cliffBottom);
+  g.addColorStop(1, palette.void);
   ctx.fillStyle = g;
   ctx.fillRect(-HALF - arena.wall, top, arena.size + arena.wall * 2, arena.depth);
 }
@@ -138,53 +138,28 @@ function drawFloor() {
   ctx.fillStyle = palette.floor;
   floorRect(-HALF, -HALF, arena.size, arena.size);
 
-  // Inset tile outlines, only the ones on screen
-  const t = arena.tile;
-  const view = {
-    l: camera.x - innerWidth / 2 - t, r: camera.x + innerWidth / 2 + t,
-    tp: camera.y - innerHeight / 2 / TILT - t, b: camera.y + innerHeight / 2 / TILT + t,
-  };
-  // Grid is anchored to the arena edge so tiles never spill past it
-  const x0 = -HALF + Math.max(0, Math.floor((view.l + HALF) / t)) * t;
-  const x1 = Math.min(HALF, view.r);
-  const y0 = -HALF + Math.max(0, Math.floor((view.tp + HALF) / t)) * t;
-  const y1 = Math.min(HALF, view.b);
-  const inset = 28;
-  ctx.beginPath();
-  for (let x = x0; x < x1; x += t) {
-    for (let y = y0; y < y1; y += t) {
-      ctx.rect(x + inset, Y(y + inset), t - inset * 2, (t - inset * 2) * TILT);
-    }
+  // Soft contact shadow along the inner edge of the back and side walls
+  const s = 60;
+  const edges = [
+    [0, -HALF, 0, -HALF + s, -HALF, -HALF, arena.size, s],
+    [-HALF, 0, -HALF + s, 0, -HALF, -HALF, s, arena.size],
+    [HALF, 0, HALF - s, 0, HALF - s, -HALF, s, arena.size],
+  ];
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of edges) {
+    const g = ctx.createLinearGradient(x0, Y(y0), x1, Y(y1));
+    g.addColorStop(0, palette.shadow);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    floorRect(rx, ry, rw, rh);
   }
-  ctx.fillStyle = palette.tileFill;
-  ctx.fill();
-  ctx.strokeStyle = palette.floorTile;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Soft contact shadow along the inner edge of the walls
-  const s = 70;
-  let g = ctx.createLinearGradient(0, Y(-HALF), 0, Y(-HALF + s));
-  g.addColorStop(0, palette.shadow); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  floorRect(-HALF, -HALF, arena.size, s);
-  g = ctx.createLinearGradient(-HALF, 0, -HALF + s, 0);
-  g.addColorStop(0, palette.shadow); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  floorRect(-HALF, -HALF, s, arena.size);
-  g = ctx.createLinearGradient(HALF, 0, HALF - s, 0);
-  g.addColorStop(0, palette.shadow); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  floorRect(HALF - s, -HALF, s, arena.size);
 }
 
-// A wall block: top face plus the front face that points toward the camera
 function wallBlock(x, y, w, d, topAlpha = 1) {
   const h = arena.height;
   ctx.fillStyle = palette.wallFront;
   ctx.fillRect(x, Y(y + d, h), w, h);
   ctx.fillStyle = palette.wallBand;
-  ctx.fillRect(x, Y(y + d, h * 0.38), w, 3);
+  ctx.fillRect(x, Y(y + d, h * 0.38), w, 2);
   ctx.globalAlpha = topAlpha;
   ctx.fillStyle = palette.wallTop;
   floorRect(x, y, w, d, h);
@@ -201,23 +176,25 @@ function drawBackWalls() {
 let frontFade = 1;
 function drawFrontWall(dt) {
   const t = arena.wall;
-  // Fade the south wall when the player stands behind it, so they stay visible
-  const behind = player.y > HALF - 140;
-  const target = behind ? 0.4 : 1;
+  const target = player.y > HALF - 140 ? 0.4 : 1;
   frontFade += (target - frontFade) * (1 - Math.exp(-10 * dt));
-  wallBlock(-HALF - t, HALF, arena.size + t * 2, t, frontFade); // south, drawn over the player
+  wallBlock(-HALF - t, HALF, arena.size + t * 2, t, frontFade);
 }
 
+// ---------- Player drawing ----------
 function roundedSquare(s, r) {
   ctx.beginPath();
   ctx.roundRect(-s / 2, -s / 2, s, s, r);
 }
 
-function drawPlayer() {
+let playerAlpha = 1;
+function drawPlayer(dt) {
   const s = player.size, r = player.radius, h = player.height;
   const sy = Y(player.y);
+  // Fade toward see-through while hidden, so you can still see yourself
+  playerAlpha += ((player.hidden ? 0.4 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
+  ctx.globalAlpha = playerAlpha;
 
-  // Ground shadow
   ctx.save();
   ctx.translate(player.x + 4, sy + 4);
   ctx.scale(1, TILT);
@@ -227,7 +204,6 @@ function drawPlayer() {
   ctx.fill();
   ctx.restore();
 
-  // Extruded body: stack the footprint from the floor up to the top
   ctx.fillStyle = palette.playerSide;
   for (let z = 0; z < h; z += 1) {
     ctx.save();
@@ -239,7 +215,6 @@ function drawPlayer() {
     ctx.restore();
   }
 
-  // Top face with a facing notch
   ctx.save();
   ctx.translate(player.x, sy - h);
   ctx.scale(1, TILT);
@@ -252,11 +227,13 @@ function drawPlayer() {
   ctx.roundRect(s / 2 - 13, -4, 8, 8, 2);
   ctx.fill();
   ctx.restore();
+
+  ctx.globalAlpha = 1;
 }
 
 function drawAimLine() {
   const m = screenToWorld(mouse.x, mouse.y);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
   ctx.lineWidth = 1.5;
   ctx.setLineDash([4, 7]);
   ctx.beginPath();
@@ -266,29 +243,51 @@ function drawAimLine() {
   ctx.setLineDash([]);
 }
 
+// ---------- Main loop ----------
+let lastStatus = "";
+function updateHud() {
+  const status = player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
+  if (status !== lastStatus) { hud.textContent = status; lastStatus = status; }
+}
+
 let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  update(dt);
+  time += dt;
 
-  drawSea();
+  updatePlayer(dt);
+  updateShooting(dt);
+  updateProjectiles(dt);
+  updateBushes(dt);
+  updateCamera(dt);
+
+  drawVoid();
   ctx.save();
   ctx.translate(innerWidth / 2 - camera.x, innerHeight / 2 - camera.y * TILT);
-  drawSceneryBack(now / 1000);
   drawCliff();
   drawFloor();
+  drawBushBeds();
   drawBackWalls();
   drawAimLine();
-  drawPlayer();
-  drawFrontWall(dt);
-  drawSceneryFront(now / 1000);
-  ctx.restore();
-  drawMinimap();
 
+  // Things that stand on the floor are drawn back to front so grass can cover the player
+  const items = collectGrass();
+  items.push({ y: player.y, draw: () => drawPlayer(dt) });
+  for (const p of projectiles) items.push({ y: p.y, draw: () => drawProjectile(p) });
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) it.draw();
+  drawImpacts();
+
+  drawFrontWall(dt);
+  ctx.restore();
+
+  drawMinimap();
+  updateHud();
   requestAnimationFrame(frame);
 }
-// Start once every script (including scenery.js) has loaded
+
+// Start once every script has loaded
 addEventListener("load", () => {
   last = performance.now();
   requestAnimationFrame(frame);

@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Infinite Void</title>
-  <meta name="claude:search" content="A three quarter top down browser game prototype in a minimal pastel block style. The player is a golden rounded block that moves with W, A, S, D and turns to face the mouse. It roams a giant sandstone tiled platform with coral walls, floating over a calm teal sea dotted with floating islands, pillars and blocky trees. A small map in the corner shows the arena, the view area and the player." />
+  <meta name="claude:search" content="A three quarter top down browser shooter prototype in a minimal dark style. A golden rounded block moves with W, A, S, D, aims with the mouse and clicks to fire small arrow shaped pellets with ghost trails. A charcoal arena floats in a black void, with tall grass patches that sway when you walk through and hide you when you stand still." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="hud">WASD to move &middot; Mouse to aim</div>
+  <div id="hud">WASD move &middot; Click to shoot &middot; Stand still in grass to hide<br /><span id="status"></span></div>
   <script src="src/game.js"></script>
-  <script src="src/scenery.js"></script>
+  <script src="src/bushes.js"></script>
+  <script src="src/projectiles.js"></script>
   <script src="src/minimap.js"></script>
 </body>
 </html>
