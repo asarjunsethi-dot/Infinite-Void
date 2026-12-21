@@ -20,6 +20,7 @@ const actions = [
   { id: "stat3", name: "Speed", key: "Digit4" },
   { id: "evolve0", name: "First evolution", key: "KeyQ" },
   { id: "evolve1", name: "Second evolution", key: "KeyR" },
+  { id: "upgrades", name: "Show upgrades", key: "KeyU" },
   { id: "tree", name: "Skill tree", key: "Tab" },
   { id: "sound", name: "Sound", key: "KeyM" },
 ];
@@ -32,7 +33,13 @@ const spareKeys = {
 const KEYS_KEY = "infinite-void-keys";
 const binds = Object.fromEntries(actions.map((a) => [a.id, a.key])); // action -> key code or "Mouse0" to "Mouse2"
 try {
-  const saved = { ...binds, ...JSON.parse(localStorage.getItem(KEYS_KEY)) };
+  const saved = JSON.parse(localStorage.getItem(KEYS_KEY)) || {};
+  // An action added since the keys were saved gets its own key, or a free one if that is taken
+  for (const a of actions) {
+    if (a.id in saved) continue;
+    const taken = Object.values(saved), free = [..."UYIOPHJKLBNVCXZGFT"].map((letter) => "Key" + letter);
+    saved[a.id] = [a.key, ...free].find((code) => !taken.includes(code));
+  }
   const codes = actions.map((a) => saved[a.id]);
   // Used only when every action has a key of its own
   if (codes.every((c) => typeof c === "string" && c) && new Set(codes).size === codes.length) for (const a of actions) binds[a.id] = saved[a.id];
@@ -90,7 +97,9 @@ function press(code) {
   if (action === "auto") input.auto = !input.auto;
   if (action === "boost") boost();
   if (action === "tree") toggleTree();
-  if (action?.startsWith("evolve")) evolve(+action.at(-1));
+  if (action === "upgrades") toggleUpgrades();
+  // A part is for the whole life, so it is never chosen while the cards are out of sight
+  if (action?.startsWith("evolve")) { if (upgradesOpen() || input.help) evolve(+action.at(-1)); else toggleUpgrades(true); }
   if (action?.startsWith("stat")) spendPoint(statList[action.at(-1)].id);
 }
 

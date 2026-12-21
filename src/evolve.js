@@ -12,7 +12,7 @@ const powerGain = () => tune.damage / classOf(player).damage;
 
 // ---------- Choosing ----------
 // The next evolution you may pick, or null
-const pendingEvolution = () => (build.level >= EVOLVE_AT[player.evo.length] ? evolutions[classOf(player).id][player.evo.length] : null);
+const pendingEvolution = () => (!net.alone && build.level >= EVOLVE_AT[player.evo.length] ? evolutions[classOf(player).id][player.evo.length] : null);
 
 function evolve(choice) {
   if (!pendingEvolution()?.[choice] || player.dead) return false;

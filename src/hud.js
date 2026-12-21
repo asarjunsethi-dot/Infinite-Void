@@ -1,7 +1,7 @@
 // Everything on the glass: health, level, the four stats, messages. Plain page elements, so text
 // stays sharp. Each value is written only when it changes.
 // Rule for this file: show a thing only while it is useful. The stats appear when there is a point
-// to spend or the skill tree is open. Everything about controls is in the settings (settings.js).
+// to spend, and again with U or the skill tree. Everything about controls is in the settings (settings.js).
 
 const el = (id) => document.getElementById(id);
 const shown = new Map();
@@ -35,9 +35,24 @@ const cards = [0, 1].map((i) => {
   const [name, line, cost] = ["strong", "span", "em"].map((tag) => card.querySelector(tag));
   return { picture: card.querySelector("canvas"), name, line, cost };
 });
+// Points can be saved up for as long as you like. The tiles and cards show when there is something new
+// to choose, leave again when you do not use them, and come back with U or a tap on the line that stays.
+const UPGRADES_TIME = 8; // seconds
+const upgrades = { until: 0, seen: "" };
+const upgradesOpen = () => time < upgrades.until;
+function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time + UPGRADES_TIME : 0; }
+el("points").addEventListener("click", (e) => { toggleUpgrades(); e.currentTarget.blur(); });
+function watchUpgrades() {
+  const now = player.dead ? "" : [build.points, pendingEvolution()].join();
+  const fresh = now !== upgrades.seen && !net.alone && (build.points > 0 || pendingEvolution());
+  upgrades.seen = now;
+  const pointing = upgradesOpen() && document.querySelector("#stats:hover, #evolve:hover") && !input.touch;
+  if (now && (fresh || pointing)) toggleUpgrades(true);
+}
+
 function updateEvolution() {
   const options = player.dead ? null : pendingEvolution();
-  setClass("evolve", "open", !!options && !input.help); // the open tree offers the same choice
+  setClass("evolve", "open", !!options && !input.help && upgradesOpen()); // the open tree offers the same choice
   set("options", options ? options.join() : "", () => options?.forEach((id, i) => {
     cards[i].name.textContent = partList[id].name;
     cards[i].line.textContent = partList[id].line;
@@ -107,19 +122,21 @@ function updateHud() {
   setClass("dock", "low", !player.dead && player.hp <= combat.low * tune.health);
 
   // Stats
+  watchUpgrades();
   const evolving = updateEvolution();
   updateTree();
   updateSettings();
+  updateTest();
   updateHint();
-  const canSpend = build.points > 0 && (!evolving || input.help);
-  setClass("stats", "open", input.help || canSpend);
+  const canSpend = net.alone || (build.points > 0 && (!evolving || input.help));
+  setClass("stats", "open", input.help || (canSpend && upgradesOpen()));
   setClass("stats", "help", input.help);
-  setText("points", evolving ? (input.help ? "" : "Evolve") : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
-  set("ranks", JSON.stringify([build.stats, canSpend, player.cls, player.evo]), () => {
+  setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : net.alone ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
+  set("ranks", JSON.stringify([build.stats, canSpend, net.alone, player.cls, player.evo]), () => {
     for (const { s, tile, pips, note } of tiles) {
       const rank = build.stats[s.id] || 0;
       if (rank > pips.filter((p) => p.classList.contains("on")).length) pop(tile, 1.08);
-      tile.disabled = !canSpend || rank >= MAX_RANK;
+      tile.disabled = !canSpend || (rank >= MAX_RANK && !net.alone);
       pips.forEach((p, i) => p.classList.toggle("on", i < rank));
       note.textContent = s.note(s.effect(rank, classOf(player)), classOf(player));
       tile.setAttribute("aria-label", `${s.name}, rank ${rank} of ${MAX_RANK}, ${note.textContent}`);

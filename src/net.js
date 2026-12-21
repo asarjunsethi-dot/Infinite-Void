@@ -34,7 +34,9 @@ const net = {
   mode: "starting",     // starting, online, local, error
   count: 1,
   sendTimer: 0,
-  send: () => {},
+  out: () => {},        // hands a message to the server, or to the other tabs
+  alone: false,         // test mode: nothing goes out, nothing comes in
+  send: (type, payload) => { if (!net.alone) net.out(type, payload); },
 };
 const NET_RATE = 1 / 15;     // state messages per second: 15
 const NET_TIMEOUT = 4;       // seconds without a message before a player is removed
@@ -53,7 +55,7 @@ function markDown(r) {
 }
 
 function receive(type, d) {
-  if (!d || d.id === net.id) return;
+  if (!d || d.id === net.id || net.alone) return;
   if (type === "bye") { net.remotes.delete(d.id); return; }
   if (type === "down") {
     const victim = net.remotes.get(d.id);
@@ -131,9 +133,9 @@ function startLocalMode(reason) {
   try {
     const bc = new BroadcastChannel("infinite-void");
     bc.onmessage = (e) => receive(e.data.type, e.data.payload);
-    net.send = (type, payload) => bc.postMessage({ type, payload });
+    net.out = (type, payload) => bc.postMessage({ type, payload });
   } catch {
-    net.send = () => {};
+    net.out = () => {};
   }
 }
 
@@ -149,7 +151,7 @@ function startSupabase() {
   ch.subscribe((status) => {
     if (status === "SUBSCRIBED") {
       net.mode = "online";
-      net.send = (type, payload) => ch.send({ type: "broadcast", event: type, payload });
+      net.out = (type, payload) => ch.send({ type: "broadcast", event: type, payload });
       ch.track({ name: net.name });
     } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && net.mode !== "online") {
       client.removeChannel(ch);
@@ -227,6 +229,7 @@ function canSee(r) {
 }
 
 function netStatus() {
+  if (net.alone) return "Test mode, alone";
   const people = net.count === 1 ? "1 player" : net.count + " players";
   if (net.mode === "online") return `Online, ${people}`;
   if (net.mode === "local") return `Offline (${net.reason})`;

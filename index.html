@@ -15,12 +15,13 @@
   <button id="gear" type="button" aria-label="Settings" title="Settings (Escape)">
     <svg viewBox="0 0 20 20" aria-hidden="true"><g><path d="M16.4 10.0L18.6 10.0M14.5 14.5L16.1 16.1M10.0 16.4L10.0 18.6M5.5 14.5L3.9 16.1M3.6 10.0L1.4 10.0M5.5 5.5L3.9 3.9M10.0 3.6L10.0 1.4M14.5 5.5L16.1 3.9"/><circle cx="10" cy="10" r="5.6"/><circle cx="10" cy="10" r="2.1"/></g><path class="cross" d="M4 4l12 12M16 4 4 16"/></svg>
   </button>
-  <div id="tree" role="group" aria-label="Skill tree"><div></div></div>
+  <div id="tree" role="group" aria-label="Skill tree"><div><div id="testClasses" role="group" aria-label="Class"></div></div></div>
+  <div id="testBar">Test mode<button id="leaveTest" class="plain" type="button">Leave</button></div>
   <div id="banner" aria-live="polite"></div>
   <div id="dock">
     <div id="hint"></div>
     <div id="state"></div>
-    <div id="points"></div>
+    <button id="points" type="button"><span id="pointsText"></span><kbd data-key="upgrades"></kbd></button>
     <div id="evolve"></div>
     <div id="stats"></div>
     <div id="vitals">
@@ -42,9 +43,13 @@
       <h1>VOID</h1>
       <fieldset id="classes"><legend>Class</legend></fieldset>
       <p id="classLine" aria-live="polite"></p>
+      <div id="traits"></div>
       <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
       <button id="play" class="go" type="submit">Play</button>
-      <button id="customize" class="plain" type="button">Customize</button>
+      <div id="more">
+        <button id="customize" class="plain" type="button">Customize</button>
+        <button id="testMode" class="plain" type="button">Test mode</button>
+      </div>
       <p id="version"></p>
     </div>
   </form>
@@ -99,5 +104,6 @@
   <script data-game src="src/screens.js"></script>
   <script data-game src="src/tree.js"></script>
   <script data-game src="src/settings.js"></script>
+  <script data-game src="src/test.js"></script>
 </body>
 </html>

@@ -1,20 +1,25 @@
-// The skill tree (Tab, or the settings on a touch screen): everything your class can become, painted as your own
-// tank. Your path is gold, what you can pick now is lit, what you passed over fades away.
+// The skill tree (Tab, or the settings on a touch screen): everything your class can become, as plain names joined
+// by lines, under one picture of your tank. Your path is gold, what you can pick now is lit, what you
+// passed over fades away. Pointing at a part you can pick shows it on the tank.
 // The fight goes on behind it, and you can still move and shoot.
 
-const treeNodes = []; // { path, button, picture, name, line, cost, wire }
+const treeNodes = []; // { path, button, name, line, cost } or { path, wire }
+let treePicture = null, treePreview = null; // the picture on top, and the path pointed at
 {
   const tree = el("tree").firstElementChild;
   const row = (paths, size) => paths.forEach((path) => {
     const button = document.createElement("button");
     button.type = "button";
     button.style.gridColumn = `span ${size}`;
-    button.innerHTML = "<canvas></canvas><strong></strong><span></span><em></em>";
+    button.innerHTML = (path.length ? "" : "<canvas></canvas>") + "<strong></strong><span></span><em></em>";
     // Picks this part, when it is the next step of your path
-    button.addEventListener("click", () => { if (nodeState(path) === "now") evolve(path.at(-1)); button.blur(); });
+    button.addEventListener("click", () => { if (nodeState(path) !== "now" && !net.alone) return; if (net.alone) testBuild(player.cls, path); else evolve(path.at(-1)); button.blur(); });
+    button.addEventListener("pointerenter", () => { treePreview = path; });
+    button.addEventListener("pointerleave", () => { treePreview = null; });
     tree.append(button);
-    const [picture, name, line, cost] = ["canvas", "strong", "span", "em"].map((tag) => button.querySelector(tag));
-    treeNodes.push({ path, button, picture, name, line, cost });
+    treePicture ||= button.querySelector("canvas");
+    const [name, line, cost] = ["strong", "span", "em"].map((tag) => button.querySelector(tag));
+    treeNodes.push({ path, button, name, line, cost });
   });
   // Lines from each parent to its two children, with the level they need
   const wires = (parents, level) => {
@@ -42,8 +47,9 @@ const treeNodes = []; // { path, button, picture, name, line, cost, wire }
 // "on" chosen, "now" can be picked, "later" still possible, "lost" passed over
 function nodeState(path) {
   const evo = player.evo;
-  if (path.some((choice, i) => i < evo.length && evo[i] !== choice)) return "lost";
+  if (path.some((choice, i) => i < evo.length && evo[i] !== choice)) return net.alone ? "later" : "lost";
   if (path.length <= evo.length) return "on";
+  if (net.alone) return "later";
   return path.length === evo.length + 1 && pendingEvolution() ? "now" : "later";
 }
 
@@ -58,7 +64,7 @@ function updateTree() {
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
   if (!input.help) return;
   const id = classOf(player).id;
-  set("treeState", [id, player.evo, !!pendingEvolution()].join("/"), () => {
+  set("treeState", [id, player.evo, net.alone, !!pendingEvolution()].join("/"), () => {
     for (const { path, button, wire, name, line, cost } of treeNodes) {
       const state = nodeState(path);
       if (wire) { wire.setAttribute("class", state); continue; }
@@ -71,15 +77,7 @@ function updateTree() {
     }
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
-  const zoomTo = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-  for (const { path, picture } of treeNodes) {
-    if (!picture) continue;
-    // Only the tank you are, and those you can pick, look around; the others are painted once
-    const alive = path.join() === player.evo.join() || nodeState(path) === "now";
-    const look = alive ? "" : [id, net.color, net.turret, picture.clientWidth, picture.clientHeight].join();
-    if (look && picture.dataset.look === look) continue;
-    picture.dataset.look = look;
-    paintTankOn(picture, { cls: player.cls, evo: path, angle: 0.55 + (alive ? zoomTo : 0), bodyAngle: 0.25 }, paintOf(net),
-      Math.min(picture.clientHeight / 72, picture.clientWidth / 88), 10, 1);
-  }
+  const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
+  const evo = treePreview && (net.alone || nodeState(treePreview) === "now") ? treePreview : player.evo;
+  paintTankOn(treePicture, { cls: player.cls, evo, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / 72, 10, 1);
 }
