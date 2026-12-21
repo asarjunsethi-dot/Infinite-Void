@@ -68,7 +68,7 @@ function segmentHits(x0, y0, x1, y1, cx, cy, r) {
 
 // Damage numbers: hits on the same target in quick succession add up into one number
 function popup(target, amount, color) {
-  const recent = popups.find((p) => p.target === target && !p.text && p.age < 0.35);
+  const recent = popups.find((p) => p.target === target && !p.text && p.color === color && p.age < 0.35);
   if (recent) { recent.amount += amount; recent.age = 0; return; }
   popups.push({ target, amount, color, age: 0 });
 }
@@ -94,7 +94,8 @@ function kick(ent, dx, dy, amount) {
 
 function hurtLocal(byId, dx, dy, amount) {
   if (player.dead || time < player.shieldUntil) return;
-  player.hp = Math.max(0, player.hp - amount);
+  const through = absorb(amount);
+  player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
   player.flash = 1;
@@ -104,7 +105,8 @@ function hurtLocal(byId, dx, dy, amount) {
   effects.fromAge = 0;
   playSound("hurt");
   kick(player, dx, dy, 3);
-  popup(player, Math.round(amount), "#ff8a7a");
+  if (through < amount) popup(player, Math.round(amount - through), "#8fd3ff");
+  if (through >= 0.5) popup(player, Math.round(through), "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
   sendStateNow();
 }
@@ -215,17 +217,18 @@ function updateCrashes() {
     b.bumpedAt = time;
     const d = Math.hypot(b.x - player.x, b.y - player.y) || 1;
     const nx = (b.x - player.x) / d, ny = (b.y - player.y) / d;
+    const soft = hasPart(player, "spikes") ? partList.spikes.crash : 1; // spikes take less in return
     if (b.kind) {
       const back = shapeKinds[b.kind].bump;
       hurtShape(b, tune.body, true);
-      hurtLocal(null, -nx, -ny, back);
+      hurtLocal(null, -nx, -ny, back * soft);
     } else if (b === dummy) {
       confirmHit(dummy, false, tune.body);
       hurtDummy(tune.body, nx, ny);
     } else {
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
-      hurtLocal(b.id, -nx, -ny, b.body || 4);
+      hurtLocal(b.id, -nx, -ny, (b.body || 4) * soft);
     }
   }
 }
@@ -234,7 +237,7 @@ function updateCrashes() {
 function turnBody(e, dt) {
   e.bodyAngle ??= 0;
   if (Math.hypot(e.vx || 0, e.vy || 0) < 40) return;
-  const quarter = Math.PI / 2;
+  const quarter = hasPart(e, "boost") ? Math.PI * 2 : Math.PI / 2; // thrusters must point backward
   let d = Math.atan2(e.vy, e.vx) - e.bodyAngle;
   d -= Math.round(d / quarter) * quarter;
   e.bodyAngle += d * (1 - Math.exp(-12 * dt));

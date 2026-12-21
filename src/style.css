@@ -13,18 +13,19 @@ canvas {
 #shade { opacity: 0.4; background: radial-gradient(circle farthest-corner, transparent 50%, #000); }
 #hurt { opacity: 0; background: radial-gradient(circle farthest-corner, transparent 55%, #c82828); }
 #map { position: fixed; top: 14px; right: 14px; display: none; pointer-events: none; }
-#sound {
+#sound, #treeButton {
   position: fixed; top: 8px; left: 8px; z-index: 3; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 6px;
   color: rgba(255, 255, 255, 0.6); background: none; cursor: pointer; touch-action: manipulation;
 }
-#sound:hover { color: #fff; }
-#sound:focus-visible { outline: 2px solid #fff; }
-#sound svg { display: block; width: 20px; height: 20px; fill: currentColor; }
-#sound svg path + path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#sound:hover, #treeButton:hover, #treeButton[aria-pressed="true"] { color: #fff; }
+#sound:focus-visible, #treeButton:focus-visible { outline: 2px solid #fff; }
+#treeButton { left: 40px; }
+:is(#sound, #treeButton) svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+:is(#sound, #treeButton) svg path + path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 #sound.muted .on, #sound:not(.muted) .off { display: none; }
 
-body:not(.playing) :is(#net, #banner, #dock) { display: none; }
-#net { position: fixed; top: 16px; left: 46px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
+body:not(.playing) :is(#net, #banner, #dock, #boost, #tree, #treeButton) { display: none; }
+#net { position: fixed; top: 16px; left: 80px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
@@ -44,6 +45,7 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #bars i { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width 0.12s; }
 /* The health you just lost stays for a moment, then drains */
 #life { position: absolute; top: 0; left: 0; }
+#bars #guard { position: absolute; left: 0; bottom: 0; height: 3px; background: #8fd3ff; }
 #bars #lost { background: rgba(255, 255, 255, 0.55); transition: width 0.45s 0.2s; }
 #bars div + div i { background: var(--gold); }
 #dock.low #life { background: var(--red); }
@@ -56,21 +58,21 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #stats.open { display: flex; animation: rise 0.18s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 /* Tiles are the same blocks as the buttons on the screens */
-#stats button {
+#stats button, #evolve button, #boost {
   --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22);
   position: relative; width: 74px; margin-bottom: 4px; padding: 10px 8px 9px; display: grid; justify-items: center; gap: 5px;
   font: inherit; color: #fff; background: var(--top); border: 0; border-radius: 5px;
   box-shadow: inset 0 -1.5px 0 var(--lit), 0 4px 0 var(--front);
   pointer-events: auto; cursor: pointer; touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
 }
-#stats button:hover:enabled { --top: #414858; }
-#stats button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-#stats button:active:enabled { transform: translateY(3px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 1px 0 var(--front); }
+#stats button:hover:enabled, #evolve button:hover { --top: #414858; }
+#stats button:focus-visible, #evolve button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#stats button:active:enabled, #evolve button:active, #boost:active { transform: translateY(3px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 1px 0 var(--front); }
 #stats button:disabled { --top: #232731; --front: #14161c; --lit: rgba(255, 255, 255, 0.1); cursor: default; color: rgba(255, 255, 255, 0.65); }
 #stats svg { width: 18px; height: 18px; fill: currentColor; }
 #stats button:enabled svg { fill: var(--gold); }
 #stats strong { font-size: 12px; font-weight: 600; }
-#stats kbd { position: absolute; top: 6px; left: 8px; font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+#stats kbd, #evolve kbd { position: absolute; top: 6px; left: 8px; font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
 #stats i { display: flex; gap: 2px; }
 #stats b { width: 7px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.2); }
 #stats b.on { background: var(--gold); }
@@ -78,12 +80,54 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #stats.help button { width: 112px; }
 #stats.help small { display: block; }
 
+/* Evolution: two cards in the place of the stat tiles */
+#evolve { display: none; gap: 8px; }
+#evolve.open { display: flex; animation: rise 0.18s ease-out; }
+#evolve button { width: min(168px, 44vw); padding: 8px 8px 12px; gap: 0; line-height: 16px; }
+#evolve canvas { width: 100%; height: 84px; cursor: inherit; pointer-events: none; }
+#evolve strong { font-size: 15px; line-height: 20px; }
+#evolve span { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+#evolve em { font-size: 12px; font-style: normal; color: var(--red); }
+
+/* Rocket boost: fills with gold while it recharges */
+#boost { position: fixed; right: 24px; bottom: 24px; display: none; width: 74px; margin: 0; font-size: 12px; font-weight: 600; }
+#boost.open { display: grid; align-content: center; }
+#boost kbd { font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+#boost.wait { background: linear-gradient(90deg, #7d6a3c var(--done, 0%), #232731 var(--done, 0%)); }
+
 #controls { display: none; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 12px; text-shadow: 0 1px 2px #000; }
 #controls.open { display: flex; }
 #controls kbd { font: 600 11px system-ui, sans-serif; padding: 2px 6px; margin-right: 3px; border-radius: 4px; background: var(--glass); color: #fff; }
 #controls .thumb, #controls.touch .desk { display: none; }
 #controls.touch .thumb { display: inline; }
-@media (pointer: coarse) { #sound { top: 4px; left: 4px; width: 40px; height: 40px; padding: 10px; } #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+@media (pointer: coarse) { :is(#sound, #treeButton) { top: 4px; left: 4px; width: 40px; height: 40px; padding: 10px; } #treeButton { left: 44px; } #net { left: 92px; } :is(#stats, #evolve, #boost) kbd { display: none; } #boost { width: 84px; height: 64px; bottom: 222px; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+/* The skill tree: your tank on top, its evolutions below. Only the tanks you can pick take clicks */
+#tree {
+  position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 190px; display: grid; place-items: center; pointer-events: none;
+  background: rgba(7, 8, 11, 0.88); visibility: hidden; opacity: 0; transition: opacity 0.15s, visibility 0.15s;
+}
+#tree.open { visibility: visible; opacity: 1; }
+#tree > div { width: min(720px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#tree button {
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 2px; border: 0; background: none;
+  font: 12px/16px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); transition: opacity 0.2s, transform 0.12s;
+}
+#tree canvas { width: 100%; height: min(88px, 12vh); cursor: inherit; pointer-events: none; }
+#tree strong { font-size: 14px; line-height: 20px; color: #fff; }
+#tree em { font-style: normal; color: var(--red); display: none; }
+#tree .on strong, #tree .now strong { color: var(--gold); }
+#tree button.later { opacity: 0.6; }
+#tree button.lost { opacity: 0.2; }
+#tree button.now { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+#tree .now em { display: block; }
+#tree button.now:hover { transform: translateY(-3px); }
+.wires { grid-column: span 4; position: relative; height: 28px; margin: 4px 0; }
+.wires svg { display: block; width: 100%; height: 100%; }
+.wires b { position: absolute; left: 0; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
+.wires path { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wires path.on, .wires path.now { stroke: var(--gold); }
+.wires path.lost { stroke: rgba(255, 255, 255, 0.1); }
+
 /* Screens: loading, title and knocked out share one centered column. Everything in it keeps the same
    left and right edge and sits on an 8 pixel grid. --ui (boot.js) grows it on large windows. */
 .screen {
@@ -196,6 +240,23 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
   #custom { padding: 12px 20px 16px; }
   #custom canvas { height: 108px; }
   #custom fieldset { margin-bottom: 8px; }
+}
+/* The tree on small screens: names only in the last row, and only the bars below it when there is no room */
+#tree.open ~ #boost { visibility: hidden; }
+@media (max-width: 640px) {
+  #stats.help button { width: 74px; }
+  #stats.help small, #tree.open ~ #dock #controls { display: none; }
+  #tree strong { font-size: 12px; }
+  .wires ~ .wires ~ button span { display: none; }
+  .wires b { font-size: 11px; top: -6px; }
+}
+@media (max-height: 520px) {
+  #tree { padding: 12px 16px 64px; }
+  #tree span { display: none; }
+  #tree canvas { height: 15vh; }
+  .wires { height: 14px; margin: 2px 0; }
+  .wires b { top: -2px; }
+  #tree.open ~ #dock :is(#stats, #controls, #points, #state) { display: none; }
 }
 /* Phones held upright */
 @media (max-width: 480px) {

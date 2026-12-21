@@ -5,8 +5,10 @@
 //   Aim    mouse                      right thumb
 //   Shoot  left click, or E for auto  right thumb, dragged past its small inner ring
 //   Focus  hold right click or Shift  (no focus on touch)
+//   Boost  Space (with that part)     the Boost button
+//   Evolve Q or R, or click           tap
 //   Spend  1 to 4, or click           tap
-//   Help   hold Tab
+//   Tree   Tab                        the corner button
 //   Sound  M, or the corner button (sound.js)
 
 const keys = new Set();
@@ -21,7 +23,7 @@ const input = {
   focus: false,          // steady, narrow aim
   auto: false,           // auto fire is switched on
   touch: matchMedia("(pointer: coarse)").matches, // a touch screen is in use
-  help: false,           // Tab is held
+  help: false,           // the skill tree is open
   used: { move: false, fire: false },
 };
 
@@ -50,20 +52,23 @@ function releaseInput() {
 
 addEventListener("keydown", (e) => {
   if (phase !== "play" || player.dead) return; // the title and knocked out screens have their own keys
-  if (e.code === "Tab") { e.preventDefault(); input.help = true; return; }
+  if (e.code === "Tab") { e.preventDefault(); if (!e.repeat) toggleTree(); return; }
+  if (e.code === "Escape") toggleTree(false);
   if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
   if (e.code === "KeyE") input.auto = !input.auto;
+  if (e.code === "Space") boost();
+  if (e.code === "KeyQ") evolve(0);
+  if (e.code === "KeyR") evolve(1);
   const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
   if (n) spendPoint(statList[n[1] - 1].id);
 });
 addEventListener("keyup", (e) => {
-  if (e.code === "Tab") input.help = false;
   keys.delete(e.code);
 });
-addEventListener("blur", () => { keys.clear(); releaseInput(); sticks.move = null; input.help = false; });
+addEventListener("blur", () => { keys.clear(); releaseInput(); sticks.move = null; });
 addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Mouse. Buttons are re-read on every move, so letting go outside the window cannot leave one stuck.

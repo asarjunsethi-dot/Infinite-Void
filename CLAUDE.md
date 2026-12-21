@@ -39,9 +39,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` (choices of each class), `formOf`, how each part looks |
+| `src/evolve.js` | Evolution in a fight: `evolve(choice)`, auto turret, drones, rockets, shield, boost, their messages |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open) |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
@@ -81,14 +84,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
 - Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title only. This replaces the evolution at level 5.
-- Stage two: evolution at level 15 (two forms for each class, 8 in total), plus named combo bonuses shown on the tiles (example: high Speed and high Power gives
-  Battering Ram).
-- Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on
-  Space with a cooldown (right click is now focus; Space is kept free for this).
+- Stage two (done, 0.23.0): the user moved the evolutions to levels 10 and 25 and asked for parts on the body and a skill
+  tree on Tab. Two choices each time, 16 builds. `player.evo` holds the choices (0 or 1); `classOf` returns the class
+  with its parts on, so every number, limit and picture follows by itself.
+- Not built, only if the user asks: named combo bonuses, named final forms, a third evolution.
 - Evolutions and major skills change the body; plain stat points stay invisible.
 - Limits: level cap 30, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
-  tree on Tab, then asked for something far more minimal: tiles that appear only with a point to spend.
+  tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
 
 ## Decisions already made (and why)
@@ -119,11 +122,13 @@ Current version: see the top entry of `CHANGELOG.md`.
   (`pictureOf`, `streakOf`, `fade`, `shade`) before anything else. Full screen effects are page elements.
 - Class balance is set by simulated duels, not by feel. Averages near 50 percent for good players; Shotgun wins
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
+- Automatic parts hold fire while you are hidden, and attack shapes only while you shoot yourself.
+- Evolution uses Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
 - The training dummy is local only, for testing combat alone.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-3`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-4`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -167,6 +172,10 @@ Current version: see the top entry of `CHANGELOG.md`.
   on, off and remembered, arrivals seen by a second player, automatic resolution. Real server in a test channel, two
   browsers: all four classes, damage agrees, knock out. Sound was checked to run, not listened to.
   Seconds of steady fire to knock out a still Normal, by calculation: Shotgun 1.4, Normal 1.9, Tank 2.3, Sniper 2.3.
+- 2026-12-21 (0.22.0, live site, two browsers): all good.
+- 2026-12-21 (0.23.0): every part between two players in local mode; turret, drones and rockets also over the real server
+  in a test channel; false claims about parts refused; cards and tree by mouse, keyboard and emulated phone, both ways up.
+  Balance of parts by simulation only. Spiked body is the weakest first choice for skilled players there.
 
 ## Open items
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOID</title>
-  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), then small square tanks move with W, A, S, D or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. Stepped green bushes hide tanks that stand still. Other players join the same arena online." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), then small square tanks move with W, A, S, D or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. At levels 10 and 25 a tank evolves and picks one of two parts for its body: auto turret, drones, rockets, spikes, shield, boost or scope. Stepped green bushes hide tanks that stand still. Other players join the same arena online." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -15,7 +15,11 @@
   <button id="sound" type="button" aria-label="Sound" title="Sound (M)">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2Z"/><path class="on" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/><path class="off" d="m13.5 7.5 5 5m0-5-5 5"/></svg>
   </button>
+  <button id="treeButton" type="button" aria-label="Skill tree" title="Skill tree (Tab)">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 1h6v6H7ZM1 13h6v6H1ZM13 13h6v6h-6Z"/><path d="M10 7v3M4 13v-3h12v3"/></svg>
+  </button>
   <div id="net"></div>
+  <div id="tree" role="group" aria-label="Skill tree"><div></div></div>
   <div id="banner" aria-live="polite"></div>
   <div id="dock">
     <div id="controls">
@@ -24,19 +28,22 @@
       <span class="desk"><kbd>Right click</kbd> focus</span>
       <span class="desk"><kbd>E</kbd> auto fire</span>
       <span class="desk"><kbd>M</kbd> sound</span>
-      <span class="desk"><kbd>Tab</kbd> help</span>
+      <span class="desk"><kbd>Tab</kbd> skill tree</span>
       <span class="thumb">Left thumb moves</span>
       <span class="thumb">Right thumb aims and shoots</span>
     </div>
     <div id="state"></div>
     <div id="points"></div>
+    <div id="evolve"></div>
     <div id="stats"></div>
     <div id="vitals">
       <span id="level"></span>
-      <div id="bars"><div><i id="lost"></i><i id="life"></i></div><div><i id="xp"></i></div></div>
+      <div id="bars"><div><i id="lost"></i><i id="life"></i><i id="guard"></i></div><div><i id="xp"></i></div></div>
       <span id="hp"></span>
     </div>
   </div>
+
+  <button id="boost" type="button"><kbd>Space</kbd>Boost</button>
 
   <div id="loading" class="screen open">
     <h1>VOID</h1>
@@ -79,6 +86,7 @@
   <script src="src/boot.js"></script>
   <script data-game src="src/config.js"></script>
   <script data-game src="src/classes.js"></script>
+  <script data-game src="src/parts.js"></script>
   <script data-game src="src/game.js"></script>
   <script data-game src="src/input.js"></script>
   <script data-game src="src/aim.js"></script>
@@ -89,9 +97,11 @@
   <script data-game src="src/projectiles.js"></script>
   <script data-game src="src/minimap.js"></script>
   <script data-game src="src/effects.js"></script>
+  <script data-game src="src/evolve.js"></script>
   <script data-game src="src/progress.js"></script>
   <script data-game src="src/shapes.js"></script>
   <script data-game src="src/hud.js"></script>
   <script data-game src="src/screens.js"></script>
+  <script data-game src="src/tree.js"></script>
 </body>
 </html>

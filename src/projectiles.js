@@ -23,6 +23,7 @@ function updateShooting(dt) {
   const c = classOf(player);
   for (const a of angles) projectiles.push(makePellet(player, net.id, a, tune));
   sendShot(angles);
+  fireRocket();
   playShot(player);
   kick(player, -Math.cos(player.angle), -Math.sin(player.angle), c.kick); // recoil: the block jolts back
   player.muzzle = 1;
@@ -34,9 +35,11 @@ function updateShooting(dt) {
 // A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
 function makePellet(from, owner, angle, power, color) {
   const c = classOf(from), dx = Math.cos(angle), dy = Math.sin(angle);
+  const start = power.start ?? c.muzzle; // guns of evolution parts bring their own
   return {
-    x: from.x + dx * c.muzzle, y: from.y + dy * c.muzzle, dx, dy, dist: c.muzzle, start: c.muzzle, owner, color,
-    damage: power.damage, speed: power.pellet, range: power.range, streak: c.streak, bore: c.bore,
+    x: from.x + dx * start, y: from.y + dy * start, dx, dy, dist: start, start, owner, color,
+    damage: power.damage, speed: power.pellet, range: power.range, streak: power.streak ?? c.streak, bore: power.bore ?? c.bore,
+    splash: power.splash || 0,
   };
 }
 
@@ -52,6 +55,14 @@ function updateProjectiles(dt) {
     pushGrass(p.x, p.y, p.dx, p.dy);
     if (isInBush(p.x, p.y) && Math.random() < 14 * dt) leaf(p.x, p.y, p.dx, p.dy);
 
+    if (p.splash) {
+      if (Math.random() < 50 * dt) addParticle({ x: p.x - p.dx * 10, y: p.y - p.dy * 10, z: shot.height, color: "#a7abb5", size: 6, life: 0.45, gravity: -40, alpha: 0.5 });
+      const wall = Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
+      const done = rocketHit(p, x0, y0);
+      if (!done && (wall || p.dist >= p.range)) explode(p);
+      if (done || wall || p.dist >= p.range) projectiles.splice(i, 1);
+      continue;
+    }
     if (pelletHit(p, x0, y0)) {
       impacts.push({ x: p.x, y: p.y, age: 0 });
       sparks(p.x, p.y, p.dx, p.dy, "#ffe4a8", 4);
@@ -100,6 +111,13 @@ function streakOf(color) {
 
 // A bright core with a streak of light behind it, and its glow on the floor below
 function drawProjectile(p) {
+  if (p.splash) {
+    drawGlow(p.x - p.dx * 9, Y(p.y - p.dy * 9, shot.height), 22, "#ff9f5a", 0.9);
+    drawFootprint(p.x, p.y, Math.atan2(p.dy, p.dx), [[8, -3], [8, 3], [-8, 3], [-8, -3]]);
+    drawBox({ x: p.x, y: p.y, angle: Math.atan2(p.dy, p.dx), len: 17, wide: 7, z0: shot.height - 3, z1: shot.height + 4, lx: 0, ly: 0, round: 2 },
+      { top: p.color || "#ffd98a", side: shade(p.color || "#ffd98a", 0.65) });
+    return;
+  }
   const color = p.color || "#ffd98a"; // other players' pellets carry their color
   const left = Math.min(1, 0.35 + (p.range - p.dist) / 120); // shrinks near the end of its range
   const x = p.x, y = Y(p.y, shot.height);
@@ -131,7 +149,7 @@ function drawProjectile(p) {
 function drawImpacts() {
   for (const f of impacts) {
     const k = f.age / 0.3;
-    drawGlow(f.x, Y(f.y, shot.height), 26, "#ffd98a", 0.7 * (1 - k));
+    drawGlow(f.x, Y(f.y, shot.height), 26 * (f.big || 1), "#ffd98a", 0.7 * (1 - k));
     ctx.strokeStyle = `rgba(255, 228, 168, ${(1 - k).toFixed(3)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();

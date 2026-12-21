@@ -2,6 +2,20 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.23.0 (2026-12-21): evolution and the skill tree
+- Tanks evolve at level 10 and again at level 25, each time picking one of two parts that are bolted onto the
+  body for everyone to see. Four final builds for each class, 16 in all. The level limit stays 30.
+- Normal: Auto turret or Rocket boost, then Drones or Rockets. Tank: Spiked body or Shield, then Auto turret or
+  Rockets. Sniper: Scope or Rocket boost, then Drones or Shield. Shotgun: Spiked body or Rocket boost, then
+  Rockets or Shield. Every part costs something: speed, health, range or rate of fire.
+- Choosing: two cards with your own tank wearing each part, by click, tap, Q or R. The stat keys never choose.
+- Skill tree: Tab, or the button beside the sound button. Every build of your class painted as your own tank, your
+  path in gold. You can evolve from it, and keep moving and shooting behind it.
+- Rocket boost is on Space or its own button. All other parts work by themselves. Automatic parts leave shapes alone
+  unless you are shooting, so nobody gains levels by standing still.
+- Knocked out: evolutions are chosen again at half the level.
+- Numbers from simulated duels: against its own plain class, every part wins 50 percent or more for good players.
+
 ## 0.22.0 (2026-12-21): faster, fairer, livelier
 Speed (busy test scene without a graphics card: 40 pellets, 8 tanks, dense grass)
 - About 35 percent less time per frame on sharp screens, about 20 percent less on ordinary ones.

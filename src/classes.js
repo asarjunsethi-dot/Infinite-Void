@@ -46,7 +46,5 @@ const classList = [
     barrels: [{ from: 8, len: 17, wide: 9, side: -6.5 }, { from: 8, len: 17, wide: 9, side: 6.5 }],
   },
 ];
-const classOf = (e) => classList[e.cls] || classList[0];
-
-// The most any class can reach with every rank, used to limit what other players may claim
-const ceiling = (key, growth) => Math.max(...classList.map((c) => c[key])) * growth;
+// The numbers of a tank: its class, with its evolution parts on (parts.js)
+const classOf = (e) => (e.evo?.length ? formOf(classList[e.cls] || classList[0], e.evo) : classList[e.cls] || classList[0]);
