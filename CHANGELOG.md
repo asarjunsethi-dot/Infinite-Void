@@ -2,6 +2,19 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.13.0 (2026-12-21)
+### Interface
+- Your own health is now a fixed bar with a number at the bottom center, always visible, red at 35 or below
+- Other players: name above the cube, health bar below it, damage numbers to the right, so nothing piles up
+- Names and bars are drawn over the grass instead of being cut by it
+- The controls reminder fades after 12 seconds once you have fired a shot
+### Combat
+- Attacks have a range: pellets reach 500 from the center of the shooter, shrink near the end, then fizzle out
+- The aim line is now a soft lane that ends in a marker at full range (or at a wall)
+### Cube
+- New cube: a barrel that slides back when it fires, a dark visor showing where it looks, a raised plate on top, bright bevels and shaded sides
+- See-through cubes (hidden in grass) no longer show overlapping faces
+
 ## 0.12.0 (2026-12-21)
 ### Visuals
 - Cubes have separately lit sides (light from the upper left) and a shadow shaped like the cube

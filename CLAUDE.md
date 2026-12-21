@@ -53,7 +53,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Health 100, 8 damage per pellet, regeneration 13 per second after 3 quiet seconds,
   respawn after 3 seconds with a 1.5 second shield
   that ends early if you shoot
-- Pellets: speed 950, one shot per 0.16 seconds, whether clicking or holding
+- Pellets: range 500 from the shooter's center (`shot.range`), speed 950, one shot per 0.16 seconds, whether clicking or holding
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
@@ -65,8 +65,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Aim is taken at pellet height (`shot.height`), so pellets pass exactly through the cursor.
 - Remote players are drawn ahead of their last message by their speed (`lead` in `updateNet`).
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
-- Health bars only show while someone is below full health, and sit above the cube so they
-  never cover it.
+- Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
+  Others: name above, bar below (only while hurt), damage numbers to the right.
+- Cubes are drawn by `drawBox` and `paintBlock`; the barrel and visor show where a player aims.
 - Multiplayer is client authoritative: each player's own game applies damage it receives.
   Fine for testing; needs server checks before a public release (open item).
 - The training dummy is local only, for testing combat alone.
@@ -87,7 +88,10 @@ Current version: see the top entry of `CHANGELOG.md`.
   both online, positions synced, shots dealt damage and both agreed on health.
 
 - 2026-12-21 (0.12.0): two pages in local mode: aim, fire rate, damage, knock out, shield, hiding,
-  sync error and respawn position. Not yet tested over the real server.
+  sync error and respawn position. Also tested on the live site with two
+  browsers: 8.2 pixels average position error, health and shield agree.
+- 2026-12-21 (0.13.0): range edge (hit at 515, miss at 535), same reach at 20, 60 and 240 frames
+  per second, health shown by both players. Local mode only.
 
 ## Open items
 

@@ -65,7 +65,7 @@ function receive(type, d) {
     r.hidden = false;
     kick(r, -d.dx, -d.dy, 4);
     r.muzzle = 1;
-    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, age: 0, trail: [], owner: d.id, color: (playerColors[r.color] || playerColors[0]).top });
+    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, dist: shot.muzzle, trail: [], owner: d.id, color: (playerColors[r.color] || playerColors[0]).top });
   }
 }
 
@@ -164,7 +164,7 @@ function canSee(r) {
 
 function netStatus() {
   if (net.mode === "online") return `Online · ${net.count} ${net.count === 1 ? "player" : "players"}`;
-  if (net.mode === "local") return `Local mode (${net.reason}) · open a second tab to test · ${net.count} here`;
+  if (net.mode === "local") return `Local mode (${net.reason}) · ${net.count} here`;
   if (net.mode === "error") return "Could not reach the multiplayer server";
   return "Connecting…";
 }

@@ -1,7 +1,7 @@
 // Infinite Void: core loop, player, arena and rendering.
 // Three quarter top down view: world (x, y, z) -> screen (x, y * TILT - z).
 const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+let ctx = canvas.getContext("2d"); // swapped for a moment while a see-through block is drawn
 const hud = document.getElementById("status");
 
 const TILT = 0.8;
@@ -220,96 +220,139 @@ function drawFrontWall(dt) {
 }
 
 // ---------- Player drawing ----------
-// "#rrggbb" made darker (f below 1) or lighter (f above 1)
+// "#rrggbb" made darker (f below 1) or lighter (f above 1), returned in the same form
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
-  const c = (v) => Math.min(255, Math.round(v * f));
-  return `rgb(${c(n >> 16)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`;
+  const c = (v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0");
+  return "#" + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
 }
 
 // Fills a polygon of [x, y] points. The matching outline rounds the corners slightly.
-function fillPoly(points, color) {
+function fillPoly(points, color, round = player.radius) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   ctx.fillStyle = ctx.strokeStyle = color;
   ctx.fill();
-  ctx.lineWidth = player.radius;
+  ctx.lineWidth = round;
   ctx.lineJoin = "round";
   ctx.stroke();
 }
 
+// A box standing on the floor plane, turned by angle. (x, y) is its center, len and wide its
+// side lengths, z0 and z1 its bottom and top, lx and ly how far the top leans on screen.
+// Light comes from the upper left: faces turned that way are brighter.
+function drawBox(b, colors) {
+  const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
+  const round = b.round ?? player.radius;
+  const l = (b.len - round) / 2, w = (b.wide - round) / 2;
+  const at = (u, v, z, lean) => [b.x + u * cos - v * sin + b.lx * lean, Y(b.y + u * sin + v * cos, z) + b.ly * lean];
+  const corners = [[l, -w], [l, w], [-l, w], [-l, -w]]; // face k sits between corners k and k + 1
+  const low = corners.map(([u, v]) => at(u, v, b.z0, b.z0 / player.height));
+  const top = corners.map(([u, v]) => at(u, v, b.z1, b.z1 / player.height));
+
+  const rims = [];
+  for (let k = 0; k < 4; k++) {
+    const normal = b.angle + k * Math.PI / 2;
+    if (Math.sin(normal) <= 0.001) continue; // faces away from the camera
+    const n = (k + 1) % 4;
+    const light = 0.9 - 0.2 * Math.cos(normal);
+    const g = ctx.createLinearGradient(0, Math.min(top[k][1], top[n][1]), 0, Math.max(low[k][1], low[n][1]));
+    g.addColorStop(0, shade(colors.side, light * 1.08));
+    g.addColorStop(1, shade(colors.side, light * 0.72));
+    fillPoly([low[k], low[n], top[n], top[k]], g, round);
+    rims.push([top[k], top[n]]);
+  }
+  fillPoly(top, colors.top, round);
+  // Bright bevel where the top meets the sides you can see
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const [p, q] of rims) { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+  ctx.stroke();
+  return { at, top };
+}
+
+const LAYER = 128; // side of the scratch canvas for see-through blocks
+const layer = document.createElement("canvas").getContext("2d");
+
 // Draws any player block: you or someone else. colors: { top, side }
-// Light comes from the upper left: faces turned that way are brighter, and shadows fall lower right.
 function drawBlock(p, colors, alpha) {
-  const h = player.height;
+  if (alpha > 0.99) { paintBlock(p, colors); return; }
+  // See-through blocks are painted solid on a scratch canvas first, so overlapping faces do not show
+  const dpr = window.devicePixelRatio || 1;
+  const main = ctx;
+  const left = p.x - LAYER / 2, up = Y(p.y) - LAYER / 2;
+  layer.canvas.width = layer.canvas.height = LAYER * dpr; // also clears it
+  layer.setTransform(dpr, 0, 0, dpr, -left * dpr, -up * dpr);
+  ctx = layer;
+  paintBlock(p, colors);
+  ctx = main;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(layer.canvas, left, up, LAYER, LAYER);
+  ctx.globalAlpha = 1;
+}
+
+function paintBlock(p, colors) {
+  const h = player.height, s = player.size;
   // Recoil and flinch: a short kick away from where the block was pushed
-  const bx = p.x + (p.kx || 0), by = p.y + (p.ky || 0);
-  const sy = Y(by);
+  const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
   // Lean: the top of the block trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
   const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
-
-  // Corners of the base and the top; face k sits between corners k and k + 1
-  const reach = (player.size - player.radius) / Math.SQRT2;
-  const base = [], top = [];
-  for (let k = 0; k < 4; k++) {
-    const a = p.angle - Math.PI / 4 + k * Math.PI / 2;
-    const x = bx + Math.cos(a) * reach, y = sy + Math.sin(a) * reach * TILT;
-    base.push([x, y]);
-    top.push([x + lx, y - h + ly]);
-  }
+  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
 
   // Shadow: the block's own footprint stretched away from the light, as one soft shape
+  const reach = s / Math.SQRT2;
   ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
-  for (let i = 1; i <= 4; i++) {
-    ctx.globalAlpha = alpha;
+  for (let i = 0; i <= 4; i++) {
     ctx.beginPath();
-    base.forEach(([x, y], k) => {
-      const px = x + i * 3, py = y + i * 2;
-      if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-    });
+    for (let k = 0; k < 4; k++) {
+      const a = p.angle + Math.PI / 4 + k * Math.PI / 2;
+      ctx.lineTo(x + Math.cos(a) * reach + i * 3, Y(y + Math.sin(a) * reach) + i * 2);
+    }
     ctx.fill();
   }
 
-  ctx.globalAlpha = alpha;
-  for (let k = 0; k < 4; k++) {
-    const normal = p.angle + k * Math.PI / 2;
-    if (Math.sin(normal) <= 0) continue; // faces away from the camera
-    const n = (k + 1) % 4;
-    fillPoly([base[k], base[n], top[n], top[k]], shade(colors.side, 0.9 - 0.2 * Math.cos(normal)));
-  }
-  fillPoly(top, colors.top);
+  // Barrel: a small dark box at pellet height that slides back when it fires
+  const barrel = () => {
+    const mid = s / 2 + 4 - 4 * (p.muzzle || 0);
+    drawBox({
+      x: x + cos * mid, y: y + sin * mid, angle: p.angle, len: 9, wide: 11,
+      z0: shot.height - 5, z1: shot.height + 4, lx, ly, round: 2,
+    }, { top: shade(colors.side, 0.8), side: shade(colors.side, 0.55) });
+  };
+  const facingAway = sin < 0;
+  if (facingAway) barrel();
+
+  const { at, top } = drawBox({ x, y, angle: p.angle, len: s, wide: s, z0: 0, z1: h, lx, ly }, colors);
+  const quad = (u0, u1, v) => [at(u1, -v, h, 1), at(u1, v, h, 1), at(u0, v, h, 1), at(u0, -v, h, 1)];
+  // Raised plate on top, and a dark visor along the front edge that shows where the block looks
+  fillPoly(quad(-11, 3, 10), shade(colors.top, 0.9), 3);
+  fillPoly(quad(-10, 2, 9), shade(colors.top, 1.1), 2);
+  fillPoly(quad(8, 11, 9), shade(colors.side, 0.5), 3);
   if (p.flash > 0.02) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.8).toFixed(3)})`);
 
-  ctx.save();
-  ctx.translate(bx + lx, sy - h + ly);
-  ctx.scale(1, TILT);
-  ctx.rotate(p.angle);
-  ctx.fillStyle = colors.side;
-  ctx.beginPath();
-  ctx.roundRect(player.size / 2 - 13, -4, 8, 8, 2);
-  ctx.fill();
-  ctx.restore();
+  if (!facingAway) barrel();
 
-  // Muzzle flash at the front of the block, for a few frames after a shot
+  // Muzzle flash at the end of the barrel, for a few frames after a shot
   if (p.muzzle > 0.05) {
     ctx.save();
-    ctx.translate(bx, sy - shot.height);
+    ctx.translate(x, Y(y, shot.height));
     ctx.scale(1, TILT);
     ctx.rotate(p.angle);
-    ctx.globalAlpha = alpha * p.muzzle;
+    ctx.globalAlpha = p.muzzle;
     ctx.fillStyle = "#fff1cf";
-    const m = player.size / 2 + 3, l = 16 * p.muzzle;
+    const m = shot.muzzle, l = 16 * p.muzzle;
     ctx.beginPath();
     ctx.moveTo(m, -6 * p.muzzle);
     ctx.lineTo(m + l, 0);
     ctx.lineTo(m, 6 * p.muzzle);
     ctx.fill();
     ctx.restore();
+    ctx.globalAlpha = 1;
   }
-
-  ctx.globalAlpha = 1;
 }
 
 let playerAlpha = 1;
@@ -319,34 +362,59 @@ function drawPlayer(dt) {
   playerAlpha += ((player.hidden ? 0.7 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
   if (time < player.shieldUntil) drawShield(player);
   drawBlock(player, playerColors[net.color], playerAlpha);
-  drawHealthBar(player, "#7fe08a");
 }
 
 function drawRemote(r) {
   const colors = playerColors[r.color] || playerColors[0];
   if (r.shield) drawShield(r);
   drawBlock(r, colors, r.hidden ? 0.6 : 1);
-  drawHealthBar(r, "#ff6b6b");
-  drawNameTag(r, r.name || "Player");
 }
 
+let aimCap = null; // the two ends of the range marker, drawn later so grass cannot hide it
+
+// Shows where your pellets go and where they stop: a soft lane with a cap at full range
 function drawAimLine() {
+  aimCap = null;
   if (player.dead) return;
-  const m = screenToWorld(mouse.x, mouse.y, shot.height);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 7]);
+  const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
+  const start = shot.muzzle + 6;
+  // Stop at the wall if that is closer than full range
+  let end = shot.range;
+  if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
+  if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
+  if (end <= start) return;
+  const at = (d, side = 0) => [player.x + dx * d - dy * side, Y(player.y + dy * d + dx * side, shot.height)];
+  const w = combat.pelletRadius;
+
+  const g = ctx.createLinearGradient(...at(start), ...at(end));
+  g.addColorStop(0, "rgba(255, 255, 255, 0.02)");
+  g.addColorStop(1, "rgba(255, 255, 255, 0.1)");
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(player.x, Y(player.y, shot.height));
-  ctx.lineTo(m.x, Y(m.y, shot.height));
+  for (const [d, side] of [[start, -w], [end, -w], [end, w], [start, w]]) ctx.lineTo(...at(d, side));
+  ctx.fill();
+
+  aimCap = [at(end, -w - 4), at(end, w + 4)];
+}
+
+function drawAimCap() {
+  if (!aimCap) return;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(...aimCap[0]);
+  ctx.lineTo(...aimCap[1]);
   ctx.stroke();
-  ctx.setLineDash([]);
 }
 
 // ---------- Main loop ----------
 let lastStatus = "", lastNet = "";
 const netLine = document.getElementById("net");
+const hint = document.getElementById("hint");
 function updateHud() {
+  // The controls reminder fades once you have clearly learned it
+  if (time > 12 && player.lastShot > 0) hint.classList.add("done");
   const status = player.dead ? "" : player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
   if (status !== lastStatus) { hud.textContent = status; hud.hidden = !status; lastStatus = status; }
   const n = netStatus();
@@ -389,7 +457,9 @@ function frame(now) {
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
+  drawAimCap();
   drawImpacts();
+  drawLabels();
   drawPopups();
 
   drawFrontWall(dt);
@@ -397,6 +467,7 @@ function frame(now) {
 
   drawScreenEdges();
   drawMinimap();
+  drawOwnHealth();
   drawHitMarker();
   drawCombatOverlay();
   updateHud();
