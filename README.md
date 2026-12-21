@@ -1,5 +1,7 @@
 # Infinite Void
 
+Play: https://infinite-void-wheat.vercel.app/
+
 A browser game prototype built with plain HTML5 Canvas and JavaScript.
 
 ## Controls

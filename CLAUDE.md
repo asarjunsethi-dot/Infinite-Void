@@ -23,8 +23,8 @@ Current version: see the top entry of `CHANGELOG.md`.
     (artifact slug `4f763609-a6d1-4702-a3a3-f58b81a63b0a`). Republish `index.html` and the
     changed `src/` files to that slug with the artifact tools. This page blocks outside
     connections, so it always runs in local multiplayer mode.
-  - Vercel: deploys `main` automatically once the user connects it (framework preset Other,
-    no build command, output directory `.`). Add its address here when the user shares it.
+  - Live site on Vercel: https://infinite-void-wheat.vercel.app/ (deploys `main` automatically,
+    so changes show here only after a pull request is merged). This is where online play works.
 - **Test before pushing** with Playwright (preinstalled). Serve the folder with
   `python3 -m http.server`, open two pages in one browser context to test local multiplayer,
   and check numbers (health, positions, hidden state) plus screenshots. Report what was and
@@ -71,15 +71,19 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena`.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
-- The cloud environment "Infinite-Void" allows the Supabase host, so real two browser tests
-  can run there (Playwright cannot reach jsdelivr; serve the npm copy with `context.route`).
+- The cloud environment "Infinite-Void" allows the Supabase host, the Vercel site and
+  cdn.jsdelivr.net, so real two browser tests can run against the live site.
 - Free Supabase projects pause after about a week idle: if online play stops, restore it in
   the Supabase dashboard.
 
+## Verified
+
+- 2026-12-21: live site tested with two separate browsers: supabase-js loaded from jsdelivr,
+  both online, positions synced, shots dealt damage and both agreed on health.
+
 ## Open items
 
-- Vercel address not shared yet; online play has not been tested on the live site.
-- Not yet verified that supabase-js loads from jsdelivr in a real browser.
+- Damage numbers can overlap the end of a name tag for a moment; minor, not fixed yet.
 - Server side checks against cheating.
 - Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights
   feel too short (currently about 2 seconds to knock someone out).

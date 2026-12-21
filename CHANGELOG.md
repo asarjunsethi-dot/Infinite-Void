@@ -2,6 +2,11 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.11.1 (2026-12-21)
+- Live site: https://infinite-void-wheat.vercel.app/ (deploys from `main`)
+- Verified online play on the live site with two separate browsers: library loads from jsdelivr, both connect, positions, shots and health sync
+- `CLAUDE.md` updated with the live address and test results
+
 ## 0.11.0 (2026-12-21)
 ### Interface
 - Health bars only appear while someone is below full health, fade in when hit, and fade out once health is full again
