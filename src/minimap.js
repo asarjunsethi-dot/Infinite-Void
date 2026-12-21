@@ -21,7 +21,7 @@ function drawMinimap() {
   const py = oy + (player.y + HALF) * scale;
   // Other players you can currently see
   for (const r of net.remotes.values()) {
-    if (!canSee(r)) continue;
+    if (r.dead || !canSee(r)) continue;
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
     ctx.beginPath();
     ctx.arc(ox + (r.x + HALF) * scale, oy + (r.y + HALF) * scale, 2.2, 0, Math.PI * 2);

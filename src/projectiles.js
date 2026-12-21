@@ -18,15 +18,16 @@ function updateShooting(dt) {
   // A fresh click always fires; holding the button keeps firing at the cooldown rate
   const fresh = mouse.down && !wasDown;
   wasDown = mouse.down;
-  if (!mouse.down || (!fresh && fireTimer > 0)) return;
+  if (player.dead || !mouse.down || (!fresh && fireTimer > 0)) return;
   fireTimer = shot.cooldown;
 
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
   const start = player.size / 2 + 8;
-  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, age: 0, trail: [] };
+  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, age: 0, trail: [], owner: net.id };
   projectiles.push(p);
   sendShot(p);
   player.lastActive = time; // shooting reveals you
+  player.lastShot = time;   // and pauses health regeneration
 }
 
 function updateProjectiles(dt) {
@@ -34,10 +35,17 @@ function updateProjectiles(dt) {
     const p = projectiles[i];
     p.trail.push({ x: p.x, y: p.y });
     if (p.trail.length > shot.trail) p.trail.shift();
+    const x0 = p.x, y0 = p.y;
     p.x += p.dx * shot.speed * dt;
     p.y += p.dy * shot.speed * dt;
     p.age += dt;
     pushGrass(p.x, p.y, p.dx, p.dy);
+
+    if (pelletHit(p, x0, y0)) {
+      impacts.push({ x: p.x, y: p.y, age: 0 });
+      projectiles.splice(i, 1);
+      continue;
+    }
 
     const hitWall = Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
     if (hitWall) {

@@ -2,6 +2,29 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.9.0 (2026-12-21)
+### Combat and interactions
+- Hitboxes: every player is a circle of radius 20; pellets have radius 5 and are checked along their whole path, so fast pellets never skip through a target
+- Player collision: you bump into other players and the training dummy instead of passing through them
+- Health: 100 health, 8 damage per pellet (13 hits to knock out); green bar over you, red bars over others
+- Regeneration: after 3 seconds without shooting or being hit, health refills at 13 per second
+- Knock out and respawn: 3 second countdown, respawn at a clear spot away from others, 1.5 second shield
+- Hit feedback: white flash on the block that was hit; damage numbers that add up during rapid fire; "You knocked out ..." and "Knocked out by ..." messages
+- Getting hit reveals you if you were hiding in grass
+- Training dummy near spawn for practising alone (only on your own screen)
+- Each player's own game applies damage it receives and shares its health with everyone
+### Movement
+- Arrow keys work as well as W, A, S, D
+- Turning around brakes harder, so direction changes feel snappier
+- Block leans slightly in the direction you move
+- Walls now use the round hitbox, so you can get a little closer to them
+
+## 0.8.0 (2026-12-21)
+- Bushes are now green blocks that match the block art style: one block per grass cell, with small height steps so each patch reads as a clump
+- Blocks lean and spring back when players walk through or pellets pass through
+- Removed the hard edged dark squares under bushes; the floor shadow in front of a patch is now a soft gradient
+- Hiding, see-through cover around you, and multiplayer visibility work as before
+
 ## 0.7.0 (2026-12-21)
 ### Multiplayer
 - Multiplayer through Supabase Realtime broadcast and presence (no database tables needed)
