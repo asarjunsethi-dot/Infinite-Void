@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.21.0 (2026-12-21): block buttons, simpler knocked out screen, one aligned column
+- Buttons are blocks like everything in the arena: a lit top, a darker front, and they sink when pressed.
+- Knocked out: who did it, Respawn and Home, and the level each one gives. Pictures and summary are gone.
+- Tanks, bars, name and buttons share one column with the same edges, on an 8 pixel grid, slightly above
+  the middle of the screen.
+- All screens and the customize window now grow with large monitors, where they used to look tiny.
+
 ## 0.20.0 (2026-12-21): four simple class bars
 - The title shows four bars for the chosen class instead of six numbers: Health, Damage, Range, Speed.
   Gold is better than Normal, red is worse, white is within 5 percent. No figures, no notch.

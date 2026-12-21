@@ -63,119 +63,119 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 #controls .thumb, #controls.touch .desk { display: none; }
 #controls.touch .thumb { display: inline; }
 @media (pointer: coarse) { #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
-/* Screens: loading, title and knocked out share one column and one button */
+/* Screens: loading, title and knocked out share one centered column. Everything in it keeps the same
+   left and right edge and sits on an 8 pixel grid. --ui (boot.js) grows it on large windows. */
 .screen {
-  position: fixed; inset: 0; z-index: 2; overflow-y: auto; box-sizing: border-box; padding: 20px 16px;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  --column: 480px;
+  position: fixed; inset: 0; z-index: 2; overflow-y: auto; box-sizing: border-box; padding: 16px 20px;
+  display: flex; flex-direction: column; align-items: center;
   background: rgba(7, 8, 11, 0.74); visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s;
 }
-.screen::before, .screen::after { content: ""; flex: 1 0 0; }
-.screen > * { flex-shrink: 0; }
+/* Slightly above the middle, where the eye expects the center */
+.screen::before { content: ""; flex: 1 0 0; }
+.screen::after { content: ""; flex: 1.25 0 0; }
+.screen > * { flex-shrink: 0; zoom: var(--ui, 1); }
 .screen.open { visibility: visible; opacity: 1; }
 #loading { background: #07080b; }
 #title { background: rgba(7, 8, 11, 0.9); }
-.screen h1 { margin: 0; font-size: clamp(34px, 7vmin, 60px); line-height: 1; font-weight: 800; letter-spacing: 0.14em; margin-right: -0.14em; color: #fff; }
-.screen h2 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; color: #fff; text-align: center; overflow-wrap: anywhere; }
-.screen p { margin: 0; text-align: center; color: rgba(255, 255, 255, 0.7); }
+.screen h1 { margin: 0 -0.14em 0 0; font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
+.screen h2 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 700; color: #fff; text-align: center; overflow-wrap: anywhere; }
+.screen p { margin: 0; line-height: 16px; text-align: center; color: rgba(255, 255, 255, 0.7); }
 .screen fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .screen legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .screen canvas { cursor: inherit; touch-action: auto; }
 
-.track { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.track { width: 240px; height: 4px; margin: 24px 0 16px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .track i { display: block; width: 0; height: 100%; background: var(--gold); transition: width 0.2s; }
 #loading.failed .track i { background: var(--red); }
 
 /* Classes: just the tanks. The chosen one is lit, the others step back */
-#classes { display: flex; gap: 12px; }
-.class { position: relative; width: 128px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
+#classes, #traits, #name, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
+#classes { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; }
+.class { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
 .class:hover { opacity: 0.8; }
 .class:has(:checked) { opacity: 1; }
 .class:has(:checked) span { color: var(--gold); }
-.class:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
+.class:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
 .class input, .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .class canvas { width: 100%; height: 96px; pointer-events: none; }
-.class span { font-size: 15px; font-weight: 700; color: #fff; }
+.class span { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
+#classLine { margin-top: 8px; }
 
-#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 96px)); gap: 20px; width: 100%; justify-content: center; }
-#traits div { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-#traits i { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+#traits div { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.7); }
+#traits i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
 #traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
 #traits .better b { background: var(--gold); }
 #traits .worse b { background: var(--red); }
 
-#identity { margin: 6px 0; }
-.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 #name {
-  width: 220px; height: 40px; box-sizing: border-box; padding: 0 10px; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
+  height: 40px; margin-top: 24px; padding: 0; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
   font: 600 17px system-ui, sans-serif; color: #fff; text-align: center; background: none; user-select: text; -webkit-user-select: text;
 }
 #name::placeholder { color: rgba(255, 255, 255, 0.55); }
 #name:focus { outline: 0; border-color: var(--gold); }
+
+/* Buttons are blocks from the arena: a lit top face, a darker front, and they sink when pressed */
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 24px; }
+.go {
+  --top: var(--gold); --front: #c9792c; --lit: rgba(255, 255, 255, 0.55);
+  display: block; width: 100%; height: 48px; margin: 0 0 6px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--top);
+  box-shadow: inset 0 -1.5px 0 var(--lit), 0 6px 0 var(--front); touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
+}
+.go.quiet { --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); color: #fff; }
+.go:hover:enabled { --top: #ffdc8a; }
+.go.quiet:hover:enabled { --top: #414858; }
+.go:active:enabled { transform: translateY(4px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 2px 0 var(--front); }
+.go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* Waiting to respawn: the same dark block, filling with gold from the left */
+.go:disabled {
+  --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); cursor: default; color: rgba(255, 255, 255, 0.8);
+  background: linear-gradient(90deg, #7d6a3c var(--done, 0%), #2a2f3a var(--done, 0%));
+}
+
+/* The customize window */
+#custom {
+  width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); box-sizing: border-box; padding: 16px 24px 24px; border: 0; border-radius: 8px;
+  color: rgba(255, 255, 255, 0.7); background: #171a21; font: 13px/16px system-ui, sans-serif; overflow-y: auto; zoom: var(--ui, 1);
+}
+#custom::backdrop { background: rgba(7, 8, 11, 0.7); }
+#custom canvas { display: block; width: 100%; height: 168px; cursor: inherit; }
+/* The negative margin puts the outer swatches exactly on the edges of the text and the button */
+#custom fieldset { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 0 calc(11px - 5%) 16px; padding: 0; border: 0; min-width: 0; }
+#custom legend { padding: 0 0 0 calc(5% - 11px); }
 .swatch { position: relative; height: 36px; display: grid; place-items: center; cursor: pointer; }
 .swatch::before { content: ""; width: 20px; height: 20px; border-radius: 5px; background: var(--top); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: transform 0.12s; }
 .swatch:has(:checked)::before { transform: scale(1.2); box-shadow: 0 0 0 2px #0b0c10, 0 0 0 4px #fff; }
 .swatch:has(:focus-visible) { outline: 2px solid #fff; border-radius: 6px; }
 
-.go {
-  min-width: 220px; height: 48px; padding: 0 28px; border: 0; border-radius: 10px; cursor: pointer; margin-top: 4px;
-  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--gold);
-}
-.go:hover:enabled { background: #ffdc8a; }
-.go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.go:disabled { cursor: default; color: #fff; background: linear-gradient(90deg, rgba(255, 209, 102, 0.35) var(--done, 0%), rgba(36, 40, 50, 0.95) var(--done, 0%)); }
-.go.quiet { color: #fff; background: rgba(255, 255, 255, 0.1); }
-.go.quiet:hover:enabled { background: rgba(255, 255, 255, 0.18); }
-
-/* The customize window */
-#custom {
-  width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); box-sizing: border-box; padding: 20px 24px 24px; border: 0; border-radius: 14px;
-  color: rgba(255, 255, 255, 0.7); background: #171a21; font: 13px/1.3 system-ui, sans-serif; overflow-y: auto;
-}
-#custom::backdrop { background: rgba(7, 8, 11, 0.7); }
-#custom canvas { width: 100%; height: 170px; cursor: inherit; }
-#custom fieldset { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
-#custom legend { padding: 0; }
-#custom .go { width: 100%; }
-
-/* Knocked out: the arena stays in view for a moment, then two choices that show what you get */
-#down { gap: 26px; }
+/* Knocked out: the arena stays in view for a moment, then a name and two choices */
+#down { --column: 400px; }
 #down.open { transition-delay: 0.5s; }
-#down h2 { font-size: 34px; margin: 2px 0 8px; }
-#choices { display: flex; gap: 14px; }
-#choices button {
-  position: relative; overflow: hidden; width: 190px; padding: 14px 12px 18px; border: 0; border-radius: 12px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; font: 13px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); background: #1b1e26;
-}
-#choices button:hover:enabled { background: #2a2f3a; }
-#choices button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-#choices canvas { width: 100%; height: 86px; pointer-events: none; }
-#choices strong { font-size: 18px; font-weight: 700; color: #fff; }
-#respawn:enabled { box-shadow: inset 0 0 0 2px var(--gold); }
-#respawn:enabled strong { color: var(--gold); }
-#respawn:disabled { cursor: default; }
-#respawn:disabled canvas, #respawn:disabled strong { opacity: 0.5; }
-#respawn i { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--done, 0%); background: var(--gold); }
+#down .buttons { margin-top: 32px; }
+#down .buttons p { margin-top: 8px; }
 
-/* Phones held upright */
-@media (max-width: 660px) {
-  #classes { gap: 0; }
-  .class { width: min(96px, 23vw); }
-  .class canvas { height: 76px; }
-  #traits { gap: 12px; }
-  .buttons { flex-direction: column; gap: 8px; }
-  #choices { gap: 10px; }
-  #choices button { width: min(170px, 44vw); }
-}
 /* Phones held sideways: everything tighter so the buttons stay in view */
 @media (max-height: 520px) {
-  .screen { gap: 8px; padding: 8px 14px; }
-  .screen h1 { font-size: 28px; }
-  .class canvas { height: 60px; }
-  .go { height: 42px; margin-top: 0; }
-  #identity { margin: 0; }
-  #name { height: 34px; }
-  #down { gap: 14px; }
-  #custom { padding: 12px 20px 14px; }
-  #custom canvas { height: 110px; }
+  .screen { padding: 8px 20px; }
+  .screen h1 { font-size: 32px; }
+  #classes { margin-top: 12px; }
+  .class canvas { height: 64px; }
+  .class { gap: 0; }
+  #classLine { margin-top: 4px; }
+  #traits { margin-top: 12px; }
+  #name { height: 36px; margin-top: 8px; }
+  .buttons { margin-top: 16px; }
+  .go { height: 40px; }
+  #custom { padding: 12px 20px 16px; }
+  #custom canvas { height: 108px; }
+  #custom fieldset { margin-bottom: 8px; }
+}
+/* Phones held upright */
+@media (max-width: 480px) {
+  .class canvas { height: 76px; }
+  #traits { gap: 12px; }
+  .buttons { column-gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

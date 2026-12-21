@@ -21,3 +21,13 @@ document.addEventListener("error", (e) => {
   document.getElementById("loading").classList.add("failed");
   boot.show(1, "The game could not load. Check your connection and reload the page.");
 }, true);
+
+// The screens are laid out for 1280 by 720 and grow with larger windows, so they always fill the
+// same share of a monitor. Smaller windows have their own rules in style.css.
+let uiScale = 1;
+function fitScreens() {
+  uiScale = Math.max(1, Math.min(2.5, innerWidth / 1280, innerHeight / 720));
+  document.documentElement.style.setProperty("--ui", uiScale);
+}
+addEventListener("resize", fitScreens);
+fitScreens();

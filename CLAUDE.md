@@ -40,7 +40,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | File | What it holds |
 |---|---|
 | `index.html` | Page, heads up text, the screens, script order (boot, config, classes, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud, screens). Game scripts carry `data-game`; their number is `boot.files` |
-| `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one |
+| `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
@@ -104,8 +104,10 @@ Current version: see the top entry of `CHANGELOG.md`.
   the title and no percentages; four tanks, one tradeoff `line`, four plain bars colored against Normal (Health,
   Damage per second, Range, Speed; no figures, user request 0.20.0), name, Play,
   Customize. Colors live only in the customize window (`<dialog id="custom">`), never on the title.
-- Knocked out: name, one summary line, two choices with pictures. Respawn (same class, half the level) or
-  Home (level 1, choose everything again). No class choice there.
+- Knocked out: name, Respawn (same class, half the level), Home (level 1, choose everything again), and the
+  level under each. Pictures and a life summary were tried twice and removed. No class choice there.
+- Screen layout: one centered column (`--column`), same left and right edge for everything, 8 pixel grid,
+  grown by `--ui` from `boot.js`. Buttons (`.go`) are arena blocks: lit top, darker front, sink when pressed.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
@@ -152,6 +154,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Local mode only.
 - 2026-12-21 (0.19.0): customize window by mouse, keyboard and emulated phone, two colors seen by a second
   player, both screens and the window at five sizes. Local mode only.
+- 2026-12-21 (0.21.0): edges of every row measured equal at seven window sizes from 320 by 568 to 2560 by
+  1080, knocked out flow by mouse, keyboard and emulated phone. Local mode only.
 
 ## Open items
 

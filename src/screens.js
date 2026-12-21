@@ -25,19 +25,18 @@ function applyProfile() {
 }
 
 // ---------- Tanks painted on the page ----------
-// zoom is pixels per world unit
-function paintTankOn(canvas, tank, colors, zoom) { paintTanksOn(canvas, [tank], colors, zoom); }
-function paintTanksOn(canvas, tanks, colors, zoom) {
+// zoom is pixels per world unit, drop how far below the middle the tank stands, to leave room for its height
+function paintTankOn(canvas, tank, colors, zoom, drop = 8) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (window.devicePixelRatio || 1) * uiScale;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   const main = ctx;
   ctx = canvas.getContext("2d");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * w / 2, dpr * (h / 2 + 8 * zoom));
-  try { for (const tank of tanks) paintBlock({ x: 0, y: 0, vx: 0, vy: 0, ...tank }, colors); } finally { ctx = main; }
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * w / 2, dpr * (h / 2 + drop * zoom));
+  try { paintBlock({ x: 0, y: 0, vx: 0, vy: 0, ...tank }, colors); } finally { ctx = main; }
 }
 
 // ---------- Classes ----------
@@ -59,7 +58,7 @@ const picks = classList.map((c, i) => {
 function paintClasses() {
   picks.forEach(({ picture }, i) => {
     // The chosen tank looks around; the others hold still and are painted only when they change
-    const look = i === profile.cls ? "" : [profile.color, profile.turret, picture.clientWidth, picture.clientHeight].join();
+    const look = i === profile.cls ? "" : [profile.color, profile.turret, picture.clientWidth, picture.clientHeight, uiScale].join();
     if (look && picture.dataset.look === look) return;
     picture.dataset.look = look;
     const sweep = i === profile.cls && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
@@ -153,7 +152,6 @@ function enterArena(firstLife) {
   if (firstLife) player.cls = profile.cls;
   applyBuild();
   respawn(firstLife);
-  Object.assign(life, { start: time, kos: 0 });
   showScreen(null);
 }
 
@@ -181,19 +179,11 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- Knocked out ----------
-const life = { start: 0, kos: 0, level: 1 }; // the life being played, for its one line summary
 function showKnockOut(killer, crashed) {
-  const secs = Math.floor(time - life.start), kos = life.kos;
   el("downBy").textContent = killer ? "Knocked out by" : "";
   el("downTitle").textContent = killer ? killer.name : crashed ? "You crashed" : "Knocked out";
-  el("downTitle").style.color = killer ? glowOf(playerColors[killer.color] || playerColors[0]) : "";
-  el("downLife").textContent = `Level ${life.level}, ${kos} knock out${kos === 1 ? "" : "s"}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} survived`;
-  el("respawn").querySelector("span").textContent = `${classOf(player).name}, level ${build.level}`;
+  el("respawnLevel").textContent = `Level ${build.level}`;
   showScreen("down");
-  // Each choice shows what you get: your own tank, or any of the four
-  const [mine, any] = ["respawn", "home"].map((id) => el(id).querySelector("canvas"));
-  paintTankOn(mine, { cls: player.cls, angle: 0.55, bodyAngle: 0.25 }, paintOf(net), 1.4);
-  paintTanksOn(any, classList.map((_, cls) => ({ cls, x: (cls - 1.5) * 58, angle: 0.55, bodyAngle: 0.25 })), playerColors[9], 0.62);
 }
 
 let titleTime = 0, loadShown = 0;
@@ -214,7 +204,7 @@ function updateScreens(dt) {
     paintClasses();
     if (el("custom").open) {
       const turn = calmMotion.matches ? 0 : titleTime * 0.5;
-      paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), 2.6);
+      paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), el("customTank").clientHeight / 80, 14);
     }
   }
   if (phase === "play" && player.dead) {

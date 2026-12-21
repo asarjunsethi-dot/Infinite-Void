@@ -57,7 +57,6 @@ function receive(type, d) {
     if (victim) markDown(victim);
     if (d.by === net.id && victim) {
       const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
-      life.kos++;
       gainXp(earned); // first, so the message below replaces the level up message
       showBanner(`You knocked out ${victim.name}: +${earned} experience`);
     }

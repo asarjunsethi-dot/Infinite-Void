@@ -43,9 +43,7 @@
       <fieldset id="classes"><legend>Class</legend></fieldset>
       <p id="classLine" aria-live="polite"></p>
       <div id="traits"></div>
-      <div id="identity">
-        <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
-      </div>
+      <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
       <div class="buttons">
         <button class="go" type="submit">Play</button>
         <button id="customize" class="go quiet" type="button">Customize</button>
@@ -61,14 +59,13 @@
   </dialog>
 
   <div id="down" class="screen">
-    <div>
-      <p id="downBy"></p>
-      <h2 id="downTitle"></h2>
-      <p id="downLife"></p>
-    </div>
-    <div id="choices">
-      <button id="respawn" type="button" disabled><canvas></canvas><strong>Respawn</strong><span></span><i></i></button>
-      <button id="home" type="button"><canvas></canvas><strong>Home</strong><span>Any tank, level 1</span></button>
+    <p id="downBy"></p>
+    <h2 id="downTitle"></h2>
+    <div class="buttons">
+      <button id="respawn" class="go" type="button" aria-describedby="respawnLevel" disabled>Respawn</button>
+      <button id="home" class="go quiet" type="button" aria-describedby="homeLevel">Home</button>
+      <p id="respawnLevel"></p>
+      <p id="homeLevel">Level 1</p>
     </div>
   </div>
 

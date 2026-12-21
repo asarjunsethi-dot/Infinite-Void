@@ -114,7 +114,6 @@ function knockOut(byId) {
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
   net.send("down", { id: net.id, by: byId, lv: build.level });
-  life.level = build.level;
   loseProgress();
   showKnockOut(killer, !byId);
 }
