@@ -14,7 +14,10 @@ const playerColors = [
   { name: "Ruby", top: "#ee5a66", side: "#a42f3d" },
   { name: "Blue", top: "#5f8fff", side: "#355fc0" },
   { name: "White", top: "#eef1f7", side: "#a2aabb" },
+  // Black would vanish as light, so its pellets, map marker and sparks use a silver glow
+  { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
 ];
+const glowOf = (colors) => colors.glow || colors.top;
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;
@@ -97,7 +100,7 @@ function receive(type, d) {
     r.muzzle = 1;
     const power = { damage: limited(d.m, c.damage, c.damage * 1.54), pellet: limited(d.v, c.pellet, c.pellet * 1.3), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls };
-    for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, (playerColors[r.color] || playerColors[0]).top));
+    for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
   }
 }
 

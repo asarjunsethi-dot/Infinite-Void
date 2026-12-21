@@ -1,4 +1,4 @@
-// Infinite Void: core loop, player, arena and rendering.
+// VOID: core loop, player, arena and rendering.
 // Three quarter top down view: world (x, y, z) -> screen (x, y * TILT - z).
 const canvas = document.getElementById("game");
 let ctx = canvas.getContext("2d"); // swapped for a moment while a see-through block is drawn

@@ -25,7 +25,7 @@ function drawMinimap() {
     ctx.fill();
   }
   // Short line showing which way you face
-  ctx.strokeStyle = ctx.fillStyle = playerColors[net.color].top;
+  ctx.strokeStyle = ctx.fillStyle = glowOf(playerColors[net.color]);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(px, py);

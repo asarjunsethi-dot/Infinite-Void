@@ -1,6 +1,15 @@
 # Changelog
 
-Every update to Infinite Void is recorded here, newest first.
+Every update to VOID (first called Infinite Void) is recorded here, newest first.
+
+## 0.17.0 (2026-12-21): VOID, visible tradeoffs, black
+- The game is now called VOID. Web addresses, the repository and saved profiles keep their names.
+- Every class card, on the title and after a knock out, says what the class is best at (gold, up) and
+  what it pays for that (red, down).
+- The trait bars show real numbers and the difference from Normal: gold is better, red is worse, and a
+  notch marks Normal. Damage per shot and fire rate are now separate.
+- New color: Black. Its pellets, sparks and map marker glow silver, so shots stay as visible as any other.
+- Cards on upright phones are two by two on the knocked out screen as well.
 
 ## 0.16.0 (2026-12-21): four classes, title, loading and knocked out screens
 

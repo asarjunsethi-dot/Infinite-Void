@@ -30,7 +30,7 @@ function shatter(e, colors) {
     const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 170;
     addParticle({
       x: e.x + spread(12), y: e.y + spread(12), z: Math.random() * 20,
-      color: i % 3 ? colors.top : colors.side, size: 5 + Math.random() * 6, life: 0.6 + Math.random() * 0.5,
+      color: i % 3 ? glowOf(colors) : colors.side, size: 5 + Math.random() * 6, life: 0.6 + Math.random() * 0.5,
       vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 150,
     });
   }

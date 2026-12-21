@@ -50,9 +50,13 @@ function buildCards(holder, group) {
     const picture = document.createElement("canvas");
     const name = document.createElement("strong");
     name.textContent = c.name;
-    const line = document.createElement("span");
-    line.textContent = c.line;
-    card.append(pick, picture, name, line);
+    const [good, bad] = ["good", "bad"].map((kind) => {
+      const line = document.createElement("span");
+      line.className = kind;
+      line.textContent = c[kind];
+      return line;
+    });
+    card.append(pick, picture, name, good, bad);
     holder.append(card);
     return { pick, picture };
   });
@@ -73,24 +77,29 @@ function paintCards(holder) {
   });
 }
 
-// Bars that compare the chosen class with the best class in each trait
+// Every trait of the chosen class next to Normal: gold where it is better, red where it is worse.
+// Bars start at zero and end at the best class; the notch marks Normal.
 const traits = [
-  ["Health", (c) => c.health],
-  ["Damage", (c) => c.damage * c.pellets / c.rate],
-  ["Range", (c) => c.range],
-  ["Speed", (c) => c.speed - 200],
+  ["Health", (c) => c.health, (v) => v],
+  ["Damage", (c) => c.damage * c.pellets, (v) => v],
+  ["Fire rate", (c) => 1 / c.rate, (v) => v.toFixed(1)],
+  ["Range", (c) => c.range, (v) => v],
+  ["Speed", (c) => c.speed, (v) => v],
 ];
-const traitBars = traits.map(([label, value]) => {
+const traitBars = traits.map(([label, value, format]) => {
   const row = document.createElement("div");
-  const text = document.createElement("span");
-  text.textContent = label;
-  const track = document.createElement("i");
-  const fill = document.createElement("b");
-  track.append(fill);
-  row.append(text, track);
+  row.innerHTML = `<span>${label}</span><strong></strong><em></em><i><b></b><u></u></i>`;
   el("traits").append(row);
-  const best = Math.max(...classList.map(value));
-  return (c) => { fill.style.width = (100 * value(c) / best).toFixed(0) + "%"; };
+  const [number, change, fill, notch] = ["strong", "em", "b", "u"].map((tag) => row.querySelector(tag));
+  const best = Math.max(...classList.map(value)), normal = value(classList[0]);
+  notch.style.left = 100 * normal / best + "%";
+  return (c) => {
+    const percent = Math.round(100 * (value(c) / normal - 1));
+    number.textContent = format(value(c));
+    change.textContent = percent ? (percent > 0 ? "+" : "\u2212") + Math.abs(percent) + "%" : "";
+    row.className = percent > 0 ? "better" : percent < 0 ? "worse" : "";
+    fill.style.width = 100 * value(c) / best + "%";
+  };
 });
 
 function chooseClass(i) {

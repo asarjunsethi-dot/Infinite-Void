@@ -1,4 +1,4 @@
-# Infinite Void: notes for Claude
+# VOID: notes for Claude
 
 This file is read automatically at the start of every Claude session in this repository.
 It holds the context a new chat needs. **Keep it current: at the end of every task that changes
@@ -6,6 +6,9 @@ the game, update the sections below (state, files, decisions, open items) in the
 Add, correct or remove lines so it always describes the game as it is now, not as it was.
 
 ## What the game is
+
+The game is called **VOID** (renamed from Infinite Void in 0.17.0). The repository, the web addresses,
+the server channel and the saved profile key keep the old name on purpose.
 
 A three quarter top down multiplayer arena shooter in plain HTML5 Canvas and JavaScript
 (no framework, no build step). Players are small cubes that move, aim with the mouse, shoot
@@ -98,6 +101,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
+- Tradeoffs must be visible (user request): `good` and `bad` in `classList` on every class card, trait bars
+  compare with Normal. Gold is better, red is worse.
+- Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
 - Multiplayer is client authoritative: each player's own game applies damage it receives.
@@ -136,6 +142,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   emulated phone, layouts from 320 by 568 to 1920 by 1080, shape sharing. Real server (from a local copy, in a
   test channel, two browsers): all four classes, damage agrees, knock out, title player count.
   Seconds of steady fire to knock out a Normal, by calculation: Shotgun 1.5, Sniper 1.9, Normal 1.9, Tank 2.7.
+- 2026-12-21 (0.17.0): title and knocked out layouts at four screen sizes, black tanks seen by a second
+  player, saved color, class changes. Local mode only.
 
 ## Open items
 
