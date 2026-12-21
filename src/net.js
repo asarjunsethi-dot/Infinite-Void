@@ -23,14 +23,20 @@ const net = {
 };
 const NET_RATE = 1 / 15;     // state messages per second: 15
 const NET_TIMEOUT = 4;       // seconds without a message before a player is removed
+const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there
 const REVEAL_RANGE = 150;    // hidden players closer than this are visible, as in Brawl Stars
+
+function markDown(r) {
+  if (!r.dead) shatter(r, playerColors[r.color] || playerColors[0]);
+  r.dead = true;
+}
 
 function receive(type, d) {
   if (!d || d.id === net.id) return;
   if (type === "bye") { net.remotes.delete(d.id); return; }
   if (type === "down") {
     const victim = net.remotes.get(d.id);
-    if (victim) victim.dead = true;
+    if (victim) markDown(victim);
     if (d.by === net.id && victim) showBanner(`You knocked out ${victim.name}`);
     return;
   }
@@ -48,12 +54,18 @@ function receive(type, d) {
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
     r.hp = typeof d.hp === "number" ? d.hp : combat.maxHp;
-    r.dead = !!d.d;
+    r.shield = !!d.s;
+    r.heard = time;
+    if (d.d) markDown(r);
+    else r.dead = false;
+    // A big jump is a respawn: appear there instead of sliding across the arena
+    if (Math.hypot(r.tx - r.x, r.ty - r.y) > SNAP_RANGE) { r.x = r.tx; r.y = r.ty; }
   }
   if (type === "shot") {
     r.hidden = false;
     kick(r, -d.dx, -d.dy, 4);
-    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, age: 0, trail: [], owner: d.id });
+    r.muzzle = 1;
+    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, age: 0, trail: [], owner: d.id, color: (playerColors[r.color] || playerColors[0]).top });
   }
 }
 
@@ -122,6 +134,7 @@ function updateNet(dt) {
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
+      s: time < player.shieldUntil ? 1 : 0,
     });
   }
   // Smoothly move remote players toward their latest reported position
@@ -129,8 +142,14 @@ function updateNet(dt) {
   for (const [id, r] of net.remotes) {
     if (time - r.last > NET_TIMEOUT) { net.remotes.delete(id); continue; }
     if (r.tx === undefined) continue;
-    r.x += (r.tx - r.x) * k;
-    r.y += (r.ty - r.y) * k;
+    // Aim for where they are by now, not where they were when the message left:
+    // carry their last speed forward, plus the lag that the smoothing itself adds
+    const lead = Math.min(time - r.heard, 0.2) + 1 / 14;
+    const edge = HALF - combat.radius;
+    const gx = Math.max(-edge, Math.min(edge, r.tx + r.vx * lead));
+    const gy = Math.max(-edge, Math.min(edge, r.ty + r.vy * lead));
+    r.x += (gx - r.x) * k;
+    r.y += (gy - r.y) * k;
     let da = r.ta - r.angle;
     da = Math.atan2(Math.sin(da), Math.cos(da));
     r.angle += da * k;

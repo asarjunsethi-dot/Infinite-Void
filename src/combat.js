@@ -9,7 +9,8 @@ const combat = {
   regenDelay: 3,     // seconds without shooting or being hit before health regenerates
   regenRate: 13,     // health per second while regenerating
   respawn: 3,        // seconds before you come back
-  shield: 1.5,       // seconds of protection after respawning
+  shield: 1.5,       // seconds of protection after respawning, ends early if you shoot
+  dummyRespawn: 1.2, // seconds before the training dummy comes back
 };
 
 Object.assign(player, { hp: combat.maxHp, dead: false, respawnAt: 0, shieldUntil: 0, lastHurt: -10, lastShot: -10, flash: 0 });
@@ -31,7 +32,7 @@ function showBanner(text, seconds = 2.5) {
 
 // Solid bodies the local player can bump into
 function solidBodies() {
-  const list = [dummy];
+  const list = dummy.dead ? [] : [dummy];
   for (const r of net.remotes.values()) if (!r.dead) list.push(r);
   return list;
 }
@@ -65,9 +66,21 @@ function segmentHits(x0, y0, x1, y1, cx, cy, r) {
 
 // Damage numbers: hits on the same target in quick succession add up into one number
 function popup(target, amount, color) {
-  const recent = popups.find((p) => p.target === target && p.age < 0.35);
+  const recent = popups.find((p) => p.target === target && !p.text && p.age < 0.35);
   if (recent) { recent.amount += amount; recent.age = 0; return; }
   popups.push({ target, amount, color, age: 0 });
+}
+
+// One of your pellets landed: tick marks at the cursor and a number, or "Blocked" on a shield
+function confirmHit(target, blocked) {
+  if (blocked) {
+    const recent = popups.find((p) => p.target === target && p.text);
+    if (recent) recent.age = 0;
+    else popups.push({ target, text: "Blocked", color: "#8fd3ff", age: 0 });
+    return;
+  }
+  effects.hitMarker = 1;
+  popup(target, combat.damage, "#ffffff");
 }
 
 // Recoil: push a block's drawn position a few pixels along (dx, dy); it springs back on its own
@@ -82,6 +95,8 @@ function hurtLocal(byId, dx, dy) {
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
   player.flash = 1;
+  effects.hurt = 1;
+  effects.shake = 3;
   kick(player, dx, dy, 3);
   popup(player, combat.damage, "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
@@ -91,6 +106,8 @@ function hurtLocal(byId, dx, dy) {
 function knockOut(byId) {
   player.dead = true;
   player.vx = player.vy = 0;
+  effects.shake = 9;
+  shatter(player, playerColors[net.color]);
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
   showBanner(killer ? `Knocked out by ${killer.name}` : "Knocked out", combat.respawn);
@@ -114,15 +131,23 @@ function respawn() {
   player.dead = false;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
+  mouse.down = mouse.clicked = false; // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
   sendStateNow();
+}
+
+// Move a pellet that hit back to the surface it struck, so the impact shows in the right place
+function touch(p, target) {
+  p.x = target.x - p.dx * combat.radius;
+  p.y = target.y - p.dy * combat.radius;
 }
 
 // Called for every pellet each frame with its previous position. Returns true if it hit something.
 function pelletHit(p, x0, y0) {
   const reach = combat.radius + combat.pelletRadius;
   if (p.owner !== net.id && !player.dead && segmentHits(x0, y0, p.x, p.y, player.x, player.y, reach)) {
+    touch(p, player);
     hurtLocal(p.owner, p.dx, p.dy);
     return true;
   }
@@ -130,19 +155,25 @@ function pelletHit(p, x0, y0) {
     if (r.dead || r.id === p.owner) continue;
     if (segmentHits(x0, y0, p.x, p.y, r.x, r.y, reach)) {
       // The other player's own game applies the damage; show the hit here right away
-      r.flash = 1;
-      kick(r, p.dx, p.dy, 3);
-      if (p.owner === net.id) popup(r, combat.damage, "#ffffff");
+      touch(p, r);
+      if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); }
+      if (p.owner === net.id) confirmHit(r, r.shield);
       return true;
     }
   }
-  if (segmentHits(x0, y0, p.x, p.y, dummy.x, dummy.y, reach)) {
+  if (!dummy.dead && segmentHits(x0, y0, p.x, p.y, dummy.x, dummy.y, reach)) {
+    touch(p, dummy);
     dummy.hp = Math.max(0, dummy.hp - combat.damage);
     dummy.lastHurt = time;
     dummy.flash = 1;
     kick(dummy, p.dx, p.dy, 3);
-    popup(dummy, combat.damage, "#ffffff");
-    if (dummy.hp <= 0) { dummy.hp = combat.maxHp; showBanner("Training dummy knocked out", 1.5); }
+    if (p.owner === net.id) confirmHit(dummy, false);
+    if (dummy.hp <= 0) {
+      dummy.dead = true;
+      dummy.respawnAt = time + combat.dummyRespawn;
+      shatter(dummy, dummy.colors);
+      showBanner("Training dummy knocked out", 1.5);
+    }
     return true;
   }
   return false;
@@ -156,11 +187,14 @@ function updateCombat(dt) {
   }
   if (time - dummy.lastHurt > combat.regenDelay) dummy.hp = Math.min(combat.maxHp, dummy.hp + combat.regenRate * 2 * dt);
   if (player.dead && time >= player.respawnAt) respawn();
+  if (dummy.dead && time >= dummy.respawnAt) Object.assign(dummy, { dead: false, hp: combat.maxHp, flash: 1, lastHurt: -10 });
 
   const fade = Math.exp(-8 * dt);
   const settle = Math.exp(-16 * dt);
+  const spent = Math.exp(-30 * dt);
   for (const e of [player, dummy, ...net.remotes.values()]) {
     e.flash = (e.flash || 0) * fade;
+    e.muzzle = (e.muzzle || 0) * spent;
     e.kx = (e.kx || 0) * settle;
     e.ky = (e.ky || 0) * settle;
     updateBar(e, dt);
@@ -216,13 +250,14 @@ function drawNameTag(e, name) {
   ctx.textAlign = "start";
 }
 
-function drawShield() {
-  if (time >= player.shieldUntil || player.dead) return;
+function drawShield(e) {
   const a = 0.35 + 0.25 * Math.sin(time * 18);
   ctx.strokeStyle = `rgba(143, 211, 255, ${a.toFixed(3)})`;
+  ctx.fillStyle = "rgba(143, 211, 255, 0.1)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(player.x, Y(player.y), combat.radius + 8, (combat.radius + 8) * TILT, 0, 0, Math.PI * 2);
+  ctx.ellipse(e.x, Y(e.y), combat.radius + 8, (combat.radius + 8) * TILT, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 }
 
@@ -234,14 +269,16 @@ function drawDummy() {
 
 function drawPopups() {
   ctx.font = "bold 13px system-ui, sans-serif";
-  ctx.textAlign = "center";
   for (const p of popups) {
-    ctx.globalAlpha = 1 - p.age / 0.8;
+    // Right of the block and below the name tag's height, so it never covers the name or the bar
+    const x = p.target.x + 30, y = Y(p.target.y, 4 + p.age * 30);
+    ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.fillText(p.text || "-" + p.amount, x + 1, y + 1);
     ctx.fillStyle = p.color;
-    ctx.fillText("-" + p.amount, p.target.x + 28, Y(p.target.y, player.height + 6 + p.age * 30));
+    ctx.fillText(p.text || "-" + p.amount, x, y);
   }
   ctx.globalAlpha = 1;
-  ctx.textAlign = "start";
 }
 
 // Screen space: knocked out notice and banners

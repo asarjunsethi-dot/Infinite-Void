@@ -8,18 +8,20 @@ const shot = {
   cooldown: 0.16,   // seconds between shots while holding the button
   height: 12,       // how high above the floor pellets fly (about mid height of a block)
   trail: 8,         // ghost copies kept behind each pellet
+  trailGap: 14,     // distance between ghost copies, the same on every screen refresh rate
   life: 2.5,        // seconds before a pellet disappears on its own
 };
 let fireTimer = 0;
-let wasDown = false;
 
 function updateShooting(dt) {
   fireTimer -= dt;
-  // A fresh click always fires; holding the button keeps firing at the cooldown rate
-  const fresh = mouse.down && !wasDown;
-  wasDown = mouse.down;
-  if (player.dead || !mouse.down || (!fresh && fireTimer > 0)) return;
-  fireTimer = shot.cooldown;
+  // Clicking and holding share one fire rate. A click during the cooldown is remembered and
+  // fires as soon as it can, and a click shorter than one frame still counts.
+  if (player.dead) { mouse.clicked = false; return; }
+  if ((!mouse.down && !mouse.clicked) || fireTimer > 0) return;
+  mouse.clicked = false;
+  // Carry over the part of a frame we were late by, so the rate is the same on every screen
+  fireTimer = Math.max(fireTimer, -dt) + shot.cooldown;
 
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
   const start = player.size / 2 + 8;
@@ -27,6 +29,8 @@ function updateShooting(dt) {
   projectiles.push(p);
   sendShot(p);
   kick(player, -dx, -dy, 4); // recoil: the block jolts back from the shot
+  player.muzzle = 1;
+  if (time < player.shieldUntil) { player.shieldUntil = 0; sendStateNow(); } // no shooting from behind the shield
   player.lastActive = time; // shooting reveals you
   player.lastShot = time;   // and pauses health regeneration
 }
@@ -34,23 +38,28 @@ function updateShooting(dt) {
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
-    p.trail.push({ x: p.x, y: p.y });
+    const ghost = p.trail[p.trail.length - 1];
+    if (!ghost || Math.hypot(p.x - ghost.x, p.y - ghost.y) >= shot.trailGap) p.trail.push({ x: p.x, y: p.y });
     if (p.trail.length > shot.trail) p.trail.shift();
     const x0 = p.x, y0 = p.y;
     p.x += p.dx * shot.speed * dt;
     p.y += p.dy * shot.speed * dt;
     p.age += dt;
     pushGrass(p.x, p.y, p.dx, p.dy);
+    if (isInBush(p.x, p.y) && Math.random() < 14 * dt) leaf(p.x, p.y, p.dx, p.dy);
 
     if (pelletHit(p, x0, y0)) {
       impacts.push({ x: p.x, y: p.y, age: 0 });
+      sparks(p.x, p.y, p.dx, p.dy, "#ffe4a8", 4);
       projectiles.splice(i, 1);
       continue;
     }
 
     const hitWall = Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
     if (hitWall) {
-      impacts.push({ x: Math.max(-HALF, Math.min(HALF, p.x)), y: Math.max(-HALF, Math.min(HALF, p.y)), age: 0 });
+      const wx = Math.max(-HALF, Math.min(HALF, p.x)), wy = Math.max(-HALF, Math.min(HALF, p.y));
+      impacts.push({ x: wx, y: wy, age: 0 });
+      sparks(wx, wy, p.dx, p.dy, "#9a9fab");
     }
     if (hitWall || p.age > shot.life) projectiles.splice(i, 1);
   }
@@ -82,7 +91,7 @@ function drawProjectile(p) {
     ctx.translate(t.x, Y(t.y, shot.height));
     ctx.rotate(angle);
     ctx.globalAlpha = 0.5 * k;
-    ctx.fillStyle = "#ffe4a8";
+    ctx.fillStyle = p.color || "#ffe4a8";
     arrowPath(0.55 + 0.45 * k);
     ctx.fill();
     ctx.restore();
@@ -98,7 +107,7 @@ function drawProjectile(p) {
   ctx.save();
   ctx.translate(p.x, Y(p.y, shot.height));
   ctx.rotate(angle);
-  ctx.fillStyle = "#fff1cf";
+  ctx.fillStyle = p.color || "#fff1cf"; // other players' pellets carry their color
   arrowPath(1);
   ctx.fill();
   ctx.restore();
