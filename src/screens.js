@@ -130,6 +130,7 @@ function enterArena(firstLife) {
   if (firstLife) player.cls = profile.cls;
   applyBuild();
   respawn();
+  startHint();
   showScreen(null);
 }
 

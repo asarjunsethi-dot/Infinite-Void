@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.25.0 (2026-12-21): one hint for new players
+- The first life ever shows one line for 14 seconds: the keys for focus, auto fire, the skill tree and settings, or what
+  the thumbs do on a phone. It follows changed keys, ends with a knock out, and never comes back.
+
 ## 0.24.0 (2026-12-21): simpler screens, settings with your own keys, fairer skill tree
 Screens
 - Everything on the glass is flat now: no edges, shadows or icons on buttons and tiles.
