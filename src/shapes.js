@@ -7,10 +7,10 @@
 // same answer, whatever order messages arrive in.
 
 const shapeKinds = {
-  square:   { hp: 24,  xp: 10,  radius: 19, height: 14, bump: 2, back: 12, colors: { top: "#cdbb9f", side: "#94836a" }, corners: 4 },
-  triangle: { hp: 56,  xp: 25,  radius: 22, height: 16, bump: 3, back: 20, colors: { top: "#dd82a6", side: "#a34f73" }, corners: 3 },
-  diamond:  { hp: 120, xp: 65,  radius: 25, height: 20, bump: 5, back: 35, colors: { top: "#58c2bb", side: "#2f827d" }, corners: 4, narrow: 0.66 },
-  hexagon:  { hp: 320, xp: 200, radius: 40, height: 26, bump: 8, back: 60, colors: { top: "#7a80e6", side: "#474ca6" }, corners: 6 },
+  square:   { hp: 24,  xp: 10,  radius: 19, height: 19, bump: 2, back: 12, colors: { top: "#cdbb9f", side: "#94836a" }, corners: 4 },
+  triangle: { hp: 56,  xp: 25,  radius: 22, height: 20, bump: 3, back: 20, colors: { top: "#dd82a6", side: "#a34f73" }, corners: 3 },
+  diamond:  { hp: 120, xp: 65,  radius: 25, height: 23, bump: 5, back: 35, colors: { top: "#58c2bb", side: "#2f827d" }, corners: 4, narrow: 0.66 },
+  hexagon:  { hp: 320, xp: 200, radius: 40, height: 28, bump: 8, back: 60, colors: { top: "#7a80e6", side: "#474ca6" }, corners: 6 },
 };
 const GRID = 11;                        // 11 by 11 squares; the middle one stays empty for new players
 const PLOT = (HALF * 2 - 200) / GRID;
@@ -215,11 +215,6 @@ function drawShard(h) {
   const k = shapeKinds[h.kind];
   // Blinks during its last three seconds
   if (h.age > SHARD_LIFE - 3 && Math.sin(h.age * 16) < 0) return;
-  ctx.fillStyle = k.colors.top;
-  ctx.globalAlpha = 0.14 + 0.05 * Math.sin(h.age * 4);
-  ctx.beginPath();
-  ctx.ellipse(h.x, Y(h.y), 20, 20 * TILT, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  drawGlow(h.x, Y(h.y), 30 + 3 * Math.sin(h.age * 4), k.colors.top, 0.45);
   drawSolid(h.x, h.y, h.angle, k, 9 / k.radius, 0, 5 + Math.sin(h.age * 4) * 2);
 }

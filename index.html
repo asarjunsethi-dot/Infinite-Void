@@ -4,19 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Infinite Void</title>
-  <meta name="claude:search" content="A three quarter top down browser shooter prototype in a minimal dark style. A colored cube moves with W, A, S, D, aims with the mouse, has a health bar at the bottom of the screen, bumps into other players, and clicks to fire small arrow shaped pellets with ghost trails and a limited range. A charcoal arena floats in a black void, with stepped green block bushes that sway when you walk through and hide you when you stand still. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for a skill tree of seven stats. Other players join the same arena online." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Small square tanks move with W, A, S, D or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. Stepped green bushes hide tanks that stand still. Other players join the same arena online." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="hud"><span id="net"></span><br /><span id="hint">WASD move &middot; Click to shoot &middot; Stand still in grass to hide &middot; Tab for the skill tree</span></div>
-  <div id="status" hidden></div>
-  <div id="tree" hidden>
-    <header><span id="level"></span><strong id="points"></strong><span>Press 1 to 7 or click. Tab closes.</span></header>
-    <div id="branches"></div>
+  <div id="net"></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="down"><strong id="downTitle"></strong><b id="downTime"></b><span id="downNote"></span></div>
+  <div id="dock">
+    <div id="controls">
+      <span class="desk"><kbd>W A S D</kbd> move</span>
+      <span class="desk"><kbd>Left click</kbd> shoot</span>
+      <span class="desk"><kbd>Right click</kbd> focus</span>
+      <span class="desk"><kbd>E</kbd> auto fire</span>
+      <span class="desk"><kbd>Tab</kbd> help</span>
+      <span class="thumb">Left thumb moves</span>
+      <span class="thumb">Right thumb aims and shoots</span>
+    </div>
+    <div id="state"></div>
+    <div id="points"></div>
+    <div id="stats"></div>
+    <div id="vitals">
+      <span id="level"></span>
+      <div id="bars"><div><i id="life"></i></div><div><i id="xp"></i></div></div>
+      <span id="hp"></span>
+    </div>
   </div>
   <script src="src/config.js"></script>
   <script src="src/game.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/aim.js"></script>
   <script src="src/net.js"></script>
   <script src="src/combat.js"></script>
   <script src="src/bushes.js"></script>
@@ -25,6 +43,6 @@
   <script src="src/effects.js"></script>
   <script src="src/progress.js"></script>
   <script src="src/shapes.js"></script>
-  <script src="src/tree.js"></script>
+  <script src="src/hud.js"></script>
 </body>
 </html>

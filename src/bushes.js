@@ -7,13 +7,14 @@ const bushCells = new Set();
 const blocks = [];
 
 const grass = {
-  top: ["#4aa457", "#4fac5c", "#469d53"],
-  front: ["#2c7139", "#2f783c", "#296b36"],
-  frontLow: "#1d4d28",
-  tuft: ["#5cbb68", "#3f924c"],
-  rim: "rgba(255, 255, 255, 0.14)",
-  floorShade: "rgba(0, 0, 0, 0.32)",
+  // By height: taller blocks catch more light
+  top: { 27: "#3f9a5b", 32: "#48a865", 37: "#54b772" },
+  front: "#2b7348",
+  frontLow: "#174330",
+  rim: "rgba(210, 255, 220, 0.28)",
+  floorShade: "rgba(0, 0, 0, 0.34)",
 };
+const leafColors = Object.values(grass.top);
 
 function makeRandom(seed) {
   return () => {
@@ -57,33 +58,21 @@ function isInBush(x, y) {
   // One green block per cell, with small height steps so a patch looks like a clump
   for (const key of bushCells) {
     const i = Math.floor(key / 100000), j = key % 100000;
-    const tone = Math.floor(rand() * 3);
-    blocks.push({
-      x: -HALF + i * CELL, y: -HALF + j * CELL, i, j,
-      h: 27 + Math.floor(rand() * 3) * 5, // taller than a player cube so it fully hides them
-      top: grass.top[tone], front: grass.front[tone],
-      ox: 0, oy: 0, vx: 0, vy: 0,
-    });
+    rand(); // keeps the shared layout the same as in earlier versions
+    const h = 27 + Math.floor(rand() * 3) * 5; // taller than a tank so it fully hides one
+    blocks.push({ x: -HALF + i * CELL, y: -HALF + j * CELL, i, j, h, top: grass.top[h], ox: 0, oy: 0, vx: 0, vy: 0 });
   }
-  // A few small tufts on each top, from their own seed so the shared layout stays the same
-  const tuftRand = makeRandom(99);
-  for (const t of blocks) {
-    t.tufts = [];
-    for (let n = 0; n < 3; n++) {
-      t.tufts.push({
-        x: 5 + Math.floor(tuftRand() * (CELL - 18)), y: 5 + Math.floor(tuftRand() * (CELL * TILT - 14)),
-        w: 5 + Math.floor(tuftRand() * 5), color: grass.tuft[n % 2],
-      });
-    }
-  }
+  // The light rim is only drawn where a front face shows below it
+  const heights = new Map(blocks.map((t) => [cellKey(t.i, t.j), t.h]));
+  for (const t of blocks) t.rim = !(heights.get(cellKey(t.i, t.j + 1)) >= t.h);
   blocks.sort((a, b) => a.y - b.y);
 }
 
 const grassPhysics = { stiffness: 90, damping: 8, reach: 56, maxBend: 9 };
 
 function nearCamera(x, y, pad) {
-  return Math.abs(x - camera.x) < innerWidth / 2 + pad &&
-         Math.abs((y - camera.y) * TILT) < innerHeight / 2 + pad + 60;
+  return Math.abs(x - camera.x) < view.w / 2 + pad &&
+         Math.abs((y - camera.y) * TILT) < view.h / 2 + pad + 60;
 }
 
 // Spring physics: moving bodies (you and other players) shove block tops aside, then they spring back
@@ -122,8 +111,8 @@ function pushGrass(x, y, dx, dy) {
 }
 
 function visibleCells(fn) {
-  const l = cellOf(camera.x - innerWidth / 2) - 1, r = cellOf(camera.x + innerWidth / 2) + 1;
-  const tp = cellOf(camera.y - innerHeight / 2 / TILT) - 1, b = cellOf(camera.y + innerHeight / 2 / TILT) + 2;
+  const l = cellOf(camera.x - view.w / 2) - 1, r = cellOf(camera.x + view.w / 2) + 1;
+  const tp = cellOf(camera.y - view.h / 2 / TILT) - 1, b = cellOf(camera.y + view.h / 2 / TILT) + 2;
   for (let i = l; i <= r; i++) for (let j = tp; j <= b; j++) if (hasCell(i, j)) fn(i, j);
 }
 
@@ -153,7 +142,7 @@ function drawBushBlock(t, alpha) {
 
   // Front face: bottom stays planted, top follows the bend
   const g = ctx.createLinearGradient(0, topFront, 0, base);
-  g.addColorStop(0, t.front);
+  g.addColorStop(0, grass.front);
   g.addColorStop(1, grass.frontLow);
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -167,13 +156,10 @@ function drawBushBlock(t, alpha) {
   // Top face
   ctx.fillStyle = t.top;
   ctx.fillRect(x + sx, topBack, c + 0.5, topFront - topBack + 0.5);
-  for (const f of t.tufts) {
-    ctx.fillStyle = f.color;
-    ctx.fillRect(x + sx * 1.3 + f.x, topBack + f.y, f.w, 4);
+  if (t.rim) {
+    ctx.fillStyle = grass.rim;
+    ctx.fillRect(x + sx, topFront - 1.5, c + 0.5, 1.5);
   }
-  // Thin light rim on the top's front edge for a crisp block read
-  ctx.fillStyle = grass.rim;
-  ctx.fillRect(x + sx, topFront - 2, c + 0.5, 2);
 
   ctx.globalAlpha = 1;
 }

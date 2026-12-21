@@ -35,49 +35,54 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap, effects,
-  progress, shapes, tree) |
+| `index.html` | Page, heads up text, script order (config, game, input, aim, net, combat, bushes, projectiles, minimap, effects, progress, shapes, hud) |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
-| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, cube drawing (`drawBlock`) |
+| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`) |
+| `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
+| `src/aim.js` | Aim direction, spread, focus, target finding, reticle |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
 | `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, recoil (`kick`), health bars, training dummy |
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
-| `src/projectiles.js` | Shooting, pellets with ghost trails, swept hit checks via `pelletHit` |
+| `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
-| `src/effects.js` | Show only: cube particles, screen shake, hit marker, dark and red screen edges |
-| `src/progress.js` | Experience, levels, the seven stats; `tune` holds the numbers in use right now |
+| `src/effects.js` | Show only: cube particles, screen shake, glows (`drawGlow`), dark and red screen edges |
+| `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
-| `src/tree.js` | Skill tree menu on Tab |
+| `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, controls, messages |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
 
 - Arena 4000 by 4000, walls 48 thick; camera tilt `TILT = 0.8` (heights show at about 0.6)
-- Player cube: size 34, height 21, hitbox circle radius 20, max speed 320
+- Tank: size 34, height 20 (body 10, turret above), hitbox circle radius 20, max speed 320
 - Health 100, 8 damage per pellet, regeneration 13 per second after 3 quiet seconds,
   respawn after 3 seconds with a 1.5 second shield
   that ends early if you shoot
 - Pellets: range 500 from the shooter's center (`shot.range`), speed 950, one shot per 0.16 seconds, whether clicking or holding
+- Aim (`aimRules`): spread grows 0.16 per shot up to 4 degrees, focus keeps 15% of it at 60% speed
+- Points: one every second level (15 by level 30), six ranks per stat
+- View: every screen shows an area of 1280 by 720 units
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
 - Damage, fire rate, pellet speed, health, regeneration and move speed above are the values with no
   points spent. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (13920 in total to level 30). A bot that never misses needs 5.7 minutes
+- Level cost 30 + 30 per level (13920 in total to level 30). A bot that never misses needs 6.1 minutes
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
 ## Skill tree plan (chosen by the user on 2026-12-21)
 
-- Stage one (done, 0.14.0): shapes, experience, levels, stats, menu.
+- Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
 - Stage two: evolutions at level 5 (Sniper, Rapid, Shotgun, Brawler) and 15 (two forms each, 8 in
-  total), plus named combo bonuses shown in the menu (example: 5 move speed and 5 body damage gives
+  total), plus named combo bonuses shown on the tiles (example: high Speed and high Power gives
   Battering Ram).
-- Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on the
-  right mouse button or Space with a cooldown.
+- Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on
+  Space with a cooldown (right click is now focus; Space is kept free for this).
 - Ranges: Shotgun 300, Rapid 480, Sniper 700 with a slightly zoomed out camera, Brawler very short.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 30, 7 points per stat, and each path carries a built in weakness.
-- Knocked out: lose half the level and choose again. The full tree opens on a key (Tab), no quick panel.
+- Limits: level cap 30, 6 ranks per stat, and each path carries a built in weakness.
+- Knocked out: lose half the level and choose again. The user first chose a full
+  tree on Tab, then asked for something far more minimal: tiles that appear only with a point to spend.
 - The user plays and corrects each stage before the next begins.
 
 ## Decisions already made (and why)
@@ -90,7 +95,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
-- Cubes are drawn by `drawBox` and `paintBlock`; the barrel and visor show where a player aims.
+- Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
+- The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
 - Multiplayer is client authoritative: each player's own game applies damage it receives.
   Fine for testing; needs server checks before a public release (open item).
 - The training dummy is local only, for testing combat alone.
@@ -119,6 +125,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.14.0): three pages in local mode: same shapes for all, shared experience (39 and 26 of
   65), shard pickup, late joiner, repair of lost messages, stats, caps, crash knock out, losing half.
   Not yet tested over the real server.
+- 2026-12-21 (0.15.0): aim precision, spread, focus, auto fire, tiles, touch (emulated phone), equal
+  view on three screen shapes, knock out, hiding, shape sharing. Local mode only.
 
 ## Open items
 

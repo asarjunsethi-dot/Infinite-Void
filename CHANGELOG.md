@@ -2,6 +2,30 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.15.0 (2026-12-21)
+Rebuilt stats, interface, controls, aim and graphics.
+### Stats (replaces the seven stats and the Tab menu of 0.14.0)
+- Four stats instead of seven: Power (damage and crash damage), Tempo (fire rate and pellet speed), Armor (health and regeneration), Speed
+- Six ranks each, one point every second level: 15 points for 24 places
+- No menu. Four small tiles appear above your health only when you have a point; press 1 to 4, click or tap
+### Interface
+- Everything about your tank sits in one small column at the bottom center: level, health, experience
+- Controls are shown at the start and fade once used; hold Tab to see them and your exact numbers
+- Simpler knocked out screen with a large countdown
+### Aim
+- The first shots go exactly through the cursor. Holding fire spreads the aim up to 4 degrees; pausing settles it
+- Hold right click (or Shift) to focus: almost no spread, a further view and a line showing your reach, at 60% speed
+- The reticle opens with spread, turns red on an enemy and fades beyond your range; a ring marks what you would hit
+### Controls
+- Movement eases in and out and works in any direction and strength; E switches auto fire on and off
+- Touch screens: left thumb moves, right thumb aims and shoots
+- Every screen size shows the same amount of arena, so large monitors no longer see further
+- Letting go of a button outside the window no longer leaves it stuck
+### Graphics
+- Tanks: the body turns with movement, a separate turret and barrel turn with the aim
+- Pellets glow, leave a streak of light and light the floor; glowing shards, impacts and muzzle flashes
+- Cooler, calmer floor with thin lines and a hexagon marking the middle; cleaner bushes; lit wall edges
+
 ## 0.14.0 (2026-12-21)
 Skill tree, stage one of three: shapes, experience, levels and stats.
 ### Shapes and experience

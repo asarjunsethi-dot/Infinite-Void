@@ -1,22 +1,29 @@
-// Progress: experience, levels, and the seven stats that points are spent on.
+// Progress: experience, levels, and four stats.
+// Every second level gives one point. Each stat has six ranks, and a full tank has 15 points for
+// 24 places, so every build has to leave something out.
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
-// Uses player, combat, shot, time, HALF and showBanner from the other files.
+// Uses player, combat, time, effects and showBanner from the other files.
 
 const MAX_LEVEL = 30;
-const MAX_POINTS = 7; // per stat. 29 points in total cannot fill all 49 slots, so a build has to choose
+const MAX_RANK = 6;
+const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
+const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level
+const knockOutXp = (level) => 60 + 40 * level;           // what a player of this level is worth
 
-// Experience needed to go from this level to the next. About 14000 in total for level 30.
-const levelCost = (level) => 30 + level * 30;
-
-// base: value with no points. per: change per point. show: how the menu writes the value
+// effect: what a rank does to the numbers in use. note: the one line shown while Tab is held
 const statList = [
-  { id: "damage", name: "Damage",        branch: "Attack",   value: (n) => 8 * (1 + 0.07 * n),    show: (v) => v.toFixed(1) + " per hit" },
-  { id: "rate",   name: "Fire rate",     branch: "Attack",   value: (n) => 0.16 / (1 + 0.06 * n), show: (v) => (1 / v).toFixed(1) + " a second" },
-  { id: "pellet", name: "Pellet speed",  branch: "Attack",   value: (n) => 950 * (1 + 0.06 * n),  show: (v) => Math.round(v) + " speed" },
-  { id: "health", name: "Health",        branch: "Body",     value: (n) => 100 + 12 * n,          show: (v) => v + " health" },
-  { id: "regen",  name: "Regeneration",  branch: "Body",     value: (n) => 13 * (1 + 0.2 * n),    show: (v) => v.toFixed(0) + " a second" },
-  { id: "body",   name: "Body damage",   branch: "Body",     value: (n) => 6 + 3 * n,             show: (v) => v + " per crash" },
-  { id: "speed",  name: "Move speed",    branch: "Movement", value: (n) => 320 * (1 + 0.035 * n), show: (v) => Math.round(v) + " speed" },
+  { id: "power", name: "Power",
+    effect: (n) => ({ damage: 8 * (1 + 0.09 * n), body: 6 + 3 * n }),
+    note: (t) => `${t.damage.toFixed(1)} damage` },
+  { id: "tempo", name: "Tempo",
+    effect: (n) => ({ rate: 0.16 / (1 + 0.08 * n), pellet: 950 * (1 + 0.05 * n) }),
+    note: (t) => `${(1 / t.rate).toFixed(1)} shots a second` },
+  { id: "armor", name: "Armor",
+    effect: (n) => ({ health: 100 + 15 * n, regen: 13 * (1 + 0.2 * n) }),
+    note: (t) => `${t.health} health` },
+  { id: "speed", name: "Speed",
+    effect: (n) => ({ speed: 320 * (1 + 0.045 * n) }),
+    note: (t) => `${Math.round(t.speed)} speed` },
 ];
 
 const build = { level: 1, xp: 0, points: 0, stats: {} };
@@ -24,7 +31,7 @@ const tune = {};
 
 function applyBuild() {
   const before = tune.health;
-  for (const s of statList) tune[s.id] = s.value(build.stats[s.id] || 0);
+  for (const s of statList) Object.assign(tune, s.effect(build.stats[s.id] || 0));
   player.maxSpeed = tune.speed;
   player.maxHp = tune.health;
   // Extra health is usable at once; health never stays above the maximum
@@ -34,11 +41,12 @@ function applyBuild() {
 applyBuild();
 
 function spendPoint(id) {
-  const now = build.stats[id] || 0;
-  if (build.points < 1 || now >= MAX_POINTS || !statList.some((s) => s.id === id)) return false;
+  const rank = build.stats[id] || 0;
+  if (build.points < 1 || rank >= MAX_RANK || !statList.some((s) => s.id === id)) return false;
   build.points--;
-  build.stats[id] = now + 1;
+  build.stats[id] = rank + 1;
   applyBuild();
+  effects.levelUp = 1;
   return true;
 }
 
@@ -46,26 +54,19 @@ function gainXp(amount) {
   if (amount <= 0 || build.level >= MAX_LEVEL) return;
   build.xp += amount;
   const from = build.level;
-  while (build.level < MAX_LEVEL && build.xp >= levelCost(build.level)) {
-    build.xp -= levelCost(build.level);
-    build.level++;
-    build.points++;
-  }
+  while (build.level < MAX_LEVEL && build.xp >= levelCost(build.level)) build.xp -= levelCost(build.level++);
   if (build.level >= MAX_LEVEL) build.xp = 0;
   if (build.level > from) {
+    build.points += pointsAt(build.level) - pointsAt(from);
     effects.levelUp = 1;
-    showBanner(`Level ${build.level}`, 1.5);
   }
 }
-
-// What knocking out a player of this level is worth
-const knockOutXp = (level) => 60 + 40 * level;
 
 // Knocked out: come back at half the level with every point free to spend again
 function loseProgress() {
   build.level = Math.max(1, Math.floor(build.level / 2));
   build.xp = 0;
-  build.points = build.level - 1;
+  build.points = pointsAt(build.level);
   build.stats = {};
   applyBuild();
 }

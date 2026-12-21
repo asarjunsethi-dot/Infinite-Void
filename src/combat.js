@@ -27,13 +27,6 @@ const dummy = {
 const maxOf = (e) => e.maxHp || combat.maxHp;
 
 const popups = [];                      // floating damage numbers
-const banner = { text: "", until: 0 };  // short messages at the top of the screen
-
-function showBanner(text, seconds = 2.5) {
-  banner.text = text;
-  banner.until = time + seconds;
-}
-
 // Solid bodies the local player can bump into
 function solidBodies() {
   const list = dummy.dead ? [] : [dummy];
@@ -116,6 +109,7 @@ function knockOut(byId) {
   player.dead = true;
   player.vx = player.vy = 0;
   effects.shake = 9;
+  input.auto = false;
   shatter(player, playerColors[net.color]);
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
@@ -141,7 +135,7 @@ function respawn() {
   player.dead = false;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
-  mouse.down = mouse.clicked = false; // a button still held must not break the new shield
+  releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
   sendStateNow();
@@ -225,6 +219,16 @@ function updateCrashes() {
   }
 }
 
+// The body lines up with the way it moves. It is square, so it never turns more than 45 degrees.
+function turnBody(e, dt) {
+  e.bodyAngle ??= 0;
+  if (Math.hypot(e.vx || 0, e.vy || 0) < 40) return;
+  const quarter = Math.PI / 2;
+  let d = Math.atan2(e.vy, e.vx) - e.bodyAngle;
+  d -= Math.round(d / quarter) * quarter;
+  e.bodyAngle += d * (1 - Math.exp(-12 * dt));
+}
+
 function updateCombat(dt) {
   updateCrashes();
   // Regeneration after a quiet spell, like Brawl Stars
@@ -244,6 +248,7 @@ function updateCombat(dt) {
     e.muzzle = (e.muzzle || 0) * spent;
     e.kx = (e.kx || 0) * settle;
     e.ky = (e.ky || 0) * settle;
+    turnBody(e, dt);
     updateBar(e, dt);
   }
   for (let i = popups.length - 1; i >= 0; i--) {
@@ -254,7 +259,7 @@ function updateCombat(dt) {
 
 // ---------- Drawing ----------
 // Three separate places, so nothing piles up: names above a block, health below it, damage numbers
-// to its right. Your own health is not on the block at all: it is a fixed bar at the bottom center.
+// to its right. Your own health is not on the block at all: it is in the dock (hud.js).
 // Other players' bars only show while they are hurt. A pale "recent damage" part drains behind.
 const NAME_LIFT = 22; // gap between the top of a block and its name
 const BAR_DROP = 32;  // floor distance from the center of a block down to its bar
@@ -310,30 +315,6 @@ function drawLabels() {
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) drawHealthBar(s, s.radius + 14);
 }
 
-// Screen space: your own health, always in the same place
-function drawOwnHealth() {
-  const w = Math.min(220, innerWidth * 0.5), h = 10;
-  const x = innerWidth / 2 - w / 2, y = innerHeight - 46;
-  paintBar(x, y, w, h, player, player.hp <= combat.low * tune.health ? "#ff6b6b" : "#7fe08a");
-  ctx.font = "bold 12px system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-  ctx.fillText(String(Math.ceil(player.hp)), x + w + 10, y + 9);
-
-  // Level and experience, right under the health bar
-  const full = build.level >= MAX_LEVEL;
-  const part = full ? 1 : build.xp / levelCost(build.level);
-  paintBar(x, y + 18, w, 4, { hp: part, trail: 0, maxHp: 1 }, "#ffd166");
-  ctx.fillStyle = "#ffd166";
-  ctx.textAlign = "right";
-  ctx.fillText(full ? `Level ${build.level}, full` : `Level ${build.level}`, x - 10, y + 16);
-  ctx.textAlign = "start";
-  if (build.points > 0) {
-    const text = `${build.points} ${build.points === 1 ? "point" : "points"}: press Tab`;
-    ctx.fillStyle = `rgba(255, 209, 102, ${(0.8 + 0.2 * Math.sin(time * 4)).toFixed(3)})`;
-    ctx.fillText(text, x + w + 10, y + 25);
-  }
-}
-
 function drawShield(e) {
   const a = 0.35 + 0.25 * Math.sin(time * 18);
   ctx.strokeStyle = `rgba(143, 211, 255, ${a.toFixed(3)})`;
@@ -361,25 +342,4 @@ function drawPopups() {
     ctx.fillText(p.text || "-" + p.amount, x, y);
   }
   ctx.globalAlpha = 1;
-}
-
-// Screen space: knocked out notice and banners
-function drawCombatOverlay() {
-  ctx.textAlign = "center";
-  if (player.dead) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    ctx.fillRect(0, 0, innerWidth, innerHeight);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 22px system-ui, sans-serif";
-    ctx.fillText("Knocked out", innerWidth / 2, innerHeight / 2 - 8);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText(`Respawning in ${Math.max(0, player.respawnAt - time).toFixed(1)}`, innerWidth / 2, innerHeight / 2 + 16);
-    if (build.points > 0) ctx.fillText(`Back to level ${build.level}. Press Tab to spend ${build.points} ${build.points === 1 ? "point" : "points"} again.`, innerWidth / 2, innerHeight / 2 + 40);
-  } else if (time < banner.until) {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText(banner.text, innerWidth / 2, 34);
-  }
-  ctx.textAlign = "start";
 }

@@ -38,7 +38,7 @@ function shatter(e, colors) {
 
 function leaf(x, y, dx = 0, dy = 0) {
   addParticle({
-    x: x + spread(12), y: y + spread(12), z: 30, color: grass.top[Math.floor(Math.random() * 3)],
+    x: x + spread(12), y: y + spread(12), z: 30, color: leafColors[Math.floor(Math.random() * 3)],
     size: 3 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, gravity: 220,
     vx: dx * 60 + spread(50), vy: dy * 60 + spread(50), vz: 40 + Math.random() * 60,
   });
@@ -135,17 +135,27 @@ function drawScreenEdges() {
   ctx.globalAlpha = 1;
 }
 
-// Four short ticks around the cursor when one of your pellets lands
-function drawHitMarker() {
-  const k = effects.hitMarker;
-  if (k <= 0) return;
-  const a = 9 + (1 - k) * 3, b = a + 5;
-  ctx.strokeStyle = `rgba(255, 255, 255, ${k.toFixed(3)})`;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    ctx.moveTo(mouse.x + x * a, mouse.y + y * a);
-    ctx.lineTo(mouse.x + x * b, mouse.y + y * b);
+// A soft light. Each color is painted once and reused. Lights add up instead of covering things.
+const glows = new Map();
+function drawGlow(x, y, r, color, strength) {
+  let sprite = glows.get(color);
+  if (!sprite) {
+    sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 64;
+    const c = sprite.getContext("2d");
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, color);
+    g.addColorStop(0.25, color + "88");
+    g.addColorStop(1, color + "00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+    glows.set(color, sprite);
   }
-  ctx.stroke();
+  if (r <= 0) return;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = Math.max(0, Math.min(1, strength));
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = alpha;
 }

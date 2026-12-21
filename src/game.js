@@ -2,20 +2,19 @@
 // Three quarter top down view: world (x, y, z) -> screen (x, y * TILT - z).
 const canvas = document.getElementById("game");
 let ctx = canvas.getContext("2d"); // swapped for a moment while a see-through block is drawn
-const hud = document.getElementById("status");
 
 const TILT = 0.8;
 
 const palette = {
-  void: "#08090b",
-  floor: "#282a30",
-  floorAlt: "rgba(255, 255, 255, 0.014)",
-  floorLine: "rgba(255, 255, 255, 0.035)",
-  wallTop: "#434750",
-  wallRim: "rgba(255, 255, 255, 0.12)",
-  wallFront: "#1b1d21",
-  wallBand: "#2e3137",
-  cliffTop: "#17191d",
+  void: "#07080b",
+  floor: "#24272f",
+  floorLine: "rgba(170, 190, 230, 0.045)",
+  floorMark: "rgba(170, 190, 230, 0.16)",
+  wallTop: "#454c5b",
+  wallRim: "rgba(190, 210, 255, 0.35)",
+  wallFront: "#1a1d24",
+  wallBand: "#2c313c",
+  cliffTop: "#15181e",
   shadow: "rgba(0, 0, 0, 0.35)",
 };
 
@@ -23,7 +22,7 @@ const arena = {
   size: 4000,   // playable side length
   wall: 48,     // wall thickness
   height: 56,   // wall height
-  tile: 100,    // floor tile side length
+  tile: 200,    // distance between floor lines
   depth: 320,   // how far the platform edge drops into the void
 };
 const HALF = arena.size / 2;
@@ -31,9 +30,11 @@ const HALF = arena.size / 2;
 const player = {
   x: (Math.random() - 0.5) * 500, y: (Math.random() - 0.5) * 500,
   vx: 0, vy: 0,
-  size: 34, radius: 3, height: 21, // a cube: this camera shows heights at about 0.6 of their length
+  size: 34, radius: 3,          // side length, and how rounded the corners are drawn
+  height: 20, deck: 10,         // full height with the turret, and height of the body alone
+  bodyAngle: 0,                 // the body turns with movement; angle is where the turret aims
   angle: 0,
-  maxSpeed: 320, accel: 2200, friction: 10,
+  maxSpeed: 320,
   lastActive: -10,   // time of the last move or shot, used for hiding
   inBush: false,
   hidden: false,     // true when standing still inside a bush: enemies will read this later
@@ -41,34 +42,34 @@ const player = {
 const HIDE_DELAY = 0.45; // seconds of stillness in a bush before the player is hidden
 
 const camera = { x: 0, y: 0 };
-const keys = new Set();
-const mouse = { x: innerWidth / 2 + 100, y: innerHeight / 2, down: false, clicked: false };
 let time = 0;
 
+// Every screen shows the same amount of arena, so a big monitor or a phone is no advantage.
+// view.w and view.h are measured in world units; view.scale is pixels per unit.
+const VIEW_AREA = 1280 * 720;
+const view = { w: 1280, h: 720, scale: 1, dpr: 1 };
 function resize() {
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = innerWidth * dpr;
-  canvas.height = innerHeight * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  view.dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(innerWidth * view.dpr);
+  canvas.height = Math.round(innerHeight * view.dpr);
 }
 addEventListener("resize", resize);
 resize();
 
-addEventListener("keydown", (e) => keys.add(e.code));
-addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => { keys.clear(); mouse.down = false; });
-addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-addEventListener("mousedown", (e) => { if (e.button === 0) mouse.down = mouse.clicked = true; });
-addEventListener("mouseup", (e) => { if (e.button === 0) mouse.down = false; });
-addEventListener("contextmenu", (e) => e.preventDefault());
+function updateView() {
+  // Focusing looks a little wider as well as further
+  view.scale = Math.sqrt(innerWidth * innerHeight / VIEW_AREA) * (1 - 0.08 * aim.focus);
+  view.w = innerWidth / view.scale;
+  view.h = innerHeight / view.scale;
+}
 
 const Y = (y, z = 0) => y * TILT - z;
 
 // The world point under a screen position, at height z above the floor
 function screenToWorld(sx, sy, z = 0) {
   return {
-    x: sx - innerWidth / 2 + camera.x,
-    y: (sy - innerHeight / 2 + z) / TILT + camera.y,
+    x: (sx - innerWidth / 2) / view.scale + camera.x,
+    y: ((sy - innerHeight / 2) / view.scale + z) / TILT + camera.y,
   };
 }
 
@@ -77,29 +78,14 @@ function floorRect(x, y, w, h, z = 0) {
 }
 
 function updatePlayer(dt) {
-  let ix = 0, iy = 0;
-  if (!player.dead) {
-    if (keys.has("KeyW") || keys.has("ArrowUp")) iy -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) iy += 1;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) ix -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) ix += 1;
-  }
-  const len = Math.hypot(ix, iy);
-  if (len > 0) { ix /= len; iy /= len; }
-
-  // Turning around brakes harder, so changing direction feels snappy
-  const turning = ix * player.vx + iy * player.vy < 0 ? 1.8 : 1;
-  player.vx += ix * player.accel * turning * dt;
-  player.vy += iy * player.accel * turning * dt;
-  const damp = Math.exp(-player.friction * dt);
-  if (ix === 0) player.vx *= damp;
-  if (iy === 0) player.vy *= damp;
-
-  const speed = Math.hypot(player.vx, player.vy);
-  if (speed > player.maxSpeed) {
-    player.vx *= player.maxSpeed / speed;
-    player.vy *= player.maxSpeed / speed;
-  }
+  // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus);
+  const wx = input.x * top, wy = input.y * top;
+  const moving = !player.dead && (input.x !== 0 || input.y !== 0);
+  const turning = wx * player.vx + wy * player.vy < 0;
+  const grip = 1 - Math.exp(-(turning ? 22 : moving ? 15 : 11) * dt);
+  player.vx += (wx - player.vx) * grip;
+  player.vy += (wy - player.vy) * grip;
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
@@ -111,29 +97,21 @@ function updatePlayer(dt) {
   if (player.y < -limit) { player.y = -limit; player.vy = 0; }
   if (player.y > limit)  { player.y = limit;  player.vy = 0; }
 
-  if (len > 0 || Math.hypot(player.vx, player.vy) > 25) player.lastActive = time;
-
-  if (!player.dead) {
-    // Aim at pellet height, so pellets fly exactly through the cursor
-    const m = screenToWorld(mouse.x, mouse.y, shot.height);
-    const mx = m.x - player.x, my = m.y - player.y;
-    if (Math.hypot(mx, my) > 6) player.angle = Math.atan2(my, mx);
-  }
+  if (moving || Math.hypot(player.vx, player.vy) > 25) player.lastActive = time;
 
   // Stealth: hidden only while inside a bush and still (no moving, no shooting)
   player.inBush = isInBush(player.x, player.y);
   player.hidden = player.inBush && time - player.lastActive > HIDE_DELAY;
 }
 
-// The camera follows the player and leans a little toward the cursor, to show more of what you aim at
-const LOOK_AHEAD = 0.12;
+// The camera follows the player and leans toward the cursor, much further while focusing
 function updateCamera(dt) {
-  const follow = 1 - Math.exp(-8 * dt);
-  const look = player.dead ? 0 : LOOK_AHEAD;
-  const lx = Math.max(-90, Math.min(90, (mouse.x - innerWidth / 2) * look));
-  const ly = Math.max(-90, Math.min(90, (mouse.y - innerHeight / 2) * look / TILT));
-  camera.x += (player.x + lx - camera.x) * follow;
-  camera.y += (player.y + ly - camera.y) * follow;
+  const follow = 1 - Math.exp(-9 * dt);
+  const look = player.dead || input.touch ? 0 : 0.12 + 0.28 * aim.focus;
+  const most = 90 + 150 * aim.focus;
+  const lean = (v) => Math.max(-most, Math.min(most, v * look));
+  camera.x += (player.x + lean((mouse.x - innerWidth / 2) / view.scale) - camera.x) * follow;
+  camera.y += (player.y + lean((mouse.y - innerHeight / 2) / view.scale / TILT) - camera.y) * follow;
 }
 
 // ---------- Arena drawing ----------
@@ -151,22 +129,31 @@ function drawCliff() {
   ctx.fillRect(-HALF - arena.wall, top, arena.size + arena.wall * 2, arena.depth);
 }
 
-// Faint floor tiles, so you can feel how fast you are moving. Only tiles on screen are drawn.
+// Thin floor lines with a small cross where they meet, enough to feel your speed.
+// The hexagon marks the middle of the arena.
 function drawTiles() {
-  const t = arena.tile;
-  const clampTile = (v) => Math.max(0, Math.min(arena.size / t, v));
-  const i0 = clampTile(Math.floor((camera.x - innerWidth / 2 + HALF) / t) - 1);
-  const i1 = clampTile(Math.ceil((camera.x + innerWidth / 2 + HALF) / t) + 1);
-  const j0 = clampTile(Math.floor((camera.y - innerHeight / 2 / TILT + HALF) / t) - 1);
-  const j1 = clampTile(Math.ceil((camera.y + innerHeight / 2 / TILT + HALF) / t) + 1);
-  const x0 = i0 * t - HALF, y0 = j0 * t - HALF, w = (i1 - i0) * t, d = (j1 - j0) * t;
-  ctx.fillStyle = palette.floorAlt;
-  for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) {
-    if ((i + j) % 2) floorRect(i * t - HALF, j * t - HALF, t, t);
-  }
+  const t = arena.tile, n = arena.size / t;
+  const clampTile = (v) => Math.max(0, Math.min(n, v));
+  const i0 = clampTile(Math.floor((camera.x - view.w / 2 + HALF) / t));
+  const i1 = clampTile(Math.ceil((camera.x + view.w / 2 + HALF) / t));
+  const j0 = clampTile(Math.floor((camera.y - view.h / 2 / TILT + HALF) / t));
+  const j1 = clampTile(Math.ceil((camera.y + view.h / 2 / TILT + HALF) / t));
+  const x0 = i0 * t - HALF, y0 = j0 * t - HALF;
   ctx.fillStyle = palette.floorLine;
-  for (let i = i0; i <= i1; i++) ctx.fillRect(i * t - HALF - 0.5, Y(y0), 1, d * TILT);
-  for (let j = j0; j <= j1; j++) ctx.fillRect(x0, Y(j * t - HALF) - 0.5, w, 1);
+  for (let i = i0; i <= i1; i++) ctx.fillRect(i * t - HALF - 0.75, Y(y0), 1.5, (j1 - j0) * t * TILT);
+  for (let j = j0; j <= j1; j++) ctx.fillRect(x0, Y(j * t - HALF) - 0.75, (i1 - i0) * t, 1.5);
+  ctx.fillStyle = palette.floorMark;
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const x = i * t - HALF, y = Y(j * t - HALF);
+    ctx.fillRect(x - 6, y - 0.75, 12, 1.5);
+    ctx.fillRect(x - 0.75, y - 5, 1.5, 10);
+  }
+  ctx.strokeStyle = palette.floorMark;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) ctx.lineTo(Math.cos(k * Math.PI / 3) * 150, Y(Math.sin(k * Math.PI / 3) * 150));
+  ctx.closePath();
+  ctx.stroke();
 }
 
 function drawFloor() {
@@ -298,10 +285,10 @@ const layer = document.createElement("canvas").getContext("2d");
 function drawBlock(p, colors, alpha) {
   if (alpha > 0.99) { paintBlock(p, colors); return; }
   // See-through blocks are painted solid on a scratch canvas first, so overlapping faces do not show
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = view.dpr * view.scale;
   const main = ctx;
   const left = p.x - LAYER / 2, up = Y(p.y) - LAYER / 2;
-  layer.canvas.width = layer.canvas.height = LAYER * dpr; // also clears it
+  layer.canvas.width = layer.canvas.height = Math.ceil(LAYER * dpr); // also clears it
   layer.setTransform(dpr, 0, 0, dpr, -left * dpr, -up * dpr);
   ctx = layer;
   paintBlock(p, colors);
@@ -311,54 +298,43 @@ function drawBlock(p, colors, alpha) {
   ctx.globalAlpha = 1;
 }
 
+// A tank: a body that turns with movement, and a turret with its barrel that turns with the aim
 function paintBlock(p, colors) {
-  const h = player.height, s = player.size;
+  const s = player.size, h = player.height, deck = player.deck;
   // Recoil and flinch: a short kick away from where the block was pushed
   const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
-  // Lean: the top of the block trails slightly into the direction of motion
+  // Lean: the top trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
   const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+  const bodyAngle = p.bodyAngle || 0;
 
-  drawFootprint(x, y, p.angle, [[s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2], [-s / 2, -s / 2]]);
+  drawFootprint(x, y, bodyAngle, [[s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2], [-s / 2, -s / 2]]);
+  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
+  // Shade the turret casts on the deck
+  const deckQuad = (r) => [[r, -r], [r, r], [-r, r], [-r, -r]];
+  fillPoly(deckQuad(12.5).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
 
-  // Barrel: a small dark box at pellet height that slides back when it fires
+  // The barrel slides back into the turret when it fires
   const barrel = () => {
-    const mid = s / 2 + 4 - 4 * (p.muzzle || 0);
-    drawBox({
-      x: x + cos * mid, y: y + sin * mid, angle: p.angle, len: 9, wide: 11,
-      z0: shot.height - 5, z1: shot.height + 4, lx, ly, round: 2,
-    }, { top: shade(colors.side, 0.8), side: shade(colors.side, 0.55) });
+    const mid = 18.5 - 5 * (p.muzzle || 0);
+    drawBox({ x: x + cos * mid, y: y + sin * mid, angle: p.angle, len: 17, wide: 9, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2 },
+      { top: shade(colors.side, 0.85), side: shade(colors.side, 0.6) });
   };
-  const facingAway = sin < 0;
-  if (facingAway) barrel();
+  if (sin < 0) barrel();
+  const turret = drawBox({ x, y, angle: p.angle, len: 21, wide: 21, z0: deck, z1: h, lx, ly }, { top: shade(colors.top, 1.06), side: shade(colors.side, 1.05) });
+  fillPoly(deckQuad(4).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(colors.side, 0.8), 3);
+  if (sin >= 0) barrel();
 
-  const { place, top } = drawBox({ x, y, angle: p.angle, len: s, wide: s, z0: 0, z1: h, lx, ly }, colors);
-  const quad = (u0, u1, v) => [place(u1, -v, h, 1), place(u1, v, h, 1), place(u0, v, h, 1), place(u0, -v, h, 1)];
-  // Raised plate on top, and a dark visor along the front edge that shows where the block looks
-  fillPoly(quad(-11, 3, 10), shade(colors.top, 0.9), 3);
-  fillPoly(quad(-10, 2, 9), shade(colors.top, 1.1), 2);
-  fillPoly(quad(8, 11, 9), shade(colors.side, 0.5), 3);
-  if (p.flash > 0.02) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.8).toFixed(3)})`);
-
-  if (!facingAway) barrel();
-
-  // Muzzle flash at the end of the barrel, for a few frames after a shot
+  if (p.flash > 0.02) {
+    const white = `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`;
+    fillPoly(body.top, white);
+    fillPoly(turret.top, white);
+  }
+  // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
-    ctx.save();
-    ctx.translate(x, Y(y, shot.height));
-    ctx.scale(1, TILT);
-    ctx.rotate(p.angle);
-    ctx.globalAlpha = p.muzzle;
-    ctx.fillStyle = "#fff1cf";
-    const m = shot.muzzle, l = 16 * p.muzzle;
-    ctx.beginPath();
-    ctx.moveTo(m, -6 * p.muzzle);
-    ctx.lineTo(m + l, 0);
-    ctx.lineTo(m, 6 * p.muzzle);
-    ctx.fill();
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    const m = shot.muzzle + 6;
+    drawGlow(x + cos * m, Y(y + sin * m, shot.height), 34 * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
   }
 }
 
@@ -377,63 +353,15 @@ function drawRemote(r) {
   drawBlock(r, colors, r.hidden ? 0.6 : 1);
 }
 
-let aimCap = null; // the two ends of the range marker, drawn later so grass cannot hide it
-
-// Shows where your pellets go and where they stop: a soft lane with a cap at full range
-function drawAimLine() {
-  aimCap = null;
-  if (player.dead) return;
-  const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
-  const start = shot.muzzle + 6;
-  // Stop at the wall if that is closer than full range
-  let end = shot.range;
-  if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
-  if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
-  if (end <= start) return;
-  const at = (d, side = 0) => [player.x + dx * d - dy * side, Y(player.y + dy * d + dx * side, shot.height)];
-  const w = combat.pelletRadius;
-
-  const g = ctx.createLinearGradient(...at(start), ...at(end));
-  g.addColorStop(0, "rgba(255, 255, 255, 0.02)");
-  g.addColorStop(1, "rgba(255, 255, 255, 0.1)");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  for (const [d, side] of [[start, -w], [end, -w], [end, w], [start, w]]) ctx.lineTo(...at(d, side));
-  ctx.fill();
-
-  aimCap = [at(end, -w - 4), at(end, w + 4)];
-}
-
-function drawAimCap() {
-  if (!aimCap) return;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-  ctx.lineWidth = 2;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(...aimCap[0]);
-  ctx.lineTo(...aimCap[1]);
-  ctx.stroke();
-}
-
 // ---------- Main loop ----------
-let lastStatus = "", lastNet = "";
-const netLine = document.getElementById("net");
-const hint = document.getElementById("hint");
-function updateHud() {
-  // The controls reminder fades once you have clearly learned it
-  if (time > 12 && player.lastShot > 0) hint.classList.add("done");
-  const status = player.dead ? "" : player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
-  if (status !== lastStatus) { hud.textContent = status; hud.hidden = !status; lastStatus = status; }
-  const n = netStatus();
-  if (n !== lastNet) { netLine.textContent = n; lastNet = n; }
-}
-
 let last = performance.now();
 function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
   last = now;
   time += dt;
 
+  readInput();
+  updateAim(dt);
   updatePlayer(dt);
   updateCombat(dt);
   updateShooting(dt);
@@ -445,16 +373,21 @@ function frame(now) {
   updateBushes(dt, movers);
   updateCamera(dt);
   updateEffects(dt);
+  updateView();
+  updateHud(dt);
 
+  // Screen units first, then world units for everything inside the arena
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   drawVoid();
   ctx.save();
+  ctx.scale(view.scale, view.scale);
   const shake = shakeOffset();
-  ctx.translate(innerWidth / 2 - camera.x + shake.x, innerHeight / 2 - camera.y * TILT + shake.y);
+  ctx.translate(view.w / 2 - camera.x + shake.x, view.h / 2 - camera.y * TILT + shake.y);
   drawCliff();
   drawFloor();
   drawBushBeds();
   drawBackWalls();
-  drawAimLine();
+  drawAimGuides();
   drawLevelUp();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
@@ -468,7 +401,6 @@ function frame(now) {
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
-  drawAimCap();
   drawImpacts();
   drawLabels();
   drawPopups();
@@ -478,11 +410,8 @@ function frame(now) {
 
   drawScreenEdges();
   drawMinimap();
-  drawOwnHealth();
-  drawHitMarker();
-  drawCombatOverlay();
-  updateHud();
-  updateTree();
+  drawSticks();
+  drawReticle();
   requestAnimationFrame(frame);
 }
 
