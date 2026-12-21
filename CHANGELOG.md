@@ -1,6 +1,113 @@
 # Changelog
 
-Every update to Infinite Void is recorded here, newest first.
+Every update to VOID (first called Infinite Void) is recorded here, newest first.
+
+## 0.21.0 (2026-12-21): block buttons, simpler knocked out screen, one aligned column
+- Buttons are blocks like everything in the arena: a lit top, a darker front, and they sink when pressed.
+- Knocked out: who did it, Respawn and Home, and the level each one gives. Pictures and summary are gone.
+- Tanks, bars, name and buttons share one column with the same edges, on an 8 pixel grid, slightly above
+  the middle of the screen.
+- All screens and the customize window now grow with large monitors, where they used to look tiny.
+
+## 0.20.0 (2026-12-21): four simple class bars
+- The title shows four bars for the chosen class instead of six numbers: Health, Damage, Range, Speed.
+  Gold is better than Normal, red is worse, white is within 5 percent. No figures, no notch.
+- Damage is now per second, so slow heavy shots and fast light ones compare fairly.
+
+## 0.19.0 (2026-12-21): better knocked out screen, class numbers, customize window
+- Knocked out: the opponent's name in their color, one line about your life, and two choices that show what
+  you get: your own tank at half your level, or any tank at level 1. The arena stays in view for half a
+  second first, so you see what hit you.
+- Title: six numbers for the chosen class (health, damage, shots a second, range, speed, size). Gold is
+  better than Normal, red is worse, a notch marks Normal.
+- Customize opens its own window with a large turning tank. The body and the turret now each have a color
+  (121 combinations), everyone sees both, and they are remembered. Pellets keep the body color.
+
+## 0.18.0 (2026-12-21): minimal title and knocked out screens
+- Title: the name, four tanks, one line with the tradeoff of the chosen class, your name, colors, Play.
+  Cards, trait bars and percentages are gone.
+- Knocked out: who did it and two choices. Respawn keeps the same tank at half your level, with the
+  points free to spend again. Home starts over at level 1 with a free choice of class, name and color.
+- The class can no longer be changed on the knocked out screen.
+
+## 0.17.0 (2026-12-21): VOID, visible tradeoffs, black
+- The game is now called VOID. Web addresses, the repository and saved profiles keep their names.
+- Every class card, on the title and after a knock out, says what the class is best at (gold, up) and
+  what it pays for that (red, down).
+- The trait bars show real numbers and the difference from Normal: gold is better, red is worse, and a
+  notch marks Normal. Damage per shot and fire rate are now separate.
+- New color: Black. Its pellets, sparks and map marker glow silver, so shots stay as visible as any other.
+- Cards on upright phones are two by two on the knocked out screen as well.
+
+## 0.16.0 (2026-12-21): four classes, title, loading and knocked out screens
+
+**Classes** (`src/classes.js`). Chosen on the title screen and again after every knock out.
+
+| Class | Health | Damage | Shots a second | Range | Speed | Hitbox | Gives up |
+|---|---|---|---|---|---|---|---|
+| Normal | 100 | 8 | 6.3 | 500 | 320 | 20 | No peak |
+| Tank | 160 | 7 | 5.3 | 430 | 265 | 24 | Slow, large, least damage |
+| Sniper | 75 | 30 | 1.6 | 700 | 300 | 18 | Least health, a miss costs a lot |
+| Shotgun | 100 | 6 times 8 | 1.3 | 300 | 335 | 20 | Shortest range, pellets fan out |
+
+- Stat points multiply the class numbers, so classes stay different at every level. Range has no stat.
+- The Sniper sees slightly more of the arena and looks further ahead while focusing.
+- New models from the same lit blocks: armor posts and a wide barrel (Tank), a slim body and long barrel
+  with a muzzle brake (Sniper), a wide turret with two barrels (Shotgun).
+- A whole shot is one network message, however many pellets it has.
+
+**Screens** (`src/screens.js`, `src/boot.js`)
+- Loading: the bar follows real progress (game files, then the server) and says so if a file fails.
+- Title: live arena behind, class cards with live models, trait bars, name, ten colors, Play.
+  Name, color and class are remembered on this device.
+- Knocked out: who did it with their tank, class and level, a short summary of the life, a class for
+  the next one, and a return button that fills up over three seconds. You now return when you choose.
+- Players on the title screen are not in the arena: nobody sees them or can hit them.
+
+**Other**
+- The server channel has a new name, so a tab still running an older version cannot mix with this one.
+
+## 0.15.0 (2026-12-21)
+Rebuilt stats, interface, controls, aim and graphics.
+### Stats (replaces the seven stats and the Tab menu of 0.14.0)
+- Four stats instead of seven: Power (damage and crash damage), Tempo (fire rate and pellet speed), Armor (health and regeneration), Speed
+- Six ranks each, one point every second level: 15 points for 24 places
+- No menu. Four small tiles appear above your health only when you have a point; press 1 to 4, click or tap
+### Interface
+- Everything about your tank sits in one small column at the bottom center: level, health, experience
+- Controls are shown at the start and fade once used; hold Tab to see them and your exact numbers
+- Simpler knocked out screen with a large countdown
+### Aim
+- The first shots go exactly through the cursor. Holding fire spreads the aim up to 4 degrees; pausing settles it
+- Hold right click (or Shift) to focus: almost no spread, a further view and a line showing your reach, at 60% speed
+- The reticle opens with spread, turns red on an enemy and fades beyond your range; a ring marks what you would hit
+### Controls
+- Movement eases in and out and works in any direction and strength; E switches auto fire on and off
+- Touch screens: left thumb moves, right thumb aims and shoots
+- Every screen size shows the same amount of arena, so large monitors no longer see further
+- Letting go of a button outside the window no longer leaves it stuck
+### Graphics
+- Tanks: the body turns with movement, a separate turret and barrel turn with the aim
+- Pellets glow, leave a streak of light and light the floor; glowing shards, impacts and muzzle flashes
+- Cooler, calmer floor with thin lines and a hexagon marking the middle; cleaner bushes; lit wall edges
+
+## 0.14.0 (2026-12-21)
+Skill tree, stage one of three: shapes, experience, levels and stats.
+### Shapes and experience
+- 120 neutral shapes in the same block style: squares (10 experience), triangles (25), diamonds (65) and hexagons (200), from easiest to hardest to destroy
+- The six hexagons stand in a ring around the middle, so the best experience is also the most contested
+- Experience is shared by damage dealt, so nobody can steal a shape with the last hit
+- A destroyed shape leaves a small shard worth 30% more for whoever picks it up within 20 seconds
+- Knocking out a player gives 60 plus 40 for each of their levels
+- Every player sees the same shapes, including players who join late
+### Levels and stats
+- 30 levels; each gives a point for one of seven stats, at most 7 points per stat (29 points for 49 places)
+- Stats: damage, fire rate, pellet speed, health, regeneration, body damage, move speed
+- Tab opens the skill tree while the game keeps running; press 1 to 7 or click to spend
+- Being knocked out halves your level and gives every remaining point back to spend again
+- Level and experience show under your health bar; other players' levels show next to their names
+### Combat
+- Crashing into players, shapes and the dummy now deals body damage to both sides, twice a second
 
 ## 0.13.0 (2026-12-21)
 ### Interface

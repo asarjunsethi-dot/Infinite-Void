@@ -3,21 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Infinite Void</title>
-  <meta name="claude:search" content="A three quarter top down browser shooter prototype in a minimal dark style. A colored cube moves with W, A, S, D, aims with the mouse, has a health bar at the bottom of the screen, bumps into other players, and clicks to fire small arrow shaped pellets with ghost trails and a limited range. A charcoal arena floats in a black void, with stepped green block bushes that sway when you walk through and hide you when you stand still. Other players join the same arena online." />
+  <title>VOID</title>
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), then small square tanks move with W, A, S, D or a thumb stick, aim a turret with the mouse, and shoot glowing pellets with a limited range. Squares, triangles, diamonds and hexagons can be destroyed for experience, and levels give points for four stats: power, tempo, armor and speed. Stepped green bushes hide tanks that stand still. Other players join the same arena online." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="hud"><span id="net"></span><br /><span id="hint">WASD move &middot; Click to shoot &middot; Stand still in grass to hide</span></div>
-  <div id="status" hidden></div>
-  <script src="src/config.js"></script>
-  <script src="src/game.js"></script>
-  <script src="src/net.js"></script>
-  <script src="src/combat.js"></script>
-  <script src="src/bushes.js"></script>
-  <script src="src/projectiles.js"></script>
-  <script src="src/minimap.js"></script>
-  <script src="src/effects.js"></script>
+  <div id="net"></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="dock">
+    <div id="controls">
+      <span class="desk"><kbd>W A S D</kbd> move</span>
+      <span class="desk"><kbd>Left click</kbd> shoot</span>
+      <span class="desk"><kbd>Right click</kbd> focus</span>
+      <span class="desk"><kbd>E</kbd> auto fire</span>
+      <span class="desk"><kbd>Tab</kbd> help</span>
+      <span class="thumb">Left thumb moves</span>
+      <span class="thumb">Right thumb aims and shoots</span>
+    </div>
+    <div id="state"></div>
+    <div id="points"></div>
+    <div id="stats"></div>
+    <div id="vitals">
+      <span id="level"></span>
+      <div id="bars"><div><i id="life"></i></div><div><i id="xp"></i></div></div>
+      <span id="hp"></span>
+    </div>
+  </div>
+
+  <div id="loading" class="screen open">
+    <h1>VOID</h1>
+    <div class="track"><i id="loadBar"></i></div>
+    <p id="loadText" role="status">Loading game</p>
+  </div>
+
+  <form id="titleForm">
+    <div id="title" class="screen">
+      <h1>VOID</h1>
+      <fieldset id="classes"><legend>Class</legend></fieldset>
+      <p id="classLine" aria-live="polite"></p>
+      <div id="traits"></div>
+      <input id="name" type="text" maxlength="16" aria-label="Name" autocomplete="off" spellcheck="false" enterkeyhint="go" />
+      <div class="buttons">
+        <button class="go" type="submit">Play</button>
+        <button id="customize" class="go quiet" type="button">Customize</button>
+      </div>
+    </div>
+  </form>
+
+  <dialog id="custom" aria-label="Customize">
+    <canvas id="customTank"></canvas>
+    <fieldset id="bodyColors"><legend>Body</legend></fieldset>
+    <fieldset id="turretColors"><legend>Turret</legend></fieldset>
+    <button id="customDone" class="go" type="button">Done</button>
+  </dialog>
+
+  <div id="down" class="screen">
+    <p id="downBy"></p>
+    <h2 id="downTitle"></h2>
+    <div class="buttons">
+      <button id="respawn" class="go" type="button" aria-describedby="respawnLevel" disabled>Respawn</button>
+      <button id="home" class="go quiet" type="button" aria-describedby="homeLevel">Home</button>
+      <p id="respawnLevel"></p>
+      <p id="homeLevel">Level 1</p>
+    </div>
+  </div>
+
+  <script src="src/boot.js"></script>
+  <script data-game src="src/config.js"></script>
+  <script data-game src="src/classes.js"></script>
+  <script data-game src="src/game.js"></script>
+  <script data-game src="src/input.js"></script>
+  <script data-game src="src/aim.js"></script>
+  <script data-game src="src/net.js"></script>
+  <script data-game src="src/combat.js"></script>
+  <script data-game src="src/bushes.js"></script>
+  <script data-game src="src/projectiles.js"></script>
+  <script data-game src="src/minimap.js"></script>
+  <script data-game src="src/effects.js"></script>
+  <script data-game src="src/progress.js"></script>
+  <script data-game src="src/shapes.js"></script>
+  <script data-game src="src/hud.js"></script>
+  <script data-game src="src/screens.js"></script>
 </body>
 </html>

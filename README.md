@@ -1,4 +1,4 @@
-# Infinite Void
+# VOID
 
 Play: https://infinite-void-wheat.vercel.app/
 

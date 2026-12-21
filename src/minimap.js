@@ -9,13 +9,10 @@ function drawMinimap() {
   const oy = minimap.margin;
   const scale = s / (HALF * 2);
 
-  ctx.fillStyle = "rgba(12, 13, 16, 0.6)"; // dark backing, readable over grass
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-  ctx.lineWidth = 1;
+  ctx.fillStyle = "rgba(12, 14, 18, 0.55)"; // dark backing, readable over grass
   ctx.beginPath();
   ctx.roundRect(ox + 0.5, oy + 0.5, s - 1, s - 1, 6);
   ctx.fill();
-  ctx.stroke();
 
   const px = ox + (player.x + HALF) * scale;
   const py = oy + (player.y + HALF) * scale;
@@ -28,7 +25,7 @@ function drawMinimap() {
     ctx.fill();
   }
   // Short line showing which way you face
-  ctx.strokeStyle = ctx.fillStyle = playerColors[net.color].top;
+  ctx.strokeStyle = ctx.fillStyle = glowOf(playerColors[net.color]);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(px, py);

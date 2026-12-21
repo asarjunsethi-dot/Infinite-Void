@@ -1,0 +1,131 @@
+// Aim: where the turret points, how steady it is, and what the reticle shows.
+//
+// The first shots go exactly through the cursor. Holding fire makes the aim drift apart, up to
+// about 4 degrees to each side: harmless up close, unreliable at full range. Focus (right click)
+// removes nearly all of it, looks further ahead and shows your exact reach, but slows you down.
+
+const aim = {
+  spread: 0,          // 0 steady, 1 fully spread
+  focus: 0,           // 0 to 1, eases in and out
+  target: null,       // the first thing a shot fired now would hit
+  distance: 0,        // from the player to the cursor
+};
+const aimRules = {
+  rest: 0.22,         // seconds without a shot before the aim settles
+  settle: 3.5,        // spread lost per second while settling
+  widest: 0.07,       // radians to each side when fully spread
+  focused: 0.15,      // part of the spread left while focusing
+  focusSpeed: 0.6,    // movement speed while focusing
+};
+
+const spreadAngle = () => aim.spread * aimRules.widest * (1 - (1 - aimRules.focused) * aim.focus);
+
+function updateAim(dt) {
+  aim.focus += ((input.focus && !player.dead ? 1 : 0) - aim.focus) * (1 - Math.exp(-12 * dt));
+  if (time - player.lastShot > aimRules.rest) aim.spread = Math.max(0, aim.spread - aimRules.settle * dt);
+  if (player.dead) { aim.target = null; return; }
+
+  if (input.touch) {
+    // On touch screens the turret follows the thumb, or the way you walk when it is lifted
+    const s = sticks.aim;
+    if (s && Math.hypot(s.dx, s.dy) > 0.15) player.angle = Math.atan2(s.dy / TILT, s.dx);
+    else if (input.x || input.y) player.angle = Math.atan2(input.y, input.x);
+    aim.distance = tune.range;
+  } else {
+    // Aim at pellet height, so pellets fly exactly through the cursor
+    const m = screenToWorld(mouse.x, mouse.y, shot.height);
+    const mx = m.x - player.x, my = m.y - player.y;
+    aim.distance = Math.hypot(mx, my);
+    if (aim.distance > 6) player.angle = Math.atan2(my, mx);
+  }
+  aim.target = findTarget();
+}
+
+// The first visible thing on the line of fire, within range
+function findTarget() {
+  const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
+  const x1 = player.x + dx * tune.range, y1 = player.y + dy * tune.range;
+  let best = null, nearest = Infinity;
+  const consider = (e, foe) => {
+    const r = e.radius || combat.radius;
+    if (!segmentHits(player.x, player.y, x1, y1, e.x, e.y, r + combat.pelletRadius)) return;
+    const d = Math.hypot(e.x - player.x, e.y - player.y);
+    if (d < nearest) { nearest = d; best = { e, foe, r }; }
+  };
+  for (const r of net.remotes.values()) if (!r.dead && canSee(r)) consider(r, true);
+  if (!dummy.dead) consider(dummy, true);
+  for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) consider(s, false);
+  return best;
+}
+
+// How far a multi pellet shot fans out. Focusing narrows it, but never to a single line.
+const coneAngle = () => classOf(player).cone * (1 - 0.4 * aim.focus);
+
+// The directions of the next shot, one for each pellet. A fan is spaced evenly with a little
+// chance, so the same aim always gives about the same result.
+function aimedShot() {
+  const c = classOf(player);
+  const middle = player.angle + (Math.random() * 2 - 1) * spreadAngle();
+  aim.spread = Math.min(1, aim.spread + c.spread);
+  if (c.pellets === 1) return [middle];
+  const cone = coneAngle(), gap = 2 * cone / (c.pellets - 1);
+  return Array.from({ length: c.pellets }, (_, i) => middle - cone + gap * (i + (Math.random() - 0.5) * 0.6));
+}
+
+// On the floor: the reach of your shots while focusing (or aiming by touch), and a ring under the target
+function drawAimGuides() {
+  if (player.dead) return;
+  const show = input.touch && sticks.aim ? 1 : aim.focus;
+  if (show > 0.02) {
+    const start = classOf(player).muzzle + 8;
+    let end = tune.range;
+    const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
+    if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
+    if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
+    if (end > start) {
+      const at = (d, a) => [player.x + Math.cos(player.angle + a) * d, Y(player.y + Math.sin(player.angle + a) * d, shot.height)];
+      const wide = Math.max(0.006, spreadAngle() + coneAngle());
+      const near = at(start, 0), far = at(end, 0);
+      const g = ctx.createLinearGradient(near[0], near[1], far[0], far[1]);
+      g.addColorStop(0, "rgba(255, 255, 255, 0)");
+      g.addColorStop(1, `rgba(255, 255, 255, ${(0.22 * show).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(...near);
+      ctx.lineTo(...at(end, -wide));
+      ctx.lineTo(...at(end, wide));
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 * show).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(far[0], far[1], 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const t = aim.target;
+  if (!t) return;
+  ctx.strokeStyle = t.foe ? "rgba(255, 107, 107, 0.75)" : "rgba(255, 255, 255, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(t.e.x, Y(t.e.y), t.r + 9, (t.r + 9) * TILT, 0, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// Around the cursor: four short arcs that open as the aim spreads, close while focusing, turn red
+// on an enemy, and fade when the cursor is beyond your range. The dot itself is the system cursor.
+function drawReticle() {
+  if (player.dead || input.touch) return;
+  const r = 9 + classOf(player).cone * 40 + aim.spread * 12 * (1 - 0.8 * aim.focus) - aim.focus * 2 + effects.hitMarker * 3;
+  const far = aim.distance > tune.range + combat.radius;
+  const color = aim.target?.foe ? "255, 107, 107" : "255, 255, 255";
+  ctx.lineCap = "round";
+  for (const [width, style] of [[4, "rgba(0, 0, 0, 0.35)"], [2, `rgba(${color}, ${far ? 0.35 : 0.95})`]]) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = style;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, r, a - 0.45, a + 0.45);
+      ctx.stroke();
+    }
+  }
+}

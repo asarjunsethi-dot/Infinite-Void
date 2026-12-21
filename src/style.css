@@ -1,21 +1,181 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #08090b; }
-canvas { display: block; width: 100vw; height: 100vh; 
-  /* A ring with a dot, drawn by the system so it never lags behind the mouse */
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none'%3E%3Ccircle cx='12' cy='12' r='7' stroke='%23000' stroke-opacity='.5' stroke-width='3.5'/%3E%3Ccircle cx='12' cy='12' r='7' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 12 12, crosshair;
- }
-#hud {
-  position: fixed; top: 12px; left: 12px;
-  font: 13px/1.5 system-ui, sans-serif; color: rgba(255, 255, 255, 0.7);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-  pointer-events: none; user-select: none;
+/* One accent (gold), one alert color (red). Everything else is white at different strengths. */
+:root { --gold: #ffd166; --red: #ff6b6b; --green: #7fe08a; --glass: rgba(14, 16, 21, 0.72); }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #07080b; }
+body { font: 13px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, 0.8); user-select: none; -webkit-user-select: none; }
+canvas {
+  display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none;
+  /* Only the dot is the system cursor, so it never lags. The arcs around it are drawn by the game. */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23000' fill-opacity='.5'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23fff'/%3E%3C/svg%3E") 12 12, crosshair;
 }
-#status {
-  position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%);
-  padding: 6px 14px; border-radius: 6px; background: rgba(12, 13, 16, 0.6);
-  font: 13px/1.4 system-ui, sans-serif; color: #a9dfa4;
-  pointer-events: none; user-select: none;
+
+body:not(.playing) :is(#net, #banner, #dock) { display: none; }
+#net { position: fixed; top: 14px; left: 16px; font-size: 12px; color: rgba(255, 255, 255, 0.6); text-shadow: 0 1px 2px #000; pointer-events: none; }
+#banner {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
+  font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
 }
-#status[hidden] { display: none; }
-#hint { transition: opacity 1s; }
-#hint.done { opacity: 0; }
-#net { color: rgba(255, 255, 255, 0.6); }
+
+/* The dock: everything about your tank, in one column at the bottom center */
+#dock {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+#vitals { display: flex; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+#level { min-width: 26px; text-align: right; font-size: 18px; color: var(--gold); }
+#hp { min-width: 26px; font-size: 13px; color: #fff; }
+#bars { width: min(240px, 46vw); display: grid; gap: 3px; }
+#bars div { height: 8px; border-radius: 4px; background: var(--glass); overflow: hidden; }
+#bars div + div { height: 3px; }
+#bars i { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width 0.12s; }
+#bars div + div i { background: var(--gold); }
+#dock.low #life { background: var(--red); }
+#dock.low #hp { color: var(--red); }
+#state { font-size: 12px; min-height: 16px; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px #000; }
+#points { font-size: 12px; font-weight: 600; color: var(--gold); text-shadow: 0 1px 2px #000; }
+#points:empty { display: none; }
+
+#stats { display: none; gap: 6px; }
+#stats.open { display: flex; animation: rise 0.18s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+#stats button {
+  position: relative; width: 74px; padding: 10px 8px 9px; display: grid; justify-items: center; gap: 5px;
+  font: inherit; color: #fff; background: var(--glass); border: 0; border-radius: 8px;
+  pointer-events: auto; cursor: pointer; touch-action: manipulation;
+}
+#stats button:hover:enabled, #stats button:focus-visible { background: rgba(48, 53, 65, 0.92); outline: none; }
+#stats button:focus-visible { box-shadow: 0 0 0 2px var(--gold); }
+#stats button:active:enabled { transform: translateY(1px); }
+#stats button:disabled { cursor: default; color: rgba(255, 255, 255, 0.65); }
+#stats svg { width: 18px; height: 18px; fill: currentColor; }
+#stats button:enabled svg { fill: var(--gold); }
+#stats strong { font-size: 12px; font-weight: 600; }
+#stats kbd { position: absolute; top: 6px; left: 8px; font: 600 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+#stats i { display: flex; gap: 2px; }
+#stats b { width: 7px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.2); }
+#stats b.on { background: var(--gold); }
+#stats small { display: none; font-size: 11px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; }
+#stats.help button { width: 112px; }
+#stats.help small { display: block; }
+
+#controls { display: none; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 12px; text-shadow: 0 1px 2px #000; }
+#controls.open { display: flex; }
+#controls kbd { font: 600 11px system-ui, sans-serif; padding: 2px 6px; margin-right: 3px; border-radius: 4px; background: var(--glass); color: #fff; }
+#controls .thumb, #controls.touch .desk { display: none; }
+#controls.touch .thumb { display: inline; }
+@media (pointer: coarse) { #stats kbd { display: none; } #controls .desk { display: none; } #controls .thumb { display: inline; } }
+/* Screens: loading, title and knocked out share one centered column. Everything in it keeps the same
+   left and right edge and sits on an 8 pixel grid. --ui (boot.js) grows it on large windows. */
+.screen {
+  --column: 480px;
+  position: fixed; inset: 0; z-index: 2; overflow-y: auto; box-sizing: border-box; padding: 16px 20px;
+  display: flex; flex-direction: column; align-items: center;
+  background: rgba(7, 8, 11, 0.74); visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s;
+}
+/* Slightly above the middle, where the eye expects the center */
+.screen::before { content: ""; flex: 1 0 0; }
+.screen::after { content: ""; flex: 1.25 0 0; }
+.screen > * { flex-shrink: 0; zoom: var(--ui, 1); }
+.screen.open { visibility: visible; opacity: 1; }
+#loading { background: #07080b; }
+#title { background: rgba(7, 8, 11, 0.9); }
+.screen h1 { margin: 0 -0.14em 0 0; font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
+.screen h2 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 700; color: #fff; text-align: center; overflow-wrap: anywhere; }
+.screen p { margin: 0; line-height: 16px; text-align: center; color: rgba(255, 255, 255, 0.7); }
+.screen fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.screen legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.screen canvas { cursor: inherit; touch-action: auto; }
+
+.track { width: 240px; height: 4px; margin: 24px 0 16px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.track i { display: block; width: 0; height: 100%; background: var(--gold); transition: width 0.2s; }
+#loading.failed .track i { background: var(--red); }
+
+/* Classes: just the tanks. The chosen one is lit, the others step back */
+#classes, #traits, #name, .buttons { width: min(var(--column), 100%); box-sizing: border-box; }
+#classes { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; }
+.class { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
+.class:hover { opacity: 0.8; }
+.class:has(:checked) { opacity: 1; }
+.class:has(:checked) span { color: var(--gold); }
+.class:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.class input, .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.class canvas { width: 100%; height: 96px; pointer-events: none; }
+.class span { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
+#classLine { margin-top: 8px; }
+
+#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+#traits div { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.7); }
+#traits i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+#traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
+#traits .better b { background: var(--gold); }
+#traits .worse b { background: var(--red); }
+
+#name {
+  height: 40px; margin-top: 24px; padding: 0; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.2); border-radius: 0;
+  font: 600 17px system-ui, sans-serif; color: #fff; text-align: center; background: none; user-select: text; -webkit-user-select: text;
+}
+#name::placeholder { color: rgba(255, 255, 255, 0.55); }
+#name:focus { outline: 0; border-color: var(--gold); }
+
+/* Buttons are blocks from the arena: a lit top face, a darker front, and they sink when pressed */
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 24px; }
+.go {
+  --top: var(--gold); --front: #c9792c; --lit: rgba(255, 255, 255, 0.55);
+  display: block; width: 100%; height: 48px; margin: 0 0 6px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+  font: 700 17px system-ui, sans-serif; color: #1b1503; background: var(--top);
+  box-shadow: inset 0 -1.5px 0 var(--lit), 0 6px 0 var(--front); touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
+}
+.go.quiet { --top: #353b48; --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); color: #fff; }
+.go:hover:enabled { --top: #ffdc8a; }
+.go.quiet:hover:enabled { --top: #414858; }
+.go:active:enabled { transform: translateY(4px); box-shadow: inset 0 -1.5px 0 var(--lit), 0 2px 0 var(--front); }
+.go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* Waiting to respawn: the same dark block, filling with gold from the left */
+.go:disabled {
+  --front: #1b1e26; --lit: rgba(255, 255, 255, 0.22); cursor: default; color: rgba(255, 255, 255, 0.8);
+  background: linear-gradient(90deg, #7d6a3c var(--done, 0%), #2a2f3a var(--done, 0%));
+}
+
+/* The customize window */
+#custom {
+  width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); box-sizing: border-box; padding: 16px 24px 24px; border: 0; border-radius: 8px;
+  color: rgba(255, 255, 255, 0.7); background: #171a21; font: 13px/16px system-ui, sans-serif; overflow-y: auto; zoom: var(--ui, 1);
+}
+#custom::backdrop { background: rgba(7, 8, 11, 0.7); }
+#custom canvas { display: block; width: 100%; height: 168px; cursor: inherit; }
+/* The negative margin puts the outer swatches exactly on the edges of the text and the button */
+#custom fieldset { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 0 calc(11px - 5%) 16px; padding: 0; border: 0; min-width: 0; }
+#custom legend { padding: 0 0 0 calc(5% - 11px); }
+.swatch { position: relative; height: 36px; display: grid; place-items: center; cursor: pointer; }
+.swatch::before { content: ""; width: 20px; height: 20px; border-radius: 5px; background: var(--top); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: transform 0.12s; }
+.swatch:has(:checked)::before { transform: scale(1.2); box-shadow: 0 0 0 2px #0b0c10, 0 0 0 4px #fff; }
+.swatch:has(:focus-visible) { outline: 2px solid #fff; border-radius: 6px; }
+
+/* Knocked out: the arena stays in view for a moment, then a name and two choices */
+#down { --column: 400px; }
+#down.open { transition-delay: 0.5s; }
+#down .buttons { margin-top: 32px; }
+#down .buttons p { margin-top: 8px; }
+
+/* Phones held sideways: everything tighter so the buttons stay in view */
+@media (max-height: 520px) {
+  .screen { padding: 8px 20px; }
+  .screen h1 { font-size: 32px; }
+  #classes { margin-top: 12px; }
+  .class canvas { height: 64px; }
+  .class { gap: 0; }
+  #classLine { margin-top: 4px; }
+  #traits { margin-top: 12px; }
+  #name { height: 36px; margin-top: 8px; }
+  .buttons { margin-top: 16px; }
+  .go { height: 40px; }
+  #custom { padding: 12px 20px 16px; }
+  #custom canvas { height: 108px; }
+  #custom fieldset { margin-bottom: 8px; }
+}
+/* Phones held upright */
+@media (max-width: 480px) {
+  .class canvas { height: 76px; }
+  #traits { gap: 12px; }
+  .buttons { column-gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
