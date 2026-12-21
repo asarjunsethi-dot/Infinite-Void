@@ -1,0 +1,85 @@
+# Infinite Void: notes for Claude
+
+This file is read automatically at the start of every Claude session in this repository.
+It holds the context a new chat needs. **Keep it current: at the end of every task that changes
+the game, update the sections below (state, files, decisions, open items) in the same commit.**
+Add, correct or remove lines so it always describes the game as it is now, not as it was.
+
+## What the game is
+
+A three quarter top down multiplayer arena shooter in plain HTML5 Canvas and JavaScript
+(no framework, no build step). Players are small cubes that move, aim with the mouse, shoot
+pellets, hide in grass like Brawl Stars bushes, and knock each other out.
+
+Current version: see the top entry of `CHANGELOG.md`.
+
+## How to work on it
+
+- **Every change**: add an entry at the top of `CHANGELOG.md` (version, date, what changed),
+  commit, push to the working branch, and open a pull request into `main`. One feature per
+  pull request. Only merge when the user asks.
+- **After every task**, give the user links to test it:
+  - Test page on claude.ai: https://claude.ai/artifact/Ap7W22NxUfSSpWZ7QuKUL1
+    (artifact slug `4f763609-a6d1-4702-a3a3-f58b81a63b0a`). Republish `index.html` and the
+    changed `src/` files to that slug with the artifact tools. This page blocks outside
+    connections, so it always runs in local multiplayer mode.
+  - Vercel: deploys `main` automatically once the user connects it (framework preset Other,
+    no build command, output directory `.`). Add its address here when the user shares it.
+- **Test before pushing** with Playwright (preinstalled). Serve the folder with
+  `python3 -m http.server`, open two pages in one browser context to test local multiplayer,
+  and check numbers (health, positions, hidden state) plus screenshots. Report what was and
+  was not tested.
+- Look at screenshots of every visual change before calling it done.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap) |
+| `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
+| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, cube drawing (`drawBlock`) |
+| `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
+| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, recoil (`kick`), health bars, training dummy |
+| `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
+| `src/projectiles.js` | Shooting, pellets with ghost trails, swept hit checks via `pelletHit` |
+| `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
+| `CHANGELOG.md` | Full history of every update |
+
+## Key numbers (change them in one place)
+
+- Arena 4000 by 4000, walls 48 thick; camera tilt `TILT = 0.8` (heights show at about 0.6)
+- Player cube: size 34, height 21, hitbox circle radius 20, max speed 320
+- Health 100, 8 damage per pellet, regeneration 13 per second after 3 quiet seconds,
+  respawn after 3 seconds with a 1.5 second shield
+- Pellets: speed 950, fire every 0.16 seconds while held
+- Network: state sent 15 times per second; players removed after 4 seconds of silence;
+  hidden players are invisible to others beyond 150 pixels
+
+## Decisions already made (and why)
+
+- Art: minimal flat shaded blocks; charcoal arena floating in a black void; no scenery outside.
+  Things are cubes, not rounded prisms.
+- Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
+- Health bars only show while someone is below full health, and sit above the cube so they
+  never cover it.
+- Multiplayer is client authoritative: each player's own game applies damage it receives.
+  Fine for testing; needs server checks before a public release (open item).
+- The training dummy is local only, for testing combat alone.
+
+## Multiplayer setup
+
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena`.
+  No database tables are used.
+- supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
+- The cloud environment "Infinite-Void" allows the Supabase host, so real two browser tests
+  can run there (Playwright cannot reach jsdelivr; serve the npm copy with `context.route`).
+- Free Supabase projects pause after about a week idle: if online play stops, restore it in
+  the Supabase dashboard.
+
+## Open items
+
+- Vercel address not shared yet; online play has not been tested on the live site.
+- Not yet verified that supabase-js loads from jsdelivr in a real browser.
+- Server side checks against cheating.
+- Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights
+  feel too short (currently about 2 seconds to knock someone out).

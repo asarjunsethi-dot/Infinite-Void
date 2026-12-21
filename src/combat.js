@@ -70,12 +70,19 @@ function popup(target, amount, color) {
   popups.push({ target, amount, color, age: 0 });
 }
 
-function hurtLocal(byId) {
+// Recoil: push a block's drawn position a few pixels along (dx, dy); it springs back on its own
+function kick(ent, dx, dy, amount) {
+  ent.kx = (ent.kx || 0) + dx * amount;
+  ent.ky = (ent.ky || 0) + dy * amount;
+}
+
+function hurtLocal(byId, dx, dy) {
   if (time < player.shieldUntil) return;
   player.hp = Math.max(0, player.hp - combat.damage);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
   player.flash = 1;
+  kick(player, dx, dy, 3);
   popup(player, combat.damage, "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
   sendStateNow();
@@ -116,7 +123,7 @@ function respawn() {
 function pelletHit(p, x0, y0) {
   const reach = combat.radius + combat.pelletRadius;
   if (p.owner !== net.id && !player.dead && segmentHits(x0, y0, p.x, p.y, player.x, player.y, reach)) {
-    hurtLocal(p.owner);
+    hurtLocal(p.owner, p.dx, p.dy);
     return true;
   }
   for (const r of net.remotes.values()) {
@@ -124,6 +131,7 @@ function pelletHit(p, x0, y0) {
     if (segmentHits(x0, y0, p.x, p.y, r.x, r.y, reach)) {
       // The other player's own game applies the damage; show the hit here right away
       r.flash = 1;
+      kick(r, p.dx, p.dy, 3);
       if (p.owner === net.id) popup(r, combat.damage, "#ffffff");
       return true;
     }
@@ -132,6 +140,7 @@ function pelletHit(p, x0, y0) {
     dummy.hp = Math.max(0, dummy.hp - combat.damage);
     dummy.lastHurt = time;
     dummy.flash = 1;
+    kick(dummy, p.dx, p.dy, 3);
     popup(dummy, combat.damage, "#ffffff");
     if (dummy.hp <= 0) { dummy.hp = combat.maxHp; showBanner("Training dummy knocked out", 1.5); }
     return true;
@@ -149,9 +158,13 @@ function updateCombat(dt) {
   if (player.dead && time >= player.respawnAt) respawn();
 
   const fade = Math.exp(-8 * dt);
-  player.flash *= fade;
-  dummy.flash *= fade;
-  for (const r of net.remotes.values()) r.flash = (r.flash || 0) * fade;
+  const settle = Math.exp(-16 * dt);
+  for (const e of [player, dummy, ...net.remotes.values()]) {
+    e.flash = (e.flash || 0) * fade;
+    e.kx = (e.kx || 0) * settle;
+    e.ky = (e.ky || 0) * settle;
+    updateBar(e, dt);
+  }
   for (let i = popups.length - 1; i >= 0; i--) {
     popups[i].age += dt;
     if (popups[i].age > 0.8) popups.splice(i, 1);
@@ -159,24 +172,47 @@ function updateCombat(dt) {
 }
 
 // ---------- Drawing ----------
-function drawHealthBar(x, y, hp, color) {
-  const w = 42, h = 6;
-  const top = Y(y, player.height + 16);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+// Health bars only show while someone is hurt: they fade in on damage and fade out
+// once health is full again. A pale "recent damage" segment drains behind the bar.
+const BAR_LIFT = 20; // gap between the top of the block and the bar, so it never covers the block
+
+function updateBar(e, dt) {
+  const hp = e.hp ?? combat.maxHp;
+  const hurt = hp < combat.maxHp - 0.5 && !e.dead;
+  e.barAlpha = (e.barAlpha || 0) + ((hurt ? 1 : 0) - (e.barAlpha || 0)) * (1 - Math.exp(-(hurt ? 14 : 4) * dt));
+  if (e.trail === undefined || e.trail < hp) e.trail = hp;
+  else e.trail += (hp - e.trail) * (1 - Math.exp(-3 * dt));
+}
+
+function drawHealthBar(e, color) {
+  const a = e.barAlpha || 0;
+  if (a < 0.02) return;
+  const w = 34, h = 4;
+  const x = e.x + (e.kx || 0) - w / 2;
+  const top = Y(e.y, player.height + BAR_LIFT);
+  const hp = Math.max(0, e.hp ?? combat.maxHp);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
   ctx.beginPath();
-  ctx.roundRect(x - w / 2 - 1, top - 1, w + 2, h + 2, 3);
+  ctx.roundRect(x - 1, top - 1, w + 2, h + 2, 3);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.beginPath();
+  ctx.roundRect(x, top, w * Math.max(hp, e.trail || 0) / combat.maxHp, h, 2);
   ctx.fill();
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.roundRect(x - w / 2, top, Math.max(0, w * hp / combat.maxHp), h, 2);
+  ctx.roundRect(x, top, w * hp / combat.maxHp, h, 2);
   ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
-function drawNameTag(x, y, name) {
-  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-  ctx.font = "12px system-ui, sans-serif";
+// Names sit above the bar's spot whether or not the bar is showing, so they never jump
+function drawNameTag(e, name) {
+  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  ctx.font = "11px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(name, x, Y(y, player.height + 22));
+  ctx.fillText(name, e.x + (e.kx || 0), Y(e.y, player.height + BAR_LIFT + 8));
   ctx.textAlign = "start";
 }
 
@@ -186,14 +222,14 @@ function drawShield() {
   ctx.strokeStyle = `rgba(143, 211, 255, ${a.toFixed(3)})`;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(player.x, Y(player.y, player.height / 2), combat.radius + 8, (combat.radius + 8) * TILT, 0, 0, Math.PI * 2);
+  ctx.ellipse(player.x, Y(player.y), combat.radius + 8, (combat.radius + 8) * TILT, 0, 0, Math.PI * 2);
   ctx.stroke();
 }
 
 function drawDummy() {
   drawBlock(dummy, dummy.colors, 1);
-  drawHealthBar(dummy.x, dummy.y, dummy.hp, "#ff6b6b");
-  drawNameTag(dummy.x, dummy.y, dummy.name);
+  drawHealthBar(dummy, "#ff6b6b");
+  drawNameTag(dummy, dummy.name);
 }
 
 function drawPopups() {
@@ -202,7 +238,7 @@ function drawPopups() {
   for (const p of popups) {
     ctx.globalAlpha = 1 - p.age / 0.8;
     ctx.fillStyle = p.color;
-    ctx.fillText("-" + p.amount, p.target.x + 26, Y(p.target.y, player.height + 24 + p.age * 30));
+    ctx.fillText("-" + p.amount, p.target.x + 28, Y(p.target.y, player.height + 6 + p.age * 30));
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "start";

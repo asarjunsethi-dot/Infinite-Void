@@ -6,7 +6,7 @@ const impacts = [];
 const shot = {
   speed: 950,       // pixels per second
   cooldown: 0.16,   // seconds between shots while holding the button
-  height: 14,       // how high above the floor pellets fly
+  height: 12,       // how high above the floor pellets fly (about mid height of a block)
   trail: 8,         // ghost copies kept behind each pellet
   life: 2.5,        // seconds before a pellet disappears on its own
 };
@@ -26,6 +26,7 @@ function updateShooting(dt) {
   const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, age: 0, trail: [], owner: net.id };
   projectiles.push(p);
   sendShot(p);
+  kick(player, -dx, -dy, 4); // recoil: the block jolts back from the shot
   player.lastActive = time; // shooting reveals you
   player.lastShot = time;   // and pauses health regeneration
 }
