@@ -10,6 +10,8 @@ function set(id, value, apply) {
   shown.set(id, value);
   apply(value);
 }
+// A quick swell on something that just changed for the better
+const pop = (node, size = 1.35) => { if (!calmMotion.matches) node.animate([{ scale: size }, { scale: 1 }], { duration: 220, easing: "ease-out" }); };
 const setText = (id, text) => set(id, text, () => { el(id).textContent = text; });
 const setClass = (id, name, on) => set(id + "." + name, on, () => el(id).classList.toggle(name, on));
 
@@ -41,8 +43,11 @@ function updateHud(dt) {
   // Health, level and experience
   const hp = Math.ceil(player.hp), full = build.level >= MAX_LEVEL;
   setText("hp", hp);
-  setText("level", build.level);
-  set("life", (100 * player.hp / tune.health).toFixed(1), (v) => { el("life").style.width = v + "%"; });
+  set("level", build.level, (v) => {
+    if (v > (el("level").textContent || v)) pop(el("level"), 1.7);
+    el("level").textContent = v;
+  });
+  set("life", (100 * player.hp / tune.health).toFixed(1), (v) => { el("life").style.width = el("lost").style.width = v + "%"; });
   set("xp", (full ? 100 : 100 * build.xp / levelCost(build.level)).toFixed(1), (v) => { el("xp").style.width = v + "%"; });
   setClass("dock", "low", !player.dead && player.hp <= combat.low * tune.health);
 
@@ -54,6 +59,7 @@ function updateHud(dt) {
   set("ranks", JSON.stringify([build.stats, canSpend, player.cls]), () => {
     for (const { s, tile, pips, note } of tiles) {
       const rank = build.stats[s.id] || 0;
+      if (rank > pips.filter((p) => p.classList.contains("on")).length) pop(tile, 1.08);
       tile.disabled = !canSpend || rank >= MAX_RANK;
       pips.forEach((p, i) => p.classList.toggle("on", i < rank));
       note.textContent = s.note(s.effect(rank, classOf(player)), classOf(player));
@@ -70,5 +76,8 @@ function updateHud(dt) {
   setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : player.inBush ? "Stay still to hide" : "");
   setText("net", netStatus());
 
-  setText("banner", !player.dead && time < banner.until ? banner.text : "");
+  set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
+    el("banner").textContent = v;
+    if (v) pop(el("banner"), 1.1);
+  });
 }

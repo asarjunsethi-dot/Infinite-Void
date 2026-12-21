@@ -2,6 +2,31 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.22.0 (2026-12-21): faster, fairer, livelier
+Speed (busy test scene without a graphics card: 40 pellets, 8 tanks, dense grass)
+- About 40 percent less time per frame on sharp screens, about 25 percent less on ordinary ones.
+- Resting shapes, pellet streaks and color shades are painted once and reused; grass faces nobody can see,
+  and tanks and pellets off the screen, are skipped; the dark and red edges are blended by the browser.
+- Never paints more than 2 pixels per screen pixel, and lowers the resolution by itself on a slow device.
+
+Balance (from thousands of simulated duels between moving players with imperfect aim, four skill levels)
+- Sniper won 87 percent of good duels and Tank 20. Now every class wins 46 to 54 percent of them.
+- Tank: health 170, damage 8, speed 285, range 440. Sniper: damage 32 every 0.78 seconds, speed 290, range 660,
+  slower pellet. Shotgun: health 105, speed 360, range 310, a little faster and tighter. Normal: range 470.
+
+Feel
+- Sound, made in the browser with no files: every class has its own shot, plus hits, breaks, levels and more.
+  Others are quieter with distance. M or the corner button turns it off, and the choice is remembered.
+- A red arc shows which side a hit came from. Slow guns show their reload around the cursor.
+- Tanks grow out of the floor when they arrive; rings mark arrivals, breaks, levels and upgrades.
+- The health you just lost drains behind your bar. The level, upgrades and messages swell when they change.
+- Upgrade tiles are blocks like the other buttons. Screens rise in, and the chosen class is slightly larger.
+
+Fixed
+- Someone already knocked out when you join no longer appears to break apart.
+- A returning player appears at once in the right place, instead of sliding there when they return nearby.
+- Phones no longer show a mouse reticle before the first touch.
+
 ## 0.21.0 (2026-12-21): block buttons, simpler knocked out screen, one aligned column
 - Buttons are blocks like everything in the arena: a lit top, a darker front, and they sink when pressed.
 - Knocked out: who did it, Respawn and Home, and the level each one gives. Pictures and summary are gone.

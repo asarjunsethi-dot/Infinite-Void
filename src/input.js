@@ -7,6 +7,7 @@
 //   Focus  hold right click or Shift  (no focus on touch)
 //   Spend  1 to 4, or click           tap
 //   Help   hold Tab
+//   Sound  M, or the corner button (sound.js)
 
 const keys = new Set();
 const mouse = { x: innerWidth / 2 + 120, y: innerHeight / 2, down: false, right: false, clicked: false };
@@ -19,7 +20,7 @@ const input = {
   fire: false,           // wants to keep shooting
   focus: false,          // steady, narrow aim
   auto: false,           // auto fire is switched on
-  touch: false,          // the last thing used was a touch screen
+  touch: matchMedia("(pointer: coarse)").matches, // a touch screen is in use
   help: false,           // Tab is held
   used: { move: false, fire: false },
 };

@@ -82,6 +82,7 @@ function confirmHit(target, blocked, amount) {
     return;
   }
   effects.hitMarker = 1;
+  playSound("hit");
   popup(target, Math.round(amount), "#ffffff");
 }
 
@@ -99,6 +100,9 @@ function hurtLocal(byId, dx, dy, amount) {
   player.flash = 1;
   effects.hurt = 1;
   effects.shake = 3;
+  effects.from = Math.atan2(-dy, -dx);
+  effects.fromAge = 0;
+  playSound("hurt");
   kick(player, dx, dy, 3);
   popup(player, Math.round(amount), "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
@@ -109,6 +113,8 @@ function knockOut(byId) {
   player.dead = true;
   player.vx = player.vy = 0;
   effects.shake = 9;
+  effects.fromAge = 9;
+  playSound("down");
   input.auto = false;
   shatter(player, playerColors[net.color]);
   player.respawnAt = time + combat.respawn;
@@ -141,6 +147,7 @@ function respawn(firstLife) {
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
+  arrive(player, playerColors[net.color]);
   sendStateNow();
 }
 
@@ -179,7 +186,7 @@ function pelletHit(p, x0, y0) {
   if (s) {
     touch(p, s);
     // Each player only counts their own pellets and tells the others, so no hit is counted twice
-    if (p.owner === net.id) { effects.hitMarker = 1; hurtShape(s, p.damage, true); }
+    if (p.owner === net.id) { effects.hitMarker = 1; playSound("hit"); hurtShape(s, p.damage, true); }
     else s.flash = 1;
     return true;
   }
@@ -195,6 +202,7 @@ function hurtDummy(amount, dx, dy) {
   dummy.dead = true;
   dummy.respawnAt = time + combat.dummyRespawn;
   shatter(dummy, dummy.colors);
+  playSound("break", dummy.x, dummy.y);
   showBanner("Training dummy knocked out", 1.5);
 }
 
@@ -240,7 +248,7 @@ function updateCombat(dt) {
     player.hp = Math.min(tune.health, player.hp + tune.regen * dt);
   }
   if (time - dummy.lastHurt > combat.regenDelay) dummy.hp = Math.min(combat.maxHp, dummy.hp + combat.regenRate * 2 * dt);
-  if (dummy.dead && time >= dummy.respawnAt) Object.assign(dummy, { dead: false, hp: combat.maxHp, flash: 1, lastHurt: -10 });
+  if (dummy.dead && time >= dummy.respawnAt) Object.assign(dummy, { dead: false, hp: combat.maxHp, bornAt: time, lastHurt: -10 });
 
   const fade = Math.exp(-8 * dt);
   const settle = Math.exp(-16 * dt);
@@ -308,7 +316,7 @@ function drawNameTag(e, name) {
 
 // Names and bars are drawn after the grass and blocks, so they are never cut in half
 function drawLabels() {
-  const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r));
+  const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r) && nearCamera(r.x, r.y, 80));
   if (!dummy.dead) list.push(dummy);
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));

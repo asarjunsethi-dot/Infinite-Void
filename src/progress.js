@@ -50,7 +50,8 @@ function spendPoint(id) {
   build.points--;
   build.stats[id] = rank + 1;
   applyBuild();
-  effects.levelUp = 1;
+  ring(player.x, player.y, "#ffd166", 60);
+  playSound("upgrade");
   return true;
 }
 
@@ -62,7 +63,8 @@ function gainXp(amount) {
   if (build.level >= MAX_LEVEL) build.xp = 0;
   if (build.level > from) {
     build.points += pointsAt(build.level) - pointsAt(from);
-    effects.levelUp = 1;
+    ring(player.x, player.y, "#ffd166", 80, 0.7);
+    playSound("level");
   }
 }
 
