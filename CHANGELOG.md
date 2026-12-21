@@ -4,7 +4,7 @@ Every update to VOID (first called Infinite Void) is recorded here, newest first
 
 ## 0.22.0 (2026-12-21): faster, fairer, livelier
 Speed (busy test scene without a graphics card: 40 pellets, 8 tanks, dense grass)
-- About 40 percent less time per frame on sharp screens, about 25 percent less on ordinary ones.
+- About 35 percent less time per frame on sharp screens, about 20 percent less on ordinary ones.
 - Resting shapes, pellet streaks and color shades are painted once and reused; grass faces nobody can see,
   and tanks and pellets off the screen, are skipped; the dark and red edges are blended by the browser.
 - Never paints more than 2 pixels per screen pixel, and lowers the resolution by itself on a slow device.
