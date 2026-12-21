@@ -19,7 +19,15 @@ function drawMinimap() {
 
   const px = ox + (player.x + HALF) * scale;
   const py = oy + (player.y + HALF) * scale;
-  ctx.fillStyle = palette.playerTop;
+  // Other players you can currently see
+  for (const r of net.remotes.values()) {
+    if (!canSee(r)) continue;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.beginPath();
+    ctx.arc(ox + (r.x + HALF) * scale, oy + (r.y + HALF) * scale, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = playerColors[net.color].top;
   ctx.beginPath();
   ctx.arc(px, py, 3, 0, Math.PI * 2);
   ctx.fill();

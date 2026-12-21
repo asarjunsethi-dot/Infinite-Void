@@ -2,6 +2,18 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.7.0 (2026-12-21)
+### Multiplayer
+- Multiplayer through Supabase Realtime broadcast and presence (no database tables needed)
+- Players share position, facing, movement, hidden state and shots 15 times per second; remote players are smoothed
+- Each player gets a random name and one of five block colors; names show above other players
+- Hidden players are invisible to others unless they come within 150 pixels (like Brawl Stars); other players' movement also parts the grass
+- Players who close the tab, or send nothing for 4 seconds, are removed
+- Without Supabase settings (src/config.js) the game runs in a local mode that links tabs of the same browser, for testing
+- Minimap shows other players you can currently see
+### Grass graphics
+- Bushes redrawn as dense overlapping rounded leaves with lit tips, a green bed, a dark front edge and a floor shadow, in the flat block style
+
 ## 0.6.0 (2026-12-21)
 ### Mechanics
 - Shooting: click to fire a small rounded arrow pellet toward the mouse; hold to keep firing (about 6 per second)

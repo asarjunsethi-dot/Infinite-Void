@@ -13,9 +13,7 @@ const palette = {
   wallFront: "#1b1d21",
   wallBand: "#2e3137",
   cliffTop: "#17191d",
-  playerTop: "#ffd166",
-  playerSide: "#e8963d",
-  shadow: "rgba(0, 0, 0, 0.35)",
+    shadow: "rgba(0, 0, 0, 0.35)",
 };
 
 const arena = {
@@ -27,7 +25,7 @@ const arena = {
 const HALF = arena.size / 2;
 
 const player = {
-  x: 0, y: 0,
+  x: (Math.random() - 0.5) * 500, y: (Math.random() - 0.5) * 500,
   vx: 0, vy: 0,
   size: 36, radius: 9, height: 22,
   angle: 0,
@@ -187,16 +185,14 @@ function roundedSquare(s, r) {
   ctx.roundRect(-s / 2, -s / 2, s, s, r);
 }
 
-let playerAlpha = 1;
-function drawPlayer(dt) {
+// Draws any player block: you or someone else. colors: { top, side }
+function drawBlock(p, colors, alpha) {
   const s = player.size, r = player.radius, h = player.height;
-  const sy = Y(player.y);
-  // Fade toward see-through while hidden, so you can still see yourself
-  playerAlpha += ((player.hidden ? 0.4 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
-  ctx.globalAlpha = playerAlpha;
+  const sy = Y(p.y);
+  ctx.globalAlpha = alpha;
 
   ctx.save();
-  ctx.translate(player.x + 4, sy + 4);
+  ctx.translate(p.x + 4, sy + 4);
   ctx.scale(1, TILT);
   ctx.fillStyle = palette.shadow;
   ctx.beginPath();
@@ -204,31 +200,48 @@ function drawPlayer(dt) {
   ctx.fill();
   ctx.restore();
 
-  ctx.fillStyle = palette.playerSide;
+  ctx.fillStyle = colors.side;
   for (let z = 0; z < h; z += 1) {
     ctx.save();
-    ctx.translate(player.x, sy - z);
+    ctx.translate(p.x, sy - z);
     ctx.scale(1, TILT);
-    ctx.rotate(player.angle);
+    ctx.rotate(p.angle);
     roundedSquare(s, r);
     ctx.fill();
     ctx.restore();
   }
 
   ctx.save();
-  ctx.translate(player.x, sy - h);
+  ctx.translate(p.x, sy - h);
   ctx.scale(1, TILT);
-  ctx.rotate(player.angle);
-  ctx.fillStyle = palette.playerTop;
+  ctx.rotate(p.angle);
+  ctx.fillStyle = colors.top;
   roundedSquare(s, r);
   ctx.fill();
-  ctx.fillStyle = palette.playerSide;
+  ctx.fillStyle = colors.side;
   ctx.beginPath();
   ctx.roundRect(s / 2 - 13, -4, 8, 8, 2);
   ctx.fill();
   ctx.restore();
 
   ctx.globalAlpha = 1;
+}
+
+let playerAlpha = 1;
+function drawPlayer(dt) {
+  // Fade toward see-through while hidden, so you can still see yourself
+  playerAlpha += ((player.hidden ? 0.4 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
+  drawBlock(player, playerColors[net.color], playerAlpha);
+}
+
+function drawRemote(r) {
+  const colors = playerColors[r.color] || playerColors[0];
+  drawBlock(r, colors, r.hidden ? 0.6 : 1);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(r.name || "Player", r.x, Y(r.y, player.height + 18));
+  ctx.textAlign = "start";
 }
 
 function drawAimLine() {
@@ -244,10 +257,13 @@ function drawAimLine() {
 }
 
 // ---------- Main loop ----------
-let lastStatus = "";
+let lastStatus = "", lastNet = "";
+const netLine = document.getElementById("net");
 function updateHud() {
   const status = player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
   if (status !== lastStatus) { hud.textContent = status; lastStatus = status; }
+  const n = netStatus();
+  if (n !== lastNet) { netLine.textContent = n; lastNet = n; }
 }
 
 let last = performance.now();
@@ -259,7 +275,10 @@ function frame(now) {
   updatePlayer(dt);
   updateShooting(dt);
   updateProjectiles(dt);
-  updateBushes(dt);
+  updateNet(dt);
+  const movers = [player];
+  for (const r of net.remotes.values()) movers.push(r);
+  updateBushes(dt, movers);
   updateCamera(dt);
 
   drawVoid();
@@ -274,6 +293,7 @@ function frame(now) {
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
+  for (const r of net.remotes.values()) if (canSee(r)) items.push({ y: r.y, draw: () => drawRemote(r) });
   for (const p of projectiles) items.push({ y: p.y, draw: () => drawProjectile(p) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
@@ -289,6 +309,7 @@ function frame(now) {
 
 // Start once every script has loaded
 addEventListener("load", () => {
+  startNet();
   last = performance.now();
   requestAnimationFrame(frame);
 });

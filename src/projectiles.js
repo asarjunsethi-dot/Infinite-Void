@@ -23,10 +23,9 @@ function updateShooting(dt) {
 
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
   const start = player.size / 2 + 8;
-  projectiles.push({
-    x: player.x + dx * start, y: player.y + dy * start,
-    dx, dy, age: 0, trail: [],
-  });
+  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, age: 0, trail: [] };
+  projectiles.push(p);
+  sendShot(p);
   player.lastActive = time; // shooting reveals you
 }
 

@@ -6,3 +6,4 @@ canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
   pointer-events: none; user-select: none;
 }
 #status { color: #9fd39a; }
+#net { color: rgba(255, 255, 255, 0.4); }
