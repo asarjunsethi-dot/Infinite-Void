@@ -84,9 +84,12 @@ function keepSmooth(ms) {
   resize();
 }
 
-function updateView() {
+let zoom = 1; // eases, so a new scope widens the view smoothly
+function updateView(dt = 0) {
+  const goal = player.away ? 1 : classOf(player).zoom;
+  zoom = player.away || !dt ? goal : zoom + (goal - zoom) * (1 - Math.exp(-6 * dt));
   // Focusing looks a little wider as well as further
-  view.scale = Math.sqrt(innerWidth * innerHeight / VIEW_AREA) * (1 - 0.08 * aim.focus) * (player.away ? 1 : classOf(player).zoom);
+  view.scale = Math.sqrt(innerWidth * innerHeight / VIEW_AREA) * (1 - 0.08 * aim.focus) * zoom;
   view.w = innerWidth / view.scale;
   view.h = innerHeight / view.scale;
 }
@@ -114,6 +117,7 @@ function updatePlayer(dt) {
   const grip = 1 - Math.exp(-(turning ? 22 : moving ? 15 : 11) * dt);
   player.vx += (wx - player.vx) * grip;
   player.vy += (wy - player.vy) * grip;
+  applyBoost();
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
@@ -377,6 +381,8 @@ function paintBlock(p, colors) {
   drawFootprint(x, y, bodyAngle, quad(reach, reach));
   const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
     { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
+  const mount = { x, y, lx, ly, around }; // where evolution parts are fixed (parts.js)
+  paintLowParts(p, c, mount, true);
   for (const at of posts) post(at, 0, deck);
   const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
   lit.push(body.top);
@@ -385,6 +391,8 @@ function paintBlock(p, colors) {
   const under = Math.min(s / 2 - 3, Math.max(tl, tw) / 2 + 2);
   fillPoly(quad(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
   for (const at of posts) lit.push(post(at, deck - 3, deck + 3).top);
+
+  paintLowParts(p, c, mount, false);
 
   // Barrels slide back into the turret when they fire
   const slide = 5 * (p.muzzle || 0);
@@ -399,6 +407,7 @@ function paintBlock(p, colors) {
   lit.push(turret.top);
   fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
   if (Math.sin(p.angle) >= 0) drawBarrels();
+  paintHighParts(p, c, mount, upper);
 
   if (p.flash > 0.02) for (const top of lit) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`);
   // Muzzle flash, for a few frames after a shot
@@ -439,13 +448,14 @@ function frame(now) {
   updateShooting(dt);
   updateProjectiles(dt);
   updateShapes(dt);
+  updateParts(dt);
   updateNet(dt);
   const movers = [player];
   for (const r of net.remotes.values()) movers.push(r);
   updateBushes(dt, movers);
   updateCamera(dt);
   updateEffects(dt);
-  updateView();
+  updateView(dt);
   updateHud(dt);
   updateScreens(dt);
 
@@ -475,6 +485,9 @@ function frame(now) {
   for (const h of shards) if (nearCamera(h.x, h.y, 30)) items.push({ y: h.y, draw: () => drawShard(h) });
   for (const p of projectiles) if (nearCamera(p.x, p.y, 200)) items.push({ y: p.y, draw: () => drawProjectile(p) });
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
+  for (const e of movers) if (e.drones && !e.dead && (e === player || canSee(e))) {
+    for (const d of e.drones) if (nearCamera(d.x, d.y, 40)) items.push({ y: d.y, draw: () => drawDrone(d, droneColors(e)) });
+  }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();

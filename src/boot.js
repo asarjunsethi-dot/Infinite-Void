@@ -1,7 +1,7 @@
 // The loading screen. This file runs first, so the bar can follow the real work: each game file
 // that arrives, then the connection to the server.
 const boot = {
-  files: 16, // script tags marked data-game in index.html
+  files: 19, // script tags marked data-game in index.html
   arrived: 0,
   failed: false,
   show(part, text) {

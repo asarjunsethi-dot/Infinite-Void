@@ -75,5 +75,6 @@ function setLevel(level) {
   build.xp = 0;
   build.points = pointsAt(build.level);
   build.stats = {};
+  resetParts(); // a lower level chooses its evolutions again
   applyBuild();
 }

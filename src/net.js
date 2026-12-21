@@ -78,6 +78,13 @@ function receive(type, d) {
   if (type === "state") {
     r.name = cleanName(d.n) || "Player";
     r.cls = classList[d.cl] ? d.cl : 0;
+    r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
+    // Evolutions: 0 or 1 for each, and only as many as the level allows
+    const evo = (Array.isArray(d.e) ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
+    const grown = r.evo && evo.length > r.evo.length;
+    r.evo = evo.every((v) => v === 0 || v === 1) ? evo : [];
+    r.guard = typeof d.g === "number" ? Math.max(0, Math.min(1, d.g)) : 1;
+    r.dashing = !!d.j;
     r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
     r.turret = playerColors[d.ct] ? d.ct : r.color;
@@ -86,22 +93,24 @@ function receive(type, d) {
     r.hidden = !!d.h;
     r.hp = typeof d.hp === "number" ? d.hp : classOf(r).health;
     r.shield = !!d.s;
-    r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
-    r.maxHp = limited(d.mh, classOf(r).health, ceiling("health", 1.9));
-    r.body = limited(d.b, classOf(r).body, ceiling("body", 1) + 18);
+    r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * 1.9));
+    r.body = limited(d.b, classOf(r).body, classOf(r).body + 18);
     receiveShapeNews(d);
     r.heard = time;
     if (d.d) markDown(r);
     // A big jump is a respawn: appear there instead of sliding across the arena
     const back = r.dead && !d.d;
     if (back || Math.hypot(r.tx - r.x, r.ty - r.y) > SNAP_RANGE) { r.x = r.tx; r.y = r.ty; }
+    if (grown && !r.hidden) showEvolution(r, playerColors[r.color]);
     if (back && !r.hidden) arrive(r, playerColors[r.color]);
     if (!d.d) r.dead = false;
   }
+  if (type === "drone") receiveDrone(r, d);
   if (type === "shot") {
     r.hidden = false;
     const c = classOf(r);
     if (!Array.isArray(d.a) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
+    if (d.g) { receiveGun(r, d); return; }
     const angles = d.a.slice(0, c.pellets).filter(Number.isFinite);
     if (!angles.length) return;
     const middle = angles.reduce((sum, a) => sum + a, 0) / angles.length;
@@ -109,7 +118,7 @@ function receive(type, d) {
     r.muzzle = 1;
     playShot(r);
     const power = { damage: limited(d.m, c.damage, c.damage * 1.54), pellet: limited(d.v, c.pellet, c.pellet * 1.3), range: c.range };
-    const from = { x: d.x, y: d.y, cls: r.cls };
+    const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
     for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
   }
 }
@@ -129,10 +138,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-3", {
+  const ch = client.channel("infinite-void-arena-4", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -184,6 +193,7 @@ function updateNet(dt) {
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
       s: time < player.shieldUntil ? 1 : 0,
+      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.dashing && { j: 1 }),
       lv: build.level, mh: tune.health, b: tune.body,
       // Shape damage and shards picked up since the last message, only when there are any
       ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),

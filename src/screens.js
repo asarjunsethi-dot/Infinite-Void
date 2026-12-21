@@ -26,10 +26,10 @@ function applyProfile() {
 
 // ---------- Tanks painted on the page ----------
 // zoom is pixels per world unit, drop how far below the middle the tank stands, to leave room for its height
-function paintTankOn(canvas, tank, colors, zoom, drop = 8) {
+function paintTankOn(canvas, tank, colors, zoom, drop = 8, scale = uiScale) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  const dpr = (window.devicePixelRatio || 1) * uiScale;
+  const dpr = (window.devicePixelRatio || 1) * scale;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   const main = ctx;
   ctx = canvas.getContext("2d");
