@@ -77,7 +77,6 @@ function startSupabase() {
   for (const ev of ["state", "shot", "bye", "down"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
-  ch.on("presence", { event: "sync" }, () => { net.count = Object.keys(ch.presenceState()).length; });
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
   ch.subscribe((status) => {
     if (status === "SUBSCRIBED") {
@@ -135,7 +134,8 @@ function updateNet(dt) {
     da = Math.atan2(Math.sin(da), Math.cos(da));
     r.angle += da * k;
   }
-  if (net.mode !== "online") net.count = net.remotes.size + 1;
+  // Count everyone we are hearing from, plus ourselves
+  net.count = net.remotes.size + 1;
 }
 
 function canSee(r) {
