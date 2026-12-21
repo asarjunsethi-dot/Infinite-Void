@@ -108,7 +108,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
 - The user asked (0.24.0) for a much simpler interface with minimal visuals. Everything on the glass is flat: no block
-  edges, icons, health number or control hints. Controls live only in the settings, behind the gear.
+  edges, icons, health number or control list. Controls live in the settings, behind the gear. One hint line shows in a
+  player's first life only (`startHint` in `hud.js`, 0.25.0).
 - Title: four tanks, one tradeoff `line`, name, Play, Customize as plain words, version at the bottom. No cards, percentages
   or bars (bars were asked for in 0.20.0 and removed in 0.24.0, because the line says the same). Colors live only in the
   customize window (`<dialog id="custom">`), never on the title.

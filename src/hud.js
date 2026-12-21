@@ -67,6 +67,33 @@ function showBanner(text, seconds = 2.5) {
   banner.until = time + seconds;
 }
 
+// One line in the very first life, for what nobody would guess. It names the keys in use.
+const HINT_KEY = "infinite-void-hinted", HINT_TIME = 14; // seconds
+let hintUntil = 0;
+function startHint() {
+  try {
+    if (localStorage.getItem(HINT_KEY)) return;
+    localStorage.setItem(HINT_KEY, "1");
+  } catch { if (hintUntil) return; /* storage can be blocked; then once for each visit */ }
+  hintUntil = time + HINT_TIME;
+}
+function updateHint() {
+  if (player.dead) hintUntil = Math.min(hintUntil, time);
+  const show = time < hintUntil && !input.help;
+  const keysNow = ["focus", "auto", "tree"].map((id) => nameOfKey(binds[id]));
+  set("hint", show && (input.touch ? "touch" : keysNow.join()), (v) => {
+    el("hint").replaceChildren();
+    if (!v) return;
+    if (input.touch) { el("hint").textContent = "Left thumb moves. Right thumb aims and shoots."; return; }
+    ["focus", "auto fire", "skill tree", "settings"].forEach((what, i) => {
+      const part = document.createElement("span"), key = document.createElement("b");
+      key.textContent = keysNow[i] || "Escape";
+      part.append(key, what);
+      el("hint").append(part);
+    });
+  });
+}
+
 function updateHud() {
   // Health, level and experience
   const full = build.level >= MAX_LEVEL;
@@ -83,6 +110,7 @@ function updateHud() {
   const evolving = updateEvolution();
   updateTree();
   updateSettings();
+  updateHint();
   const canSpend = build.points > 0 && (!evolving || input.help);
   setClass("stats", "open", input.help || canSpend);
   setClass("stats", "help", input.help);
