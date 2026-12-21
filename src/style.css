@@ -1,9 +1,19 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #08090b; }
-canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+canvas { display: block; width: 100vw; height: 100vh; 
+  /* A ring with a dot, drawn by the system so it never lags behind the mouse */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none'%3E%3Ccircle cx='12' cy='12' r='7' stroke='%23000' stroke-opacity='.5' stroke-width='3.5'/%3E%3Ccircle cx='12' cy='12' r='7' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 12 12, crosshair;
+ }
 #hud {
   position: fixed; top: 12px; left: 12px;
-  font: 13px/1.5 system-ui, sans-serif; color: rgba(255, 255, 255, 0.45);
+  font: 13px/1.5 system-ui, sans-serif; color: rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   pointer-events: none; user-select: none;
 }
-#status { color: #9fd39a; }
-#net { color: rgba(255, 255, 255, 0.4); }
+#status {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 6px; background: rgba(12, 13, 16, 0.6);
+  font: 13px/1.4 system-ui, sans-serif; color: #a9dfa4;
+  pointer-events: none; user-select: none;
+}
+#status[hidden] { display: none; }
+#net { color: rgba(255, 255, 255, 0.6); }

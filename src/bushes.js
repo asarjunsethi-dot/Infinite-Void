@@ -7,8 +7,10 @@ const bushCells = new Set();
 const blocks = [];
 
 const grass = {
-  top: ["#4fae5a", "#56b862", "#4aa756"],
-  front: ["#2f7a3c", "#33823f", "#2c7339"],
+  top: ["#4aa457", "#4fac5c", "#469d53"],
+  front: ["#2c7139", "#2f783c", "#296b36"],
+  frontLow: "#1d4d28",
+  tuft: ["#5cbb68", "#3f924c"],
   rim: "rgba(255, 255, 255, 0.14)",
   floorShade: "rgba(0, 0, 0, 0.32)",
 };
@@ -62,6 +64,17 @@ function isInBush(x, y) {
       top: grass.top[tone], front: grass.front[tone],
       ox: 0, oy: 0, vx: 0, vy: 0,
     });
+  }
+  // A few small tufts on each top, from their own seed so the shared layout stays the same
+  const tuftRand = makeRandom(99);
+  for (const t of blocks) {
+    t.tufts = [];
+    for (let n = 0; n < 3; n++) {
+      t.tufts.push({
+        x: 5 + Math.floor(tuftRand() * (CELL - 18)), y: 5 + Math.floor(tuftRand() * (CELL * TILT - 14)),
+        w: 5 + Math.floor(tuftRand() * 5), color: grass.tuft[n % 2],
+      });
+    }
   }
   blocks.sort((a, b) => a.y - b.y);
 }
@@ -139,7 +152,10 @@ function drawBushBlock(t, alpha) {
   ctx.globalAlpha = alpha;
 
   // Front face: bottom stays planted, top follows the bend
-  ctx.fillStyle = t.front;
+  const g = ctx.createLinearGradient(0, topFront, 0, base);
+  g.addColorStop(0, t.front);
+  g.addColorStop(1, grass.frontLow);
+  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(x, base);
   ctx.lineTo(x + c, base);
@@ -151,6 +167,10 @@ function drawBushBlock(t, alpha) {
   // Top face
   ctx.fillStyle = t.top;
   ctx.fillRect(x + sx, topBack, c + 0.5, topFront - topBack + 0.5);
+  for (const f of t.tufts) {
+    ctx.fillStyle = f.color;
+    ctx.fillRect(x + sx * 1.3 + f.x, topBack + f.y, f.w, 4);
+  }
   // Thin light rim on the top's front edge for a crisp block read
   ctx.fillStyle = grass.rim;
   ctx.fillRect(x + sx, topFront - 2, c + 0.5, 2);

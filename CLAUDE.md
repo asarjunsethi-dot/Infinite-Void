@@ -35,7 +35,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap) |
+| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap, effects) |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, cube drawing (`drawBlock`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
@@ -43,6 +43,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, pellets with ghost trails, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
+| `src/effects.js` | Show only: cube particles, screen shake, hit marker, dark and red screen edges |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -51,7 +52,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Player cube: size 34, height 21, hitbox circle radius 20, max speed 320
 - Health 100, 8 damage per pellet, regeneration 13 per second after 3 quiet seconds,
   respawn after 3 seconds with a 1.5 second shield
-- Pellets: speed 950, fire every 0.16 seconds while held
+  that ends early if you shoot
+- Pellets: speed 950, one shot per 0.16 seconds, whether clicking or holding
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
@@ -59,6 +61,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Art: minimal flat shaded blocks; charcoal arena floating in a black void; no scenery outside.
   Things are cubes, not rounded prisms.
+- Light comes from the upper left: brighter left faces, shadows to the lower right.
+- Aim is taken at pellet height (`shot.height`), so pellets pass exactly through the cursor.
+- Remote players are drawn ahead of their last message by their speed (`lead` in `updateNet`).
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Health bars only show while someone is below full health, and sit above the cube so they
   never cover it.
@@ -81,9 +86,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21: live site tested with two separate browsers: supabase-js loaded from jsdelivr,
   both online, positions synced, shots dealt damage and both agreed on health.
 
+- 2026-12-21 (0.12.0): two pages in local mode: aim, fire rate, damage, knock out, shield, hiding,
+  sync error and respawn position. Not yet tested over the real server.
+
 ## Open items
 
-- Damage numbers can overlap the end of a name tag for a moment; minor, not fixed yet.
 - Server side checks against cheating.
 - Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights
   feel too short (currently about 2 seconds to knock someone out).

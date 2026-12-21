@@ -2,6 +2,27 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.12.0 (2026-12-21)
+### Visuals
+- Cubes have separately lit sides (light from the upper left) and a shadow shaped like the cube
+- Faint floor tiles, so speed and direction are easy to read; brighter wall edges; soft dark screen edges
+- Bushes: deeper greens, shaded front faces and small tufts on top (same layout as before)
+- New effects: muzzle flash, impact sparks, footstep dust, falling leaves, and cubes that shatter when knocked out
+- Other players' pellets carry their cube's color; yours stay cream
+- Red screen edges when hit and while below 35 health; a small shake when hit (off if the system asks for reduced motion)
+- New ring cursor with tick marks when a pellet lands; the minimap shows which way you face
+- Hiding status moved to the bottom center; damage numbers no longer overlap name tags
+### Mechanics
+- Pellets now fly exactly through the cursor (they passed 12 pixels beside it before)
+- Clicking and holding share one fire rate. Fast clicking used to fire about three times faster than holding
+- Clicks during the cooldown are remembered, and clicks shorter than one frame are no longer lost
+- Fire rate and pellet trails no longer depend on the screen's refresh rate
+- The camera leans slightly toward the cursor
+- Moving players are shown where they are now: position error fell from about 35 to 3 pixels in a local test
+- Respawning players appear in place instead of sliding across the arena
+- The respawn shield is visible to everyone, blocked shots say "Blocked", and shooting ends your shield
+- The training dummy breaks apart and returns after 1.2 seconds
+
 ## 0.11.1 (2026-12-21)
 - Live site: https://infinite-void-wheat.vercel.app/ (deploys from `main`)
 - Verified online play on the live site with two separate browsers: library loads from jsdelivr, both connect, positions, shots and health sync
