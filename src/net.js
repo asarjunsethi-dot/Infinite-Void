@@ -28,6 +28,12 @@ const REVEAL_RANGE = 150;    // hidden players closer than this are visible, as 
 function receive(type, d) {
   if (!d || d.id === net.id) return;
   if (type === "bye") { net.remotes.delete(d.id); return; }
+  if (type === "down") {
+    const victim = net.remotes.get(d.id);
+    if (victim) victim.dead = true;
+    if (d.by === net.id && victim) showBanner(`You knocked out ${victim.name}`);
+    return;
+  }
   let r = net.remotes.get(d.id);
   if (!r) {
     if (type !== "state") return;
@@ -41,6 +47,8 @@ function receive(type, d) {
     r.tx = d.x; r.ty = d.y; r.ta = d.a;
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
+    r.hp = typeof d.hp === "number" ? d.hp : combat.maxHp;
+    r.dead = !!d.d;
   }
   if (type === "shot") {
     r.hidden = false;
@@ -65,7 +73,7 @@ function startSupabase() {
   const ch = client.channel("infinite-void-arena", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye"]) {
+  for (const ev of ["state", "shot", "bye", "down"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "sync" }, () => { net.count = Object.keys(ch.presenceState()).length; });
@@ -93,6 +101,9 @@ function startNet() {
 
 addEventListener("pagehide", () => net.send("bye", { id: net.id }));
 
+// Send our state on the next frame instead of waiting, used right after taking damage
+function sendStateNow() { net.sendTimer = 0; }
+
 function sendShot(p) {
   net.send("shot", { id: net.id, x: p.x, y: p.y, dx: p.dx, dy: p.dy });
 }
@@ -105,6 +116,7 @@ function updateNet(dt) {
       id: net.id, n: net.name, c: net.color,
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
+      hp: Math.round(player.hp), d: player.dead ? 1 : 0,
     });
   }
   // Smoothly move remote players toward their latest reported position

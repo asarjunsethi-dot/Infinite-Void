@@ -73,15 +73,19 @@ function floorRect(x, y, w, h, z = 0) {
 
 function updatePlayer(dt) {
   let ix = 0, iy = 0;
-  if (keys.has("KeyW")) iy -= 1;
-  if (keys.has("KeyS")) iy += 1;
-  if (keys.has("KeyA")) ix -= 1;
-  if (keys.has("KeyD")) ix += 1;
+  if (!player.dead) {
+    if (keys.has("KeyW") || keys.has("ArrowUp")) iy -= 1;
+    if (keys.has("KeyS") || keys.has("ArrowDown")) iy += 1;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) ix -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) ix += 1;
+  }
   const len = Math.hypot(ix, iy);
   if (len > 0) { ix /= len; iy /= len; }
 
-  player.vx += ix * player.accel * dt;
-  player.vy += iy * player.accel * dt;
+  // Turning around brakes harder, so changing direction feels snappy
+  const turning = ix * player.vx + iy * player.vy < 0 ? 1.8 : 1;
+  player.vx += ix * player.accel * turning * dt;
+  player.vy += iy * player.accel * turning * dt;
   const damp = Math.exp(-player.friction * dt);
   if (ix === 0) player.vx *= damp;
   if (iy === 0) player.vy *= damp;
@@ -94,8 +98,9 @@ function updatePlayer(dt) {
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
-  // Arena boundary: bounding circle so the rotated square never enters a wall
-  const limit = HALF - (player.size / 2) * Math.SQRT2;
+  // Bump into other players, then keep the round hitbox inside the walls
+  resolveCollisions();
+  const limit = HALF - combat.radius;
   if (player.x < -limit) { player.x = -limit; player.vx = 0; }
   if (player.x > limit)  { player.x = limit;  player.vx = 0; }
   if (player.y < -limit) { player.y = -limit; player.vy = 0; }
@@ -103,8 +108,10 @@ function updatePlayer(dt) {
 
   if (len > 0 || Math.hypot(player.vx, player.vy) > 25) player.lastActive = time;
 
-  const m = screenToWorld(mouse.x, mouse.y);
-  player.angle = Math.atan2(m.y - player.y, m.x - player.x);
+  if (!player.dead) {
+    const m = screenToWorld(mouse.x, mouse.y);
+    player.angle = Math.atan2(m.y - player.y, m.x - player.x);
+  }
 
   // Stealth: hidden only while inside a bush and still (no moving, no shooting)
   player.inBush = isInBush(player.x, player.y);
@@ -189,6 +196,9 @@ function roundedSquare(s, r) {
 function drawBlock(p, colors, alpha) {
   const s = player.size, r = player.radius, h = player.height;
   const sy = Y(p.y);
+  // Lean: the top of the block trails slightly into the direction of motion
+  const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
+  const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   ctx.globalAlpha = alpha;
 
   ctx.save();
@@ -203,7 +213,7 @@ function drawBlock(p, colors, alpha) {
   ctx.fillStyle = colors.side;
   for (let z = 0; z < h; z += 1) {
     ctx.save();
-    ctx.translate(p.x, sy - z);
+    ctx.translate(p.x + lx * z / h, sy - z + ly * z / h);
     ctx.scale(1, TILT);
     ctx.rotate(p.angle);
     roundedSquare(s, r);
@@ -212,12 +222,16 @@ function drawBlock(p, colors, alpha) {
   }
 
   ctx.save();
-  ctx.translate(p.x, sy - h);
+  ctx.translate(p.x + lx, sy - h + ly);
   ctx.scale(1, TILT);
   ctx.rotate(p.angle);
   ctx.fillStyle = colors.top;
   roundedSquare(s, r);
   ctx.fill();
+  if (p.flash > 0.02) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${(p.flash * 0.8).toFixed(3)})`;
+    ctx.fill();
+  }
   ctx.fillStyle = colors.side;
   ctx.beginPath();
   ctx.roundRect(s / 2 - 13, -4, 8, 8, 2);
@@ -229,19 +243,19 @@ function drawBlock(p, colors, alpha) {
 
 let playerAlpha = 1;
 function drawPlayer(dt) {
+  if (player.dead) return;
   // Fade toward see-through while hidden, so you can still see yourself
   playerAlpha += ((player.hidden ? 0.4 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
   drawBlock(player, playerColors[net.color], playerAlpha);
+  drawShield();
+  drawHealthBar(player.x, player.y, player.hp, "#7fe08a");
 }
 
 function drawRemote(r) {
   const colors = playerColors[r.color] || playerColors[0];
   drawBlock(r, colors, r.hidden ? 0.6 : 1);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(r.name || "Player", r.x, Y(r.y, player.height + 18));
-  ctx.textAlign = "start";
+  drawHealthBar(r.x, r.y, r.hp ?? combat.maxHp, "#ff6b6b");
+  drawNameTag(r.x, r.y, r.name || "Player");
 }
 
 function drawAimLine() {
@@ -260,7 +274,7 @@ function drawAimLine() {
 let lastStatus = "", lastNet = "";
 const netLine = document.getElementById("net");
 function updateHud() {
-  const status = player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
+  const status = player.dead ? "" : player.hidden ? "Hidden in the grass" : player.inBush ? "In the grass: stay still to hide" : "";
   if (status !== lastStatus) { hud.textContent = status; lastStatus = status; }
   const n = netStatus();
   if (n !== lastNet) { netLine.textContent = n; lastNet = n; }
@@ -273,6 +287,7 @@ function frame(now) {
   time += dt;
 
   updatePlayer(dt);
+  updateCombat(dt);
   updateShooting(dt);
   updateProjectiles(dt);
   updateNet(dt);
@@ -293,16 +308,19 @@ function frame(now) {
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
-  for (const r of net.remotes.values()) if (canSee(r)) items.push({ y: r.y, draw: () => drawRemote(r) });
+  for (const r of net.remotes.values()) if (!r.dead && canSee(r)) items.push({ y: r.y, draw: () => drawRemote(r) });
+  items.push({ y: dummy.y, draw: drawDummy });
   for (const p of projectiles) items.push({ y: p.y, draw: () => drawProjectile(p) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();
+  drawPopups();
 
   drawFrontWall(dt);
   ctx.restore();
 
   drawMinimap();
+  drawCombatOverlay();
   updateHud();
   requestAnimationFrame(frame);
 }
