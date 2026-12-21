@@ -2,6 +2,53 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.7.0 (2026-12-21)
+### Multiplayer
+- Multiplayer through Supabase Realtime broadcast and presence (no database tables needed)
+- Players share position, facing, movement, hidden state and shots 15 times per second; remote players are smoothed
+- Each player gets a random name and one of five block colors; names show above other players
+- Hidden players are invisible to others unless they come within 150 pixels (like Brawl Stars); other players' movement also parts the grass
+- Players who close the tab, or send nothing for 4 seconds, are removed
+- Without Supabase settings (src/config.js) the game runs in a local mode that links tabs of the same browser, for testing
+- Minimap shows other players you can currently see
+### Grass graphics
+- Bushes redrawn as dense overlapping rounded leaves with lit tips, a green bed, a dark front edge and a floor shadow, in the flat block style
+
+## 0.6.0 (2026-12-21)
+### Mechanics
+- Shooting: click to fire a small rounded arrow pellet toward the mouse; hold to keep firing (about 6 per second)
+- Pellets have a ghost trail, a floor shadow, and pop with a small ring when they hit a wall
+- Grass patches (22 seeded patches) you can hide in: stand still inside for about half a second to become hidden; moving or shooting reveals you
+- While inside grass, nearby grass turns see-through and the player fades so you can still see yourself
+- Grass physics: tufts bend away when you walk through and spring back; pellets flick the grass they pass through; gentle idle sway
+- `player.hidden` flag ready for future enemies to check
+### Visuals
+- Removed islands, trees and all scenery outside the arena; outside is now a black void
+- Arena restyled in charcoal and grey tones; floor is one consistent shade (tiles removed)
+- Minimap is smaller and minimal: arena outline and player dot only
+
+## 0.5.0 (2026-12-21)
+- Minimap in the top right corner: arena with walls, nearby islands, a white box for what the camera shows, and the player as a gold dot with a facing tick
+- Minimap shrinks on narrow screens (at most 30 percent of the width)
+
+## 0.4.0 (2026-12-21)
+- Scenery: about 160 floating islands and stones in the sea around the arena, some carrying coral pillars with gold caps, blocky trees or stacked cubes
+- Islands gently bob and fade down into the water; light glints shimmer on the sea
+- Layout is seeded, so it is the same on every load; scenery is decorative only and does not collide
+
+## 0.3.0 (2026-12-21)
+- Art style: minimal pastel blocks with flat shading, inspired by soft isometric puzzle game palettes
+- Three quarter top down camera: heights drawn upward so blocks read as 3D while W stays "up" on screen
+- Player is now an extruded golden rounded block with a ground shadow
+- Arena is a sandstone tiled platform with coral walls (top and front faces), floating over a teal sea
+- South wall correctly hides the player when standing behind it
+
+## 0.2.0 (2026-12-21)
+- Arena: giant 4000 by 4000 square arena with a grid floor and a center mark
+- Boundary walls the player cannot cross (uses the rotated square's full reach, so no corner pokes through)
+- Camera follows the player smoothly; mouse aim now works in world space
+- Space outside the arena is drawn as darker void
+
 ## 0.1.0 (2026-12-21)
 - Player: rounded square that moves in any direction with W, A, S, D
 - Movement uses acceleration, friction and a speed cap; diagonals are normalized

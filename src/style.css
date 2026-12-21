@@ -1,7 +1,9 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #08090b; }
 canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
 #hud {
   position: fixed; top: 12px; left: 12px;
-  font: 13px/1.4 system-ui, sans-serif; color: #8a93a6;
+  font: 13px/1.5 system-ui, sans-serif; color: rgba(255, 255, 255, 0.45);
   pointer-events: none; user-select: none;
 }
+#status { color: #9fd39a; }
+#net { color: rgba(255, 255, 255, 0.4); }
