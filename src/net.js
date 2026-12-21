@@ -57,6 +57,7 @@ function receive(type, d) {
 }
 
 function startLocalMode(reason) {
+  if (net.mode === "local") return;
   net.mode = "local";
   net.reason = reason;
   try {
@@ -76,18 +77,21 @@ function startSupabase() {
   for (const ev of ["state", "shot", "bye", "down"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
-  ch.on("presence", { event: "sync" }, () => { net.count = Object.keys(ch.presenceState()).length; });
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
   ch.subscribe((status) => {
     if (status === "SUBSCRIBED") {
       net.mode = "online";
       net.send = (type, payload) => ch.send({ type: "broadcast", event: type, payload });
       ch.track({ name: net.name });
-    } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-      net.mode = "error";
-      net.send = () => {};
+    } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && net.mode !== "online") {
+      client.removeChannel(ch);
+      startLocalMode("server unreachable");
     }
   });
+  // Give up on the server if it has not answered in 8 seconds
+  setTimeout(() => {
+    if (net.mode === "starting") { client.removeChannel(ch); startLocalMode("server unreachable"); }
+  }, 8000);
 }
 
 function startNet() {
@@ -130,7 +134,8 @@ function updateNet(dt) {
     da = Math.atan2(Math.sin(da), Math.cos(da));
     r.angle += da * k;
   }
-  if (net.mode !== "online") net.count = net.remotes.size + 1;
+  // Count everyone we are hearing from, plus ourselves
+  net.count = net.remotes.size + 1;
 }
 
 function canSee(r) {
