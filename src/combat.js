@@ -6,6 +6,7 @@ const combat = {
   pelletRadius: 5,   // hitbox of a pellet
   maxHp: 100,
   damage: 8,         // per pellet: 13 hits to knock someone out
+  low: 35,           // at or below this your health bar and the screen edges turn red
   regenDelay: 3,     // seconds without shooting or being hit before health regenerates
   regenRate: 13,     // health per second while regenerating
   respawn: 3,        // seconds before you come back
@@ -206,9 +207,11 @@ function updateCombat(dt) {
 }
 
 // ---------- Drawing ----------
-// Health bars only show while someone is hurt: they fade in on damage and fade out
-// once health is full again. A pale "recent damage" segment drains behind the bar.
-const BAR_LIFT = 20; // gap between the top of the block and the bar, so it never covers the block
+// Three separate places, so nothing piles up: names above a block, health below it, damage numbers
+// to its right. Your own health is not on the block at all: it is a fixed bar at the bottom center.
+// Other players' bars only show while they are hurt. A pale "recent damage" part drains behind.
+const NAME_LIFT = 22; // gap between the top of a block and its name
+const BAR_DROP = 32;  // floor distance from the center of a block down to its bar
 
 function updateBar(e, dt) {
   const hp = e.hp ?? combat.maxHp;
@@ -218,36 +221,57 @@ function updateBar(e, dt) {
   else e.trail += (hp - e.trail) * (1 - Math.exp(-3 * dt));
 }
 
-function drawHealthBar(e, color) {
+// One rounded bar in a dark tray, used for everyone
+function paintBar(x, y, w, h, e, color) {
+  const hp = Math.max(0, e.hp ?? combat.maxHp) / combat.maxHp;
+  const recent = Math.max(hp, (e.trail || 0) / combat.maxHp);
+  const part = (px, py, pw, ph, fill) => {
+    if (pw <= 0) return;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, ph / 2);
+    ctx.fill();
+  };
+  part(x - 2, y - 2, w + 4, h + 4, "rgba(12, 13, 16, 0.7)");
+  part(x, y, w * recent, h, "rgba(255, 255, 255, 0.5)");
+  part(x, y, w * hp, h, color);
+}
+
+function drawHealthBar(e) {
   const a = e.barAlpha || 0;
   if (a < 0.02) return;
-  const w = 34, h = 4;
-  const x = e.x + (e.kx || 0) - w / 2;
-  const top = Y(e.y, player.height + BAR_LIFT);
-  const hp = Math.max(0, e.hp ?? combat.maxHp);
   ctx.globalAlpha = a;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-  ctx.beginPath();
-  ctx.roundRect(x - 1, top - 1, w + 2, h + 2, 3);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-  ctx.beginPath();
-  ctx.roundRect(x, top, w * Math.max(hp, e.trail || 0) / combat.maxHp, h, 2);
-  ctx.fill();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, top, w * hp / combat.maxHp, h, 2);
-  ctx.fill();
+  paintBar(e.x - 20, Y(e.y + BAR_DROP), 40, 4, e, "#ff6b6b");
   ctx.globalAlpha = 1;
 }
 
-// Names sit above the bar's spot whether or not the bar is showing, so they never jump
 function drawNameTag(e, name) {
-  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
   ctx.font = "11px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(name, e.x + (e.kx || 0), Y(e.y, player.height + BAR_LIFT + 8));
+  ctx.fillText(name, e.x, Y(e.y, player.height + NAME_LIFT));
   ctx.textAlign = "start";
+}
+
+// Names and bars are drawn after the grass and blocks, so they are never cut in half
+function drawLabels() {
+  const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r));
+  if (!dummy.dead) list.push(dummy);
+  for (const e of list) {
+    drawHealthBar(e);
+    drawNameTag(e, e.name || "Player");
+  }
+}
+
+// Screen space: your own health, always in the same place
+function drawOwnHealth() {
+  if (player.dead) return;
+  const w = Math.min(220, innerWidth * 0.5), h = 10;
+  const x = innerWidth / 2 - w / 2, y = innerHeight - 34;
+  paintBar(x, y, w, h, player, player.hp <= combat.low ? "#ff6b6b" : "#7fe08a");
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.fillText(String(Math.ceil(player.hp)), x + w + 10, y + 9);
 }
 
 function drawShield(e) {
@@ -263,14 +287,12 @@ function drawShield(e) {
 
 function drawDummy() {
   drawBlock(dummy, dummy.colors, 1);
-  drawHealthBar(dummy, "#ff6b6b");
-  drawNameTag(dummy, dummy.name);
 }
 
 function drawPopups() {
   ctx.font = "bold 13px system-ui, sans-serif";
   for (const p of popups) {
-    // Right of the block and below the name tag's height, so it never covers the name or the bar
+    // Right of the block, between the heights of the name and the bar
     const x = p.target.x + 30, y = Y(p.target.y, 4 + p.age * 30);
     ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";

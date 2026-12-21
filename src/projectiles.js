@@ -9,7 +9,8 @@ const shot = {
   height: 12,       // how high above the floor pellets fly (about mid height of a block)
   trail: 8,         // ghost copies kept behind each pellet
   trailGap: 14,     // distance between ghost copies, the same on every screen refresh rate
-  life: 2.5,        // seconds before a pellet disappears on its own
+  range: 500,       // how far a pellet reaches, measured from the center of the shooter
+  muzzle: 25,       // distance from the center of a block to the end of its barrel
 };
 let fireTimer = 0;
 
@@ -24,8 +25,8 @@ function updateShooting(dt) {
   fireTimer = Math.max(fireTimer, -dt) + shot.cooldown;
 
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
-  const start = player.size / 2 + 8;
-  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, age: 0, trail: [], owner: net.id };
+  const start = shot.muzzle;
+  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, dist: start, trail: [], owner: net.id };
   projectiles.push(p);
   sendShot(p);
   kick(player, -dx, -dy, 4); // recoil: the block jolts back from the shot
@@ -42,9 +43,11 @@ function updateProjectiles(dt) {
     if (!ghost || Math.hypot(p.x - ghost.x, p.y - ghost.y) >= shot.trailGap) p.trail.push({ x: p.x, y: p.y });
     if (p.trail.length > shot.trail) p.trail.shift();
     const x0 = p.x, y0 = p.y;
-    p.x += p.dx * shot.speed * dt;
-    p.y += p.dy * shot.speed * dt;
-    p.age += dt;
+    // The last step is cut short, so the reach is exact at any frame rate
+    const step = Math.min(shot.speed * dt, shot.range - p.dist);
+    p.x += p.dx * step;
+    p.y += p.dy * step;
+    p.dist += step;
     pushGrass(p.x, p.y, p.dx, p.dy);
     if (isInBush(p.x, p.y) && Math.random() < 14 * dt) leaf(p.x, p.y, p.dx, p.dy);
 
@@ -61,7 +64,9 @@ function updateProjectiles(dt) {
       impacts.push({ x: wx, y: wy, age: 0 });
       sparks(wx, wy, p.dx, p.dy, "#9a9fab");
     }
-    if (hitWall || p.age > shot.life) projectiles.splice(i, 1);
+    const spent = p.dist >= shot.range;
+    if (spent && !hitWall) sparks(p.x, p.y, -p.dx * 0.5, -p.dy * 0.5, p.color || "#ffe4a8", 3); // fizzles out
+    if (hitWall || spent) projectiles.splice(i, 1);
   }
   for (let i = impacts.length - 1; i >= 0; i--) {
     impacts[i].age += dt;
@@ -82,6 +87,7 @@ function arrowPath(scale) {
 function drawProjectile(p) {
   const angle = Math.atan2(p.dy * TILT, p.dx);
   const n = p.trail.length;
+  const left = Math.min(1, 0.35 + (shot.range - p.dist) / 120); // shrinks near the end of its range
 
   // Ghost trail: older copies are smaller and fainter
   for (let i = 0; i < n; i++) {
@@ -108,7 +114,7 @@ function drawProjectile(p) {
   ctx.translate(p.x, Y(p.y, shot.height));
   ctx.rotate(angle);
   ctx.fillStyle = p.color || "#fff1cf"; // other players' pellets carry their color
-  arrowPath(1);
+  arrowPath(left);
   ctx.fill();
   ctx.restore();
 }

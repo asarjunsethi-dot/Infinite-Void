@@ -111,8 +111,8 @@ function drawScreenEdges() {
   ctx.globalAlpha = 0.4;
   ctx.fillRect(0, 0, innerWidth, innerHeight);
 
-  // Red edges: a pulse when hit, and a steady warning below 35 health
-  const low = player.dead ? 0 : Math.max(0, 1 - player.hp / 35) * 0.45;
+  // Red edges: a pulse when hit, and a steady warning below the low health mark
+  const low = player.dead ? 0 : Math.max(0, 1 - player.hp / combat.low) * 0.45;
   const red = Math.min(0.6, low + effects.hurt * 0.25);
   if (red > 0.01) {
     ctx.fillStyle = edge.red;
