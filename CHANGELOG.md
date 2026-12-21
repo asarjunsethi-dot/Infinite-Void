@@ -2,6 +2,20 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.11.0 (2026-12-21)
+### Interface
+- Health bars only appear while someone is below full health, fade in when hit, and fade out once health is full again
+- Health bars are smaller and sit in a gap above the cube, so they never cover the character
+- A pale "recent damage" segment drains behind the bar so you can read how much a burst took
+- Name tags are smaller and stay in a fixed spot above the bar
+### Feel
+- Recoil: your cube jolts back a few pixels when you fire; other players' cubes do too when they fire
+- Flinch: a cube that is hit is nudged in the direction of the pellet
+- Player is now a crisp cube (nearly square corners, true cube proportions for this camera) instead of a rounded prism
+- Bush blocks resized to match the cube, still tall enough to hide a player
+### Notes
+- Added `CLAUDE.md`, the notes file every new Claude session reads first, with instructions to keep it updated after every task
+
 ## 0.10.0 (2026-12-21)
 - Connected the game to the Infinite Void Supabase project, so online multiplayer is on wherever the game is hosted on its own domain (Vercel)
 - If Supabase cannot be reached (an error, or no answer within 8 seconds), the game falls back to local mode instead of stopping

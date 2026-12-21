@@ -52,6 +52,7 @@ function receive(type, d) {
   }
   if (type === "shot") {
     r.hidden = false;
+    kick(r, -d.dx, -d.dy, 4);
     projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, age: 0, trail: [], owner: d.id });
   }
 }

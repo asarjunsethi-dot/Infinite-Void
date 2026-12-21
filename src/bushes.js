@@ -58,7 +58,7 @@ function isInBush(x, y) {
     const tone = Math.floor(rand() * 3);
     blocks.push({
       x: -HALF + i * CELL, y: -HALF + j * CELL, i, j,
-      h: 34 + Math.floor(rand() * 3) * 5,
+      h: 27 + Math.floor(rand() * 3) * 5, // taller than a player cube so it fully hides them
       top: grass.top[tone], front: grass.front[tone],
       ox: 0, oy: 0, vx: 0, vy: 0,
     });

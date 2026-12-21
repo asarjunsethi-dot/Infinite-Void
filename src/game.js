@@ -27,7 +27,7 @@ const HALF = arena.size / 2;
 const player = {
   x: (Math.random() - 0.5) * 500, y: (Math.random() - 0.5) * 500,
   vx: 0, vy: 0,
-  size: 36, radius: 9, height: 22,
+  size: 34, radius: 3, height: 21, // a cube: this camera shows heights at about 0.6 of their length
   angle: 0,
   maxSpeed: 320, accel: 2200, friction: 10,
   lastActive: -10,   // time of the last move or shot, used for hiding
@@ -195,14 +195,16 @@ function roundedSquare(s, r) {
 // Draws any player block: you or someone else. colors: { top, side }
 function drawBlock(p, colors, alpha) {
   const s = player.size, r = player.radius, h = player.height;
-  const sy = Y(p.y);
+  // Recoil and flinch: a short kick away from where the block was pushed
+  const bx = p.x + (p.kx || 0), by = p.y + (p.ky || 0);
+  const sy = Y(by);
   // Lean: the top of the block trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
   const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   ctx.globalAlpha = alpha;
 
   ctx.save();
-  ctx.translate(p.x + 4, sy + 4);
+  ctx.translate(bx + 4, sy + 4);
   ctx.scale(1, TILT);
   ctx.fillStyle = palette.shadow;
   ctx.beginPath();
@@ -213,7 +215,7 @@ function drawBlock(p, colors, alpha) {
   ctx.fillStyle = colors.side;
   for (let z = 0; z < h; z += 1) {
     ctx.save();
-    ctx.translate(p.x + lx * z / h, sy - z + ly * z / h);
+    ctx.translate(bx + lx * z / h, sy - z + ly * z / h);
     ctx.scale(1, TILT);
     ctx.rotate(p.angle);
     roundedSquare(s, r);
@@ -222,7 +224,7 @@ function drawBlock(p, colors, alpha) {
   }
 
   ctx.save();
-  ctx.translate(p.x + lx, sy - h + ly);
+  ctx.translate(bx + lx, sy - h + ly);
   ctx.scale(1, TILT);
   ctx.rotate(p.angle);
   ctx.fillStyle = colors.top;
@@ -248,14 +250,14 @@ function drawPlayer(dt) {
   playerAlpha += ((player.hidden ? 0.4 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
   drawBlock(player, playerColors[net.color], playerAlpha);
   drawShield();
-  drawHealthBar(player.x, player.y, player.hp, "#7fe08a");
+  drawHealthBar(player, "#7fe08a");
 }
 
 function drawRemote(r) {
   const colors = playerColors[r.color] || playerColors[0];
   drawBlock(r, colors, r.hidden ? 0.6 : 1);
-  drawHealthBar(r.x, r.y, r.hp ?? combat.maxHp, "#ff6b6b");
-  drawNameTag(r.x, r.y, r.name || "Player");
+  drawHealthBar(r, "#ff6b6b");
+  drawNameTag(r, r.name || "Player");
 }
 
 function drawAimLine() {
