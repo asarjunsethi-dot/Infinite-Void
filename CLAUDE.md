@@ -101,7 +101,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
 - Title and knocked out screens: the user went back and forth (0.16.0 to 0.19.0). What stands: no cards on
-  the title and no percentages; four tanks, one tradeoff `line`, six slim numbers colored against Normal, name, Play,
+  the title and no percentages; four tanks, one tradeoff `line`, four plain bars colored against Normal (Health,
+  Damage per second, Range, Speed; no figures, user request 0.20.0), name, Play,
   Customize. Colors live only in the customize window (`<dialog id="custom">`), never on the title.
 - Knocked out: name, one summary line, two choices with pictures. Respawn (same class, half the level) or
   Home (level 1, choose everything again). No class choice there.

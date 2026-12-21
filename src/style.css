@@ -96,15 +96,11 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
 .class canvas { width: 100%; height: 96px; pointer-events: none; }
 .class span { font-size: 15px; font-weight: 700; color: #fff; }
 
-#traits { display: grid; grid-template-columns: repeat(6, 88px); gap: 12px 20px; }
-#traits div { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-#traits strong { font-size: 17px; line-height: 1.1; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
-#traits i { position: relative; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+#traits { display: grid; grid-template-columns: repeat(4, minmax(0, 96px)); gap: 20px; width: 100%; justify-content: center; }
+#traits div { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+#traits i { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
 #traits b { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.6); transition: width 0.2s; }
-#traits u { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; }
-#traits .better strong { color: var(--gold); }
 #traits .better b { background: var(--gold); }
-#traits .worse strong { color: var(--red); }
 #traits .worse b { background: var(--red); }
 
 #identity { margin: 6px 0; }
@@ -165,7 +161,7 @@ body:not(.playing) :is(#net, #banner, #dock) { display: none; }
   #classes { gap: 0; }
   .class { width: min(96px, 23vw); }
   .class canvas { height: 76px; }
-  #traits { grid-template-columns: repeat(3, 88px); }
+  #traits { gap: 12px; }
   .buttons { flex-direction: column; gap: 8px; }
   #choices { gap: 10px; }
   #choices button { width: min(170px, 44vw); }

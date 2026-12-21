@@ -67,27 +67,26 @@ function paintClasses() {
   });
 }
 
-// The numbers of the chosen class. Gold is better than Normal, red is worse; the notch marks Normal.
+// Four bars for the chosen class. Gold is better than Normal, red is worse, white is about the same.
+// Damage is per second, so slow heavy shots and fast light ones compare fairly.
 const traits = [
   ["Health", (c) => c.health],
-  ["Damage", (c) => c.damage * c.pellets],
-  ["Shots a second", (c) => 1 / c.rate],
+  ["Damage", (c) => c.damage * c.pellets / c.rate],
   ["Range", (c) => c.range],
   ["Speed", (c) => c.speed],
-  ["Size", (c) => c.radius * 2, true], // smaller is harder to hit
 ];
-const traitBars = traits.map(([label, value, lessIsBetter]) => {
+const traitBars = traits.map(([label, value]) => {
   const row = document.createElement("div");
-  row.innerHTML = `<span>${label}</span><strong></strong><i><b></b><u></u></i>`;
+  row.innerHTML = `${label}<i><b></b></i>`;
   el("traits").append(row);
-  const [number, fill, notch] = ["strong", "b", "u"].map((tag) => row.querySelector(tag));
+  const fill = row.querySelector("b");
   const most = Math.max(...classList.map(value)), normal = value(classList[0]);
-  notch.style.left = 100 * normal / most + "%";
   return (c) => {
-    const v = value(c), gain = (v - normal) * (lessIsBetter ? -1 : 1);
-    number.textContent = Number.isInteger(v) ? v : v.toFixed(1);
-    row.className = gain > 0 ? "better" : gain < 0 ? "worse" : "";
-    fill.style.width = 100 * v / most + "%";
+    const gain = value(c) / normal - 1;
+    row.className = gain > 0.05 ? "better" : gain < -0.05 ? "worse" : "";
+    row.setAttribute("aria-label", `${label}: ${gain > 0.05 ? "better than" : gain < -0.05 ? "worse than" : "same as"} Normal`);
+    row.setAttribute("role", "img");
+    fill.style.width = 100 * value(c) / most + "%";
   };
 });
 

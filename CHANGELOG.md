@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.20.0 (2026-12-21): four simple class bars
+- The title shows four bars for the chosen class instead of six numbers: Health, Damage, Range, Speed.
+  Gold is better than Normal, red is worse, white is within 5 percent. No figures, no notch.
+- Damage is now per second, so slow heavy shots and fast light ones compare fairly.
+
 ## 0.19.0 (2026-12-21): better knocked out screen, class numbers, customize window
 - Knocked out: the opponent's name in their color, one line about your life, and two choices that show what
   you get: your own tank at half your level, or any tank at level 1. The arena stays in view for half a
