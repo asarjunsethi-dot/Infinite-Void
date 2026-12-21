@@ -11,21 +11,30 @@ const levelCost = (level) => 30 + level * 30;            // experience from this
 const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level
 const knockOutXp = (level) => 60 + 40 * level;           // what a player of this level is worth
 
-// effect: what n ranks do to the numbers of class c. note: the one line shown while Tab is held
+// effect: what n ranks do to the numbers of class c. note: the one line shown with the skill tree
 const statList = [
   { id: "power", name: "Power",
-    effect: (n, c) => ({ damage: c.damage * (1 + 0.09 * n), body: c.body + 3 * n }),
+    effect: (n, c) => ({ damage: c.damage * (1 + 0.08 * n), body: c.body + 3 * n }),
     note: (t, c) => `${c.pellets > 1 ? c.pellets + " times " : ""}${t.damage.toFixed(1)} damage` },
   { id: "tempo", name: "Tempo",
-    effect: (n, c) => ({ rate: c.rate / (1 + 0.08 * n), pellet: c.pellet * (1 + 0.05 * n) }),
+    effect: (n, c) => ({ rate: c.rate / (1 + 0.08 * n) }),
     note: (t) => `${(1 / t.rate).toFixed(1)} shots a second` },
   { id: "armor", name: "Armor",
-    effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.15 * n)), regen: c.regen * (1 + 0.2 * n) }),
+    effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.08 * n)), regen: c.regen * (1 + 0.15 * n) }),
     note: (t) => `${t.health} health` },
   { id: "speed", name: "Speed",
-    effect: (n, c) => ({ speed: c.speed * (1 + 0.045 * n) }),
-    note: (t) => `${Math.round(t.speed)} speed` },
+    effect: (n, c) => ({ speed: c.speed * (1 + 0.06 * n), pellet: c.pellet * (1 + 0.08 * n) }),
+    note: (t) => `${Math.round(t.speed)}, faster shots` },
 ];
+
+// The most that ranks can multiply a number by. Messages from other players are held to it (net.js)
+const mostGain = (key) => {
+  for (const s of statList) {
+    const best = s.effect(MAX_RANK, { [key]: 1000 })[key]; // 1000, because health is rounded
+    if (best) return best / 1000 + 0.001;
+  }
+  return 1;
+};
 
 const build = { level: 1, xp: 0, points: 0, stats: {} };
 const tune = {};

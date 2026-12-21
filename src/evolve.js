@@ -43,7 +43,6 @@ function autoTarget(range) {
   for (const r of net.remotes.values()) if (!r.dead && !r.hidden && !r.shield) consider(r);
   if (best) return best;
   if (time - player.lastShot > 1.5) return null;
-  if (!dummy.dead) consider(dummy);
   for (const s of shapes) if (standing(s)) consider(s);
   return best;
 }
@@ -52,8 +51,7 @@ function autoTarget(range) {
 function strike(e, amount, dx, dy) {
   if (e.kind) { effects.hitMarker = 1; playSound("hit"); hurtShape(e, amount, true); return; }
   confirmHit(e, e.shield, amount);
-  if (e === dummy) hurtDummy(amount, dx, dy);
-  else if (!e.shield) { e.flash = 1; kick(e, dx, dy, 3); }
+  if (!e.shield) { e.flash = 1; kick(e, dx, dy, 3); }
 }
 
 // ---------- Guns: auto turret and rockets ----------
@@ -71,7 +69,7 @@ function receiveGun(r, d) {
   const id = gunKinds[d.g], c = classOf(r);
   if (!id || !c.parts?.includes(id) || !Number.isFinite(d.a[0])) return;
   const gun = partList[id].gun;
-  const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * 1.54), range: gun.range || c.range };
+  const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * mostGain("damage")), range: gun.range || c.range };
   projectiles.push(makePellet({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a[0], power, glowOf(playerColors[r.color])));
   if (id === "turret") r.gunAngle = d.a[0];
   playSound(id === "rockets" ? "rocket" : "auto", r.x, r.y);
@@ -104,7 +102,6 @@ function rocketHit(p, x0, y0) {
   const near = (e) => segmentHits(x0, y0, p.x, p.y, e.x, e.y, (e.radius || combat.radius) + combat.pelletRadius);
   let hit = p.owner !== net.id && !player.dead && near(player) ? player : null;
   if (!hit) for (const r of net.remotes.values()) if (!r.dead && r.id !== p.owner && near(r)) { hit = r; break; }
-  if (!hit && !dummy.dead && near(dummy)) hit = dummy;
   hit ||= shapeTouching(x0, y0, p.x, p.y, combat.pelletRadius);
   if (!hit) return false;
   touch(p, hit);
@@ -132,7 +129,6 @@ function explode(p) {
     else if (!e.shield) e.flash = 1;
   }
   if (!mine) return;
-  if (!dummy.dead && part(dummy)) strike(dummy, p.damage * part(dummy), ...away(dummy));
   for (const s of shapes) if (standing(s) && part(s)) strike(s, p.damage * part(s), ...away(s));
 }
 
@@ -148,7 +144,7 @@ function receiveDrone(r, m) {
   const d = r.drones?.[m.i];
   if (!d || !hasPart(r, "drones")) return;
   const target = m.t === net.id ? player : typeof m.t === "number" ? shapes[m.t] : net.remotes.get(m.t);
-  if (target) launchDrone(r, d, target, limited(m.m, partList.drones.drone.damage, partList.drones.drone.damage * 1.54));
+  if (target) launchDrone(r, d, target, limited(m.m, partList.drones.drone.damage, partList.drones.drone.damage * mostGain("damage")));
 }
 
 function updateDrones(e, dt) {
@@ -182,7 +178,7 @@ function updateDrones(e, dt) {
     if (!target) continue;
     d.ready = time + k.wait;
     launchDrone(player, d, target, k.damage * powerGain());
-    if (target !== dummy) net.send("drone", { id: net.id, i: d.i, t: target.kind ? target.slot : target.id, m: +d.damage.toFixed(2) });
+    net.send("drone", { id: net.id, i: d.i, t: target.kind ? target.slot : target.id, m: +d.damage.toFixed(2) });
   }
 }
 

@@ -66,34 +66,10 @@ function paintClasses() {
   });
 }
 
-// Four bars for the chosen class. Gold is better than Normal, red is worse, white is about the same.
-// Damage is per second, so slow heavy shots and fast light ones compare fairly.
-const traits = [
-  ["Health", (c) => c.health],
-  ["Damage", (c) => c.damage * c.pellets / c.rate],
-  ["Range", (c) => c.range],
-  ["Speed", (c) => c.speed],
-];
-const traitBars = traits.map(([label, value]) => {
-  const row = document.createElement("div");
-  row.innerHTML = `${label}<i><b></b></i>`;
-  el("traits").append(row);
-  const fill = row.querySelector("b");
-  const most = Math.max(...classList.map(value)), normal = value(classList[0]);
-  return (c) => {
-    const gain = value(c) / normal - 1;
-    row.className = gain > 0.05 ? "better" : gain < -0.05 ? "worse" : "";
-    row.setAttribute("aria-label", `${label}: ${gain > 0.05 ? "better than" : gain < -0.05 ? "worse than" : "same as"} Normal`);
-    row.setAttribute("role", "img");
-    fill.style.width = 100 * value(c) / most + "%";
-  };
-});
-
 function chooseClass(i) {
   profile.cls = i;
   picks[i].pick.checked = true;
   setText("classLine", classList[i].line);
-  traitBars.forEach((show) => show(classList[i]));
   applyProfile();
 }
 
@@ -125,6 +101,7 @@ function choosePaint(part, i) {
 el("name").placeholder = spareName;
 el("name").value = profile.name;
 el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.value); applyProfile(); });
+el("version").textContent = "Version " + boot.version;
 chooseClass(profile.cls);
 choosePaint("color", profile.color);
 
@@ -141,6 +118,7 @@ function openTitle() {
   player.away = player.dead = true;
   setLevel(1);
   releaseInput();
+  net.send("hello", { id: net.id }); // someone in the arena answers with where the shapes stand
   showScreen("title");
 }
 
@@ -151,7 +129,7 @@ function enterArena(firstLife) {
   player.away = false;
   if (firstLife) player.cls = profile.cls;
   applyBuild();
-  respawn(firstLife);
+  respawn();
   showScreen(null);
 }
 
@@ -160,14 +138,19 @@ el("respawn").addEventListener("click", () => { if (canReturn()) enterArena(fals
 el("home").addEventListener("click", openTitle);
 el("customize").addEventListener("click", () => el("custom").showModal());
 el("customDone").addEventListener("click", () => el("custom").close());
-el("custom").addEventListener("click", (e) => { if (e.target === el("custom")) el("custom").close(); }); // outside the window
+// A click beside an open window closes it
+const isOutside = (e) => {
+  const box = e.currentTarget.getBoundingClientRect();
+  return e.target === e.currentTarget && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+};
+el("custom").addEventListener("click", (e) => { if (isOutside(e)) el("custom").close(); });
 const canReturn = () => phase === "play" && player.dead && time >= player.respawnAt;
 
 // Keys on the screens: 1 to 4 choose a class on the title, Enter or Space starts or respawns
 addEventListener("keydown", (e) => {
   const typing = e.target === el("name");
   const onScreen = phase === "title" || (phase === "play" && player.dead);
-  if (!onScreen || typing || el("custom").open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!onScreen || typing || windowOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
   if (n && phase === "title") chooseClass(n[1] - 1);
   // A focused button or link handles its own Enter and Space

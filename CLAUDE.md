@@ -19,7 +19,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## How to work on it
 
-- **Every change**: add an entry at the top of `CHANGELOG.md` (version, date, what changed),
+- **Every change**: add an entry at the top of `CHANGELOG.md` (version, date, what changed), set the same
+  version in `boot.version` (`src/boot.js`, shown at the bottom of the title),
   commit, push to the working branch, and open a pull request into `main`. One feature per
   pull request. Only merge when the user asks.
 - **After every task**, give the user links to test it:
@@ -39,27 +40,29 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree). Game scripts carry `data-game`; their number is `boot.files` |
-| `src/boot.js` | Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree, settings). Game scripts carry `data-game`; their number is `boot.files` |
+| `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` (choices of each class), `formOf`, how each part looks |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, auto turret, drones, rockets, shield, boost, their messages |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open) |
+| `src/settings.js` | Settings window: sound, one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
+| `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
-| `src/input.js` | Mouse, keyboard and touch turned into one `input` object. Add new controls here |
+| `src/input.js` | Mouse, keyboard and touch turned into one `input` object. The `actions` list and the keys in use (`binds`). Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
-| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, recoil (`kick`), health bars, training dummy |
+| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick`), health bars |
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
 | `src/effects.js` | Show only: cube particles, rings, arrivals (`arrive`), hit direction, screen shake, glows (`drawGlow`), screen edges (`#shade`, `#hurt`) |
 | `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
-| `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, controls, messages |
+| `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -104,14 +107,15 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Three quarter view instead of isometric, so W is always up on screen and mouse aim is direct.
 - Your own health is a fixed bar at the bottom center (the user found bars near the cube cluttered).
   Others: name above, bar below (only while hurt), damage numbers to the right.
-- Title and knocked out screens: the user went back and forth (0.16.0 to 0.19.0). What stands: no cards on
-  the title and no percentages; four tanks, one tradeoff `line`, four plain bars colored against Normal (Health,
-  Damage per second, Range, Speed; no figures, user request 0.20.0), name, Play,
-  Customize. Colors live only in the customize window (`<dialog id="custom">`), never on the title.
+- The user asked (0.24.0) for a much simpler interface with minimal visuals. Everything on the glass is flat: no block
+  edges, icons, health number or control hints. Controls live only in the settings, behind the gear.
+- Title: four tanks, one tradeoff `line`, name, Play, Customize as plain words, version at the bottom. No cards, percentages
+  or bars (bars were asked for in 0.20.0 and removed in 0.24.0, because the line says the same). Colors live only in the
+  customize window (`<dialog id="custom">`), never on the title.
 - Knocked out: name, Respawn (same class, half the level), Home (level 1, choose everything again), and the
   level under each. Pictures and a life summary were tried twice and removed. No class choice there.
 - Screen layout: one centered column (`--column`), same left and right edge for everything, 8 pixel grid,
-  grown by `--ui` from `boot.js`. Buttons (`.go`) are arena blocks: lit top, darker front, sink when pressed.
+  grown by `--ui` from `boot.js`. One filled gold button for the main step, dark ones beside it, `.plain` words for the rest.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
@@ -120,15 +124,18 @@ Current version: see the top entry of `CHANGELOG.md`.
   Fine for testing; needs server checks before a public release (open item).
 - Speed: painting is nearly all of a frame, game logic about 3 percent. Paint a thing once and reuse it
   (`pictureOf`, `streakOf`, `fade`, `shade`) before anything else. Full screen effects are page elements.
-- Class balance is set by simulated duels, not by feel. Averages near 50 percent for good players; Shotgun wins
+- `tools/balance.js` compares choices inside one class. It gives no verdict between classes on purpose: that result swings
+  from 14 to 66 percent for Sniper with how people are assumed to move. Class numbers were left alone in 0.24.0.
+- Class balance was set by simulated duels (0.22.0), not by feel. Averages near 50 percent for good players; Shotgun wins
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
 - Automatic parts hold fire while you are hidden, and attack shapes only while you shoot yourself.
-- Evolution uses Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
-- The training dummy is local only, for testing combat alone.
+- Evolution starts on Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
+- No training dummy (removed at the user's request in 0.24.0). Every life starts at a random clear spot (`clearSpot`). The title
+  sends `hello`, and the arena answers with the shapes, so that the spot is right.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-4`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-5`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -176,6 +183,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.23.0): every part between two players in local mode; turret, drones and rockets also over the real server
   in a test channel; false claims about parts refused; cards and tree by mouse, keyboard and emulated phone, both ways up.
   Balance of parts by simulation only. Spiked body is the weakest first choice for skilled players there.
+- 2026-12-21 (0.24.0): local mode: every key change, trade, reset and saved key; 6000 starting spots among 12 tanks, none on grass, shapes
+  or tanks; shapes known on the title; eight final builds dealing damage; layouts at five sizes; emulated phone.
+  Real server, two browsers: online, shapes known on the title, 1024 apart at the start, damage arrives. Balance by simulation only.
 
 ## Open items
 

@@ -1,4 +1,4 @@
-// The skill tree (Tab, or the corner button): everything your class can become, painted as your own
+// The skill tree (Tab, or the settings on a touch screen): everything your class can become, painted as your own
 // tank. Your path is gold, what you can pick now is lit, what you passed over fades away.
 // The fight goes on behind it, and you can still move and shoot.
 
@@ -50,12 +50,12 @@ function nodeState(path) {
 function toggleTree(open = !input.help) {
   input.help = open && phase === "play" && !player.dead;
 }
-el("treeButton").addEventListener("click", (e) => { toggleTree(); e.currentTarget.blur(); });
 
 function updateTree() {
   if (player.dead) input.help = false;
   setClass("tree", "open", input.help);
-  set("treeOpen", input.help, (v) => el("treeButton").setAttribute("aria-pressed", String(v)));
+  setClass("gear", "close", input.help);
+  set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
   if (!input.help) return;
   const id = classOf(player).id;
   set("treeState", [id, player.evo, !!pendingEvolution()].join("/"), () => {
@@ -67,7 +67,7 @@ function updateTree() {
       name.textContent = part.name;
       line.textContent = part.line;
       cost.textContent = part.cost;
-      button.tabIndex = -1; // Tab closes the tree
+      button.tabIndex = -1; // Tab is a game key
     }
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });

@@ -53,7 +53,6 @@ function findTarget() {
     if (d < nearest) { nearest = d; best = { e, foe, r }; }
   };
   for (const r of net.remotes.values()) if (!r.dead && canSee(r)) consider(r, true);
-  if (!dummy.dead) consider(dummy, true);
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) consider(s, false);
   return best;
 }

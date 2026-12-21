@@ -1,5 +1,5 @@
 // Sound: short tones and puffs of noise made in the browser, so there are no files to load.
-// Quiet and dry on purpose, in the spirit of the blocks. M or the corner button turns it off, and
+// Quiet and dry on purpose, in the spirit of the blocks. The settings or M turn it off, and
 // the choice is remembered. Sounds from others get quieter with distance and sit left or right.
 // Uses camera, classOf and time from the other files.
 
@@ -27,25 +27,12 @@ function wakeSound() {
 }
 for (const type of ["pointerup", "mousedown", "keydown"]) addEventListener(type, wakeSound);
 
-function showSound() {
-  const button = document.getElementById("sound");
-  button.classList.toggle("muted", sound.muted);
-  button.setAttribute("aria-pressed", String(!sound.muted));
-}
 function toggleSound() {
   sound.muted = !sound.muted;
   try { localStorage.setItem(SOUND_KEY, sound.muted ? "1" : "0"); } catch { /* lasts until the page closes */ }
   if (sound.muted) sound.ctx?.suspend().catch(() => {});
   else wakeSound();
-  showSound();
 }
-document.getElementById("sound").addEventListener("click", (e) => { toggleSound(); e.currentTarget.blur(); });
-addEventListener("keydown", (e) => {
-  if (e.code !== "KeyM" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.id === "name") return;
-  toggleSound();
-});
-showSound();
-
 // Each sound is a list of parts: a tone sliding from f to g, or filtered noise around f.
 // f and g in cycles per second, t length in seconds, v loudness, at start time in seconds
 const sounds = {

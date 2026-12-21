@@ -12,7 +12,7 @@ const shapeKinds = {
   diamond:  { hp: 120, xp: 65,  radius: 25, height: 23, bump: 5, back: 35, colors: { top: "#58c2bb", side: "#2f827d" }, corners: 4, narrow: 0.66 },
   hexagon:  { hp: 320, xp: 200, radius: 40, height: 28, bump: 8, back: 60, colors: { top: "#7a80e6", side: "#474ca6" }, corners: 6 },
 };
-const GRID = 11;                        // 11 by 11 squares; the middle one stays empty for new players
+const GRID = 11;                        // 11 by 11 squares; the middle one stays empty
 const PLOT = (HALF * 2 - 200) / GRID;
 const SHARD_SHARE = 0.3;                // a shard is worth this part of its shape, for whoever picks it up
 const SHARD_LIFE = 20;                  // seconds
@@ -42,7 +42,7 @@ function placeShape(s) {
     s.y = s.cy + (rand() * 2 - 1) * room;
     const r = kind.radius;
     const grassy = isInBush(s.x - r, s.y - r) || isInBush(s.x + r, s.y - r) || isInBush(s.x - r, s.y + r) || isInBush(s.x + r, s.y + r);
-    if (!grassy && Math.hypot(s.x - dummy.x, s.y - dummy.y) > 110) break;
+    if (!grassy) break;
   }
   s.angle = rand() * Math.PI * 2;
   s.spin = (rand() < 0.5 ? -1 : 1) * (0.15 + rand() * 0.2);
@@ -145,7 +145,8 @@ function receiveField(d) {
 }
 
 // One player (the lowest id) repeats the field now and then, which repairs any lost message.
-// When someone joins, the lowest id among those already here sends it right away.
+// When someone opens the title or joins, the lowest id among those already here sends it right away,
+// so a newcomer knows where every shape stands before a place to start is chosen.
 const field = { timer: 5, asked: false };
 function welcome(newcomer) {
   if (player.away) return; // the title screen only listens
@@ -157,7 +158,7 @@ function updateFieldSharing(dt) {
   field.timer -= dt;
   if (field.timer > 0) return;
   const leads = [...net.remotes.keys()].every((id) => net.id < id);
-  if (!player.away && net.remotes.size && (leads || field.asked)) sendField();
+  if (!player.away && (field.asked || (net.remotes.size && leads))) sendField();
   field.timer = 5;
   field.asked = false;
 }
