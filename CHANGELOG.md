@@ -2,6 +2,12 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.8.0 (2026-12-21)
+- Bushes are now green blocks that match the block art style: one block per grass cell, with small height steps so each patch reads as a clump
+- Blocks lean and spring back when players walk through or pellets pass through
+- Removed the hard edged dark squares under bushes; the floor shadow in front of a patch is now a soft gradient
+- Hiding, see-through cover around you, and multiplayer visibility work as before
+
 ## 0.7.0 (2026-12-21)
 ### Multiplayer
 - Multiplayer through Supabase Realtime broadcast and presence (no database tables needed)
