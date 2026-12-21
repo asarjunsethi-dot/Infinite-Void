@@ -57,6 +57,7 @@ function receive(type, d) {
 }
 
 function startLocalMode(reason) {
+  if (net.mode === "local") return;
   net.mode = "local";
   net.reason = reason;
   try {
@@ -83,11 +84,15 @@ function startSupabase() {
       net.mode = "online";
       net.send = (type, payload) => ch.send({ type: "broadcast", event: type, payload });
       ch.track({ name: net.name });
-    } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-      net.mode = "error";
-      net.send = () => {};
+    } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && net.mode !== "online") {
+      client.removeChannel(ch);
+      startLocalMode("server unreachable");
     }
   });
+  // Give up on the server if it has not answered in 8 seconds
+  setTimeout(() => {
+    if (net.mode === "starting") { client.removeChannel(ch); startLocalMode("server unreachable"); }
+  }, 8000);
 }
 
 function startNet() {

@@ -2,6 +2,10 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.10.0 (2026-12-21)
+- Connected the game to the Infinite Void Supabase project, so online multiplayer is on wherever the game is hosted on its own domain (Vercel)
+- If Supabase cannot be reached (an error, or no answer within 8 seconds), the game falls back to local mode instead of stopping
+
 ## 0.9.0 (2026-12-21)
 ### Combat and interactions
 - Hitboxes: every player is a circle of radius 20; pellets have radius 5 and are checked along their whole path, so fast pellets never skip through a target
