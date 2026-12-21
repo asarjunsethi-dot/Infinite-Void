@@ -10,7 +10,7 @@ canvas { display: block; width: 100vw; height: 100vh;
   pointer-events: none; user-select: none;
 }
 #status {
-  position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%);
+  position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
   padding: 6px 14px; border-radius: 6px; background: rgba(12, 13, 16, 0.6);
   font: 13px/1.4 system-ui, sans-serif; color: #a9dfa4;
   pointer-events: none; user-select: none;
@@ -19,3 +19,33 @@ canvas { display: block; width: 100vw; height: 100vh;
 #hint { transition: opacity 1s; }
 #hint.done { opacity: 0; }
 #net { color: rgba(255, 255, 255, 0.6); }
+
+#tree {
+  position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%);
+  max-width: calc(100vw - 24px); box-sizing: border-box; padding: 12px 14px 14px;
+  background: rgba(16, 17, 21, 0.86); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
+  font: 12px/1.35 system-ui, sans-serif; color: rgba(255, 255, 255, 0.7);
+  user-select: none; cursor: default;
+}
+#tree[hidden] { display: none; }
+#tree header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 10px; }
+#points { font-size: 15px; color: #ffd166; }
+#branches { display: flex; gap: 14px; overflow-x: auto; }
+#tree h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.7); }
+#tree .row { display: flex; gap: 6px; }
+#tree button {
+  position: relative; width: 120px; padding: 9px 9px 10px; text-align: left;
+  font: inherit; color: inherit; cursor: pointer;
+  background: #2b2e35; border: 1px solid #434750; border-radius: 5px;
+}
+#tree button:hover:enabled { background: #363a43; border-color: #ffd166; }
+#tree button:disabled { cursor: default; background: #212329; border-color: #2e3137; }
+#tree button strong { display: block; color: #fff; }
+#tree button:disabled strong { color: rgba(255, 255, 255, 0.7); }
+#tree button span, #tree button em { display: block; font-style: normal; white-space: nowrap; font-size: 11px; }
+#tree button em { color: #a9dfa4; }
+#tree button:disabled em { color: rgba(255, 255, 255, 0.55); }
+#tree kbd { position: absolute; top: 8px; right: 8px; font: 600 11px system-ui, sans-serif; color: #ffd166; }
+#tree i { display: flex; gap: 2px; margin-top: 7px; }
+#tree b { flex: 1; height: 5px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+#tree b.on { background: #ffd166; }

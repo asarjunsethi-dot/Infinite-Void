@@ -239,23 +239,23 @@ function fillPoly(points, color, round = player.radius) {
   ctx.stroke();
 }
 
-// A box standing on the floor plane, turned by angle. (x, y) is its center, len and wide its
-// side lengths, z0 and z1 its bottom and top, lx and ly how far the top leans on screen.
-// Light comes from the upper left: faces turned that way are brighter.
-function drawBox(b, colors) {
+// A flat topped solid standing on the floor plane, turned by angle. (x, y) is its center, outline
+// its corners in turning order, z0 and z1 its bottom and top, lx and ly how far the top leans on
+// screen. Light comes from the upper left: faces turned that way are brighter.
+function drawPrism(b, colors) {
   const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
   const round = b.round ?? player.radius;
-  const l = (b.len - round) / 2, w = (b.wide - round) / 2;
-  const at = (u, v, z, lean) => [b.x + u * cos - v * sin + b.lx * lean, Y(b.y + u * sin + v * cos, z) + b.ly * lean];
-  const corners = [[l, -w], [l, w], [-l, w], [-l, -w]]; // face k sits between corners k and k + 1
-  const low = corners.map(([u, v]) => at(u, v, b.z0, b.z0 / player.height));
-  const top = corners.map(([u, v]) => at(u, v, b.z1, b.z1 / player.height));
+  const place = (u, v, z, lean) => [b.x + u * cos - v * sin + b.lx * lean, Y(b.y + u * sin + v * cos, z) + b.ly * lean];
+  const low = b.outline.map(([u, v]) => place(u, v, b.z0, b.z0 / player.height));
+  const top = b.outline.map(([u, v]) => place(u, v, b.z1, b.z1 / player.height));
 
   const rims = [];
-  for (let k = 0; k < 4; k++) {
-    const normal = b.angle + k * Math.PI / 2;
+  for (let k = 0; k < top.length; k++) {
+    const n = (k + 1) % top.length;
+    // Which way this face points on the floor
+    const eu = b.outline[n][0] - b.outline[k][0], ev = b.outline[n][1] - b.outline[k][1];
+    const normal = Math.atan2(-eu, ev) + b.angle;
     if (Math.sin(normal) <= 0.001) continue; // faces away from the camera
-    const n = (k + 1) % 4;
     const light = 0.9 - 0.2 * Math.cos(normal);
     const g = ctx.createLinearGradient(0, Math.min(top[k][1], top[n][1]), 0, Math.max(low[k][1], low[n][1]));
     g.addColorStop(0, shade(colors.side, light * 1.08));
@@ -271,7 +271,24 @@ function drawBox(b, colors) {
   ctx.beginPath();
   for (const [p, q] of rims) { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
   ctx.stroke();
-  return { at, top };
+  return { place, top };
+}
+
+function drawBox(b, colors) {
+  const round = b.round ?? player.radius;
+  const l = (b.len - round) / 2, w = (b.wide - round) / 2;
+  return drawPrism({ ...b, outline: [[l, -w], [l, w], [-l, w], [-l, -w]] }, colors);
+}
+
+// Shadow: the solid's own footprint stretched away from the light, as one soft shape
+function drawFootprint(x, y, angle, outline) {
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath();
+    for (const [u, v] of outline) ctx.lineTo(x + u * cos - v * sin + i * 3, Y(y + u * sin + v * cos) + i * 2);
+    ctx.fill();
+  }
 }
 
 const LAYER = 128; // side of the scratch canvas for see-through blocks
@@ -303,17 +320,7 @@ function paintBlock(p, colors) {
   const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
 
-  // Shadow: the block's own footprint stretched away from the light, as one soft shape
-  const reach = s / Math.SQRT2;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
-  for (let i = 0; i <= 4; i++) {
-    ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const a = p.angle + Math.PI / 4 + k * Math.PI / 2;
-      ctx.lineTo(x + Math.cos(a) * reach + i * 3, Y(y + Math.sin(a) * reach) + i * 2);
-    }
-    ctx.fill();
-  }
+  drawFootprint(x, y, p.angle, [[s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2], [-s / 2, -s / 2]]);
 
   // Barrel: a small dark box at pellet height that slides back when it fires
   const barrel = () => {
@@ -326,8 +333,8 @@ function paintBlock(p, colors) {
   const facingAway = sin < 0;
   if (facingAway) barrel();
 
-  const { at, top } = drawBox({ x, y, angle: p.angle, len: s, wide: s, z0: 0, z1: h, lx, ly }, colors);
-  const quad = (u0, u1, v) => [at(u1, -v, h, 1), at(u1, v, h, 1), at(u0, v, h, 1), at(u0, -v, h, 1)];
+  const { place, top } = drawBox({ x, y, angle: p.angle, len: s, wide: s, z0: 0, z1: h, lx, ly }, colors);
+  const quad = (u0, u1, v) => [place(u1, -v, h, 1), place(u1, v, h, 1), place(u0, v, h, 1), place(u0, -v, h, 1)];
   // Raised plate on top, and a dark visor along the front edge that shows where the block looks
   fillPoly(quad(-11, 3, 10), shade(colors.top, 0.9), 3);
   fillPoly(quad(-10, 2, 9), shade(colors.top, 1.1), 2);
@@ -423,7 +430,7 @@ function updateHud() {
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
   last = now;
   time += dt;
 
@@ -431,6 +438,7 @@ function frame(now) {
   updateCombat(dt);
   updateShooting(dt);
   updateProjectiles(dt);
+  updateShapes(dt);
   updateNet(dt);
   const movers = [player];
   for (const r of net.remotes.values()) movers.push(r);
@@ -447,12 +455,15 @@ function frame(now) {
   drawBushBeds();
   drawBackWalls();
   drawAimLine();
+  drawLevelUp();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
   for (const r of net.remotes.values()) if (!r.dead && canSee(r)) items.push({ y: r.y, draw: () => drawRemote(r) });
   if (!dummy.dead) items.push({ y: dummy.y, draw: drawDummy });
+  for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) items.push({ y: s.y, draw: () => drawShape(s) });
+  for (const h of shards) if (nearCamera(h.x, h.y, 30)) items.push({ y: h.y, draw: () => drawShard(h) });
   for (const p of projectiles) items.push({ y: p.y, draw: () => drawProjectile(p) });
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
   items.sort((a, b) => a.y - b.y);
@@ -471,6 +482,7 @@ function frame(now) {
   drawHitMarker();
   drawCombatOverlay();
   updateHud();
+  updateTree();
   requestAnimationFrame(frame);
 }
 

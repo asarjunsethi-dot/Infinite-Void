@@ -2,6 +2,24 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.14.0 (2026-12-21)
+Skill tree, stage one of three: shapes, experience, levels and stats.
+### Shapes and experience
+- 120 neutral shapes in the same block style: squares (10 experience), triangles (25), diamonds (65) and hexagons (200), from easiest to hardest to destroy
+- The six hexagons stand in a ring around the middle, so the best experience is also the most contested
+- Experience is shared by damage dealt, so nobody can steal a shape with the last hit
+- A destroyed shape leaves a small shard worth 30% more for whoever picks it up within 20 seconds
+- Knocking out a player gives 60 plus 40 for each of their levels
+- Every player sees the same shapes, including players who join late
+### Levels and stats
+- 30 levels; each gives a point for one of seven stats, at most 7 points per stat (29 points for 49 places)
+- Stats: damage, fire rate, pellet speed, health, regeneration, body damage, move speed
+- Tab opens the skill tree while the game keeps running; press 1 to 7 or click to spend
+- Being knocked out halves your level and gives every remaining point back to spend again
+- Level and experience show under your health bar; other players' levels show next to their names
+### Combat
+- Crashing into players, shapes and the dummy now deals body damage to both sides, twice a second
+
 ## 0.13.0 (2026-12-21)
 ### Interface
 - Your own health is now a fixed bar with a number at the bottom center, always visible, red at 35 or below

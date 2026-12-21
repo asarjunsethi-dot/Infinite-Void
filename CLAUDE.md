@@ -35,7 +35,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap, effects) |
+| `index.html` | Page, heads up text, script order (config, game, net, combat, bushes, projectiles, minimap, effects,
+  progress, shapes, tree) |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, cube drawing (`drawBlock`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
@@ -44,6 +45,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/projectiles.js` | Shooting, pellets with ghost trails, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
 | `src/effects.js` | Show only: cube particles, screen shake, hit marker, dark and red screen edges |
+| `src/progress.js` | Experience, levels, the seven stats; `tune` holds the numbers in use right now |
+| `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
+| `src/tree.js` | Skill tree menu on Tab |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -56,6 +60,25 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Pellets: range 500 from the shooter's center (`shot.range`), speed 950, one shot per 0.16 seconds, whether clicking or holding
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
+
+- Damage, fire rate, pellet speed, health, regeneration and move speed above are the values with no
+  points spent. `statList` in `progress.js` holds what each point adds
+- Level cost 30 + 30 per level (13920 in total to level 30). A bot that never misses needs 5.7 minutes
+- Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
+
+## Skill tree plan (chosen by the user on 2026-12-21)
+
+- Stage one (done, 0.14.0): shapes, experience, levels, stats, menu.
+- Stage two: evolutions at level 5 (Sniper, Rapid, Shotgun, Brawler) and 15 (two forms each, 8 in
+  total), plus named combo bonuses shown in the menu (example: 5 move speed and 5 body damage gives
+  Battering Ram).
+- Stage three: evolution at level 30, 16 final forms, each with a new body and one ability on the
+  right mouse button or Space with a cooldown.
+- Ranges: Shotgun 300, Rapid 480, Sniper 700 with a slightly zoomed out camera, Brawler very short.
+- Evolutions and major skills change the body; plain stat points stay invisible.
+- Limits: level cap 30, 7 points per stat, and each path carries a built in weakness.
+- Knocked out: lose half the level and choose again. The full tree opens on a key (Tab), no quick panel.
+- The user plays and corrects each stage before the next begins.
 
 ## Decisions already made (and why)
 
@@ -93,8 +116,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.13.0): range edge (hit at 515, miss at 535), same reach at 20, 60 and 240 frames
   per second, health shown by both players. Local mode only.
 
+- 2026-12-21 (0.14.0): three pages in local mode: same shapes for all, shared experience (39 and 26 of
+  65), shard pickup, late joiner, repair of lost messages, stats, caps, crash knock out, losing half.
+  Not yet tested over the real server.
+
 ## Open items
 
 - Server side checks against cheating.
+- Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights
   feel too short (currently about 2 seconds to knock someone out).

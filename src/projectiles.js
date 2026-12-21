@@ -4,8 +4,7 @@
 const projectiles = [];
 const impacts = [];
 const shot = {
-  speed: 950,       // pixels per second
-  cooldown: 0.16,   // seconds between shots while holding the button
+  // Speed, damage and fire rate come from `tune` in progress.js
   height: 12,       // how high above the floor pellets fly (about mid height of a block)
   trail: 8,         // ghost copies kept behind each pellet
   trailGap: 14,     // distance between ghost copies, the same on every screen refresh rate
@@ -22,11 +21,11 @@ function updateShooting(dt) {
   if ((!mouse.down && !mouse.clicked) || fireTimer > 0) return;
   mouse.clicked = false;
   // Carry over the part of a frame we were late by, so the rate is the same on every screen
-  fireTimer = Math.max(fireTimer, -dt) + shot.cooldown;
+  fireTimer = Math.max(fireTimer, -dt) + tune.rate;
 
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
   const start = shot.muzzle;
-  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, dist: start, trail: [], owner: net.id };
+  const p = { x: player.x + dx * start, y: player.y + dy * start, dx, dy, dist: start, trail: [], owner: net.id, damage: tune.damage, speed: tune.pellet };
   projectiles.push(p);
   sendShot(p);
   kick(player, -dx, -dy, 4); // recoil: the block jolts back from the shot
@@ -44,7 +43,7 @@ function updateProjectiles(dt) {
     if (p.trail.length > shot.trail) p.trail.shift();
     const x0 = p.x, y0 = p.y;
     // The last step is cut short, so the reach is exact at any frame rate
-    const step = Math.min(shot.speed * dt, shot.range - p.dist);
+    const step = Math.min(p.speed * dt, shot.range - p.dist);
     p.x += p.dx * step;
     p.y += p.dy * step;
     p.dist += step;

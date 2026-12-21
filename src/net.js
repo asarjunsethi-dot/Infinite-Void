@@ -26,6 +26,9 @@ const NET_TIMEOUT = 4;       // seconds without a message before a player is rem
 const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there
 const REVEAL_RANGE = 150;    // hidden players closer than this are visible, as in Brawl Stars
 
+// A number from another player, kept between the starting value and a sensible ceiling
+const limited = (v, base, most) => (typeof v === "number" && v >= base ? Math.min(v, most) : base);
+
 function markDown(r) {
   if (!r.dead) shatter(r, playerColors[r.color] || playerColors[0]);
   r.dead = true;
@@ -37,14 +40,20 @@ function receive(type, d) {
   if (type === "down") {
     const victim = net.remotes.get(d.id);
     if (victim) markDown(victim);
-    if (d.by === net.id && victim) showBanner(`You knocked out ${victim.name}`);
+    if (d.by === net.id && victim) {
+      const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
+      gainXp(earned); // first, so the message below replaces the level up message
+      showBanner(`You knocked out ${victim.name}: +${earned} experience`);
+    }
     return;
   }
+  if (type === "field") { receiveField(d); return; }
   let r = net.remotes.get(d.id);
   if (!r) {
     if (type !== "state") return;
     r = { id: d.id, x: d.x, y: d.y, angle: d.a, vx: 0, vy: 0, hidden: false };
     net.remotes.set(d.id, r);
+    welcome(d.id);
   }
   r.last = time;
   if (type === "state") {
@@ -55,6 +64,10 @@ function receive(type, d) {
     r.hidden = !!d.h;
     r.hp = typeof d.hp === "number" ? d.hp : combat.maxHp;
     r.shield = !!d.s;
+    r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
+    r.maxHp = limited(d.mh, 100, 200);
+    r.body = limited(d.b, 6, 30);
+    receiveShapeNews(d);
     r.heard = time;
     if (d.d) markDown(r);
     else r.dead = false;
@@ -65,7 +78,7 @@ function receive(type, d) {
     r.hidden = false;
     kick(r, -d.dx, -d.dy, 4);
     r.muzzle = 1;
-    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, dist: shot.muzzle, trail: [], owner: d.id, color: (playerColors[r.color] || playerColors[0]).top });
+    projectiles.push({ x: d.x, y: d.y, dx: d.dx, dy: d.dy, dist: shot.muzzle, trail: [], owner: d.id, damage: limited(d.m, 8, 20), speed: limited(d.v, 950, 1500), color: (playerColors[r.color] || playerColors[0]).top });
   }
 }
 
@@ -87,7 +100,7 @@ function startSupabase() {
   const ch = client.channel("infinite-void-arena", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -122,7 +135,7 @@ addEventListener("pagehide", () => net.send("bye", { id: net.id }));
 function sendStateNow() { net.sendTimer = 0; }
 
 function sendShot(p) {
-  net.send("shot", { id: net.id, x: p.x, y: p.y, dx: p.dx, dy: p.dy });
+  net.send("shot", { id: net.id, x: p.x, y: p.y, dx: p.dx, dy: p.dy, m: +p.damage.toFixed(2), v: Math.round(p.speed) });
 }
 
 function updateNet(dt) {
@@ -135,6 +148,10 @@ function updateNet(dt) {
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
       s: time < player.shieldUntil ? 1 : 0,
+      lv: build.level, mh: tune.health, b: tune.body,
+      // Shape damage and shards picked up since the last message, only when there are any
+      ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),
+      ...(outbox.taken.length && { t: outbox.taken.splice(0, 20) }),
     });
   }
   // Smoothly move remote players toward their latest reported position
