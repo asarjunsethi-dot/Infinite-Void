@@ -284,6 +284,7 @@ function frame(now) {
   drawFrontWall(dt);
   drawSceneryFront(now / 1000);
   ctx.restore();
+  drawMinimap();
 
   requestAnimationFrame(frame);
 }

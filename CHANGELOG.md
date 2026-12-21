@@ -2,6 +2,10 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.5.0 (2026-12-21)
+- Minimap in the top right corner: arena with walls, nearby islands, a white box for what the camera shows, and the player as a gold dot with a facing tick
+- Minimap shrinks on narrow screens (at most 30 percent of the width)
+
 ## 0.4.0 (2026-12-21)
 - Scenery: about 160 floating islands and stones in the sea around the arena, some carrying coral pillars with gold caps, blocky trees or stacked cubes
 - Islands gently bob and fade down into the water; light glints shimmer on the sea
