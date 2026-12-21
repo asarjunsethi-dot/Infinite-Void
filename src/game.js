@@ -275,14 +275,20 @@ function frame(now) {
   drawSea();
   ctx.save();
   ctx.translate(innerWidth / 2 - camera.x, innerHeight / 2 - camera.y * TILT);
+  drawSceneryBack(now / 1000);
   drawCliff();
   drawFloor();
   drawBackWalls();
   drawAimLine();
   drawPlayer();
   drawFrontWall(dt);
+  drawSceneryFront(now / 1000);
   ctx.restore();
 
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+// Start once every script (including scenery.js) has loaded
+addEventListener("load", () => {
+  last = performance.now();
+  requestAnimationFrame(frame);
+});

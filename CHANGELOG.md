@@ -2,6 +2,11 @@
 
 Every update to Infinite Void is recorded here, newest first.
 
+## 0.4.0 (2026-12-21)
+- Scenery: about 160 floating islands and stones in the sea around the arena, some carrying coral pillars with gold caps, blocky trees or stacked cubes
+- Islands gently bob and fade down into the water; light glints shimmer on the sea
+- Layout is seeded, so it is the same on every load; scenery is decorative only and does not collide
+
 ## 0.3.0 (2026-12-21)
 - Art style: minimal pastel blocks with flat shading, inspired by soft isometric puzzle game palettes
 - Three quarter top down camera: heights drawn upward so blocks read as 3D while W stays "up" on screen
