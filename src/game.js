@@ -109,18 +109,19 @@ function floorRect(x, y, w, h, z = 0) {
 }
 
 function updatePlayer(dt) {
+  updateRush(dt);
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * (heldNow(player) ? 0 : 1);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
   const grip = 1 - Math.exp(-(turning ? 22 : moving ? 15 : 11) * dt);
   player.vx += (wx - player.vx) * grip;
   player.vy += (wy - player.vy) * grip;
-  applyBoost();
   player.x += player.vx * dt;
   player.y += player.vy * dt;
   applyMagnets(dt);
+  applyElements(dt);
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
@@ -292,9 +293,11 @@ function drawPrism(b, colors) {
     g.addColorStop(0, shade(colors.side, light * 1.08));
     g.addColorStop(1, shade(colors.side, light * 0.72));
     fillPoly([low[k], low[n], top[n], top[k]], g, round);
+    if (b.skin?.length) dressFace(b.skin, top[k], top[n], low[k], Math.min(1, (b.z1 - b.z0) / Math.hypot(eu, ev)));
     rims.push([top[k], top[n]]);
   }
   fillPoly(top, colors.top, round);
+  if (b.skin?.length) dressFace(b.skin, top[3], top[0], top[2]); // only boxes have a skin
   // Bright bevel where the top meets the sides you can see
   ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
   ctx.lineWidth = 1.2;
@@ -373,6 +376,7 @@ function paintBlock(p, colors) {
   const around = (angle, u, v) => [x + Math.cos(angle) * u - Math.sin(angle) * v, y + Math.sin(angle) * u + Math.cos(angle) * v];
   const quad = (l, w) => [[l, -w], [l, w], [-l, w], [-l, -w]];
   const upper = colors.turret || colors;
+  const lower = skinFor(colors, colors, upper), higher = skinFor(colors, upper, colors), metal = [skinOf(alloyList, colors.alloy)].filter(Boolean);
   const dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const lit = [];
 
@@ -380,12 +384,13 @@ function paintBlock(p, colors) {
   const posts = c.posts ? quad(s / 2 - 2, s / 2 - 2).map(([u, v]) => around(bodyAngle, u, v)).sort((a, b) => a[1] - b[1]) : [];
   const reach = s / 2 + (c.posts ? 3 : 0);
   drawFootprint(x, y, bodyAngle, quad(reach, reach));
-  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
+  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2, skin: metal },
     { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
   const mount = { x, y, lx, ly, around }; // where evolution parts are fixed (parts.js)
+  paintAura(p, x, y, true);
   paintLowParts(p, c, mount, true);
   for (const at of posts) post(at, 0, deck);
-  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
+  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly, skin: lower }, { top: shade(colors.top, 0.86), side: colors.side });
   lit.push(body.top);
   // Shade the turret casts on the deck
   const [tl, tw] = c.turret;
@@ -400,11 +405,11 @@ function paintBlock(p, colors) {
   const barrels = c.barrels.map((b) => ({ b, at: around(p.angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {
-      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2 }, dark);
+      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2, skin: metal }, dark);
     }
   };
   if (Math.sin(p.angle) < 0) drawBarrels();
-  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
+  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly, skin: higher }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
   lit.push(turret.top);
   fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
   if (Math.sin(p.angle) >= 0) drawBarrels();
@@ -417,6 +422,8 @@ function paintBlock(p, colors) {
     const [mx, my] = around(p.angle, c.muzzle + 6, 0);
     drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
   }
+  paintHeld(p, x, y);
+  paintAura(p, x, y, false);
   paintBubble(p, c, x, y);
 }
 
@@ -478,6 +485,7 @@ function frame(now) {
   drawBackWalls();
   drawAimGuides();
   drawRings();
+  drawCastFloors();
   drawFields();
   drawTrails();
 
@@ -493,6 +501,7 @@ function frame(now) {
     for (const d of e.drones) if (nearCamera(d.x, d.y, 40)) items.push({ y: d.y, draw: () => drawDrone(d, droneColors(e)) });
   }
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
+  castItems(items);
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();

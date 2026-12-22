@@ -2,6 +2,19 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.28.0 (2026-12-22)
+
+- Auto turret and drones attack the nearest shape on their own, also while you do nothing. An enemy in range always comes first.
+- Bubble shield: faint while it refills (2.5 seconds), fully visible only once it is full again.
+- Rocket boost, rebuilt: no key any more. The engines spool up while you move, to 42 percent more speed after 0.7 seconds,
+  with growing flames and a light trail.
+- Fire trail: the engines leave blue fire that burns on the ground for 3 seconds. Crossing it costs 12 health over 2 seconds.
+- New models for all 24 parts, with round, six sided and pointed pieces, spinning rotors, and a turret eye that turns red on a target.
+- Elements at level 40 (the new highest level), the same four for every class: Fire, Water, Earth, Air. Each has an aura and an attack
+  on Space: a burning ring, a wave that sweeps tanks away, stone spikes that hold, a whirlwind that pulls in.
+- Customize: eight patterns and six alloys, seen by everyone.
+- Fixed while testing: four cards no longer cover the tank on a phone.
+
 ## 0.27.0 (2026-12-21): 24 different parts, a bubble shield, a boost trail, a plainer skill tree
 Parts: every part now belongs to one class only, and the second choice depends on the first. No part appears twice.
 - Normal. Auto turret leads to Drones or Repair kit (mends you, even in a fight). Rocket boost leads to Fire trail

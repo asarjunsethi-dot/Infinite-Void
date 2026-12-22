@@ -3,8 +3,8 @@
 // As with pellets, every player's game moves every turret shot, drone and rocket, and each player
 // applies the damage they receive themselves.
 
-Object.assign(player, { evo: [], guard: 1, dashing: false });
-const own = { gunAt: 0, rocketAt: 0, dashAt: 0, dashEnd: 0, dashX: 0, dashY: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
+Object.assign(player, { evo: [], guard: 1, rush: 0 });
+const own = { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
 
 // How much your Power ranks add; parts gain the same as the main gun
 const powerGain = () => tune.damage / classOf(player).damage;
@@ -33,8 +33,7 @@ function showEvolution(e, colors) {
 }
 
 // ---------- Targets ----------
-// The nearest thing an automatic part may attack. Shapes count only while you are shooting yourself,
-// so nobody can gain levels by standing still.
+// The nearest thing an automatic part may attack: a player in range always comes first, then a shape
 function autoTarget(range) {
   let best = null, nearest = range;
   const consider = (e) => {
@@ -43,7 +42,6 @@ function autoTarget(range) {
   };
   for (const r of net.remotes.values()) if (!r.dead && !r.hidden && !r.shield) consider(r);
   if (best) return best;
-  if (time - player.lastShot > 1.5) return null;
   for (const s of shapes) if (standing(s)) consider(s);
   return best;
 }
@@ -72,7 +70,7 @@ function receiveGun(r, d) {
   const gun = partList[id].gun;
   const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * mostGain("damage")), range: gun.range || c.range };
   projectiles.push(makePellet({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a[0], power, glowOf(playerColors[r.color])));
-  if (id === "turret") r.gunAngle = d.a[0];
+  if (id === "turret") { r.gunAngle = d.a[0]; r.gunShotAt = time; }
   playSound(id === "rockets" ? "rocket" : "auto", r.x, r.y);
 }
 
@@ -92,6 +90,7 @@ function leadAngle(e, speed) {
 function updateTurret() {
   if (!hasPart(player, "turret")) return;
   const gun = partList.turret.gun, target = player.hidden ? null : autoTarget(gun.range - 10);
+  player.gunBusy = !!target;
   player.gunAngle = target ? leadAngle(target, gun.pellet) : player.angle;
   if (!target || time < own.gunAt) return;
   own.gunAt = time + gun.rate;
@@ -199,95 +198,80 @@ function absorb(amount) {
   return amount - taken;
 }
 
-// ---------- Boost ----------
-const boostWait = () => Math.max(0, own.dashAt - time) / partList.boost.dash.wait; // 1 just used, 0 ready
-function boost() {
-  if (phase !== "play" || player.dead || !hasPart(player, "boost") || time < own.dashAt) return;
-  readInput(); // a direction pressed together with the boost counts
-  const k = partList.boost.dash;
-  const angle = input.x || input.y ? Math.atan2(input.y, input.x) : player.angle;
-  own.dashAt = time + k.wait;
-  own.dashEnd = time + k.time;
-  own.dashX = Math.cos(angle);
-  own.dashY = Math.sin(angle);
-  playSound("boost");
-  sendStateNow();
+// ---------- Rocket boost ----------
+// The engines spool up while you keep moving and fade when you stop. player.rush goes from 0 to 1
+const rushSpeed = (e) => (hasPart(e, "boost") ? 1 + partList.boost.rush.gain * (e.rush || 0) : 1);
+function updateRush(dt) {
+  const k = partList.boost.rush, before = player.rush;
+  const going = hasPart(player, "boost") && !player.dead && (input.x || input.y) && !heldNow(player);
+  player.rush = Math.max(0, Math.min(1, player.rush + (going ? dt / k.spool : -dt / k.fade)));
+  if (before <= HOT && player.rush > HOT) playSound("boost");
 }
 
-// Called by updatePlayer: while boosting, the speed is fixed
-function applyBoost() {
-  player.dashing = !player.dead && time < own.dashEnd;
-  if (!player.dashing) return;
-  const speed = tune.speed * partList.boost.dash.speed;
-  player.vx = own.dashX * speed;
-  player.vy = own.dashY * speed;
-}
-
-// ---------- Trails: the wake of a boost, and the fire it can leave ----------
-const TRAIL_TIME = 0.55; // seconds a plain trail glows
-const trails = []; // { e, points: [{ x, y, at }], at, live, burn }
-const segmentsOf = (t) => t.points.slice(1).map((b, i) => [t.points[i], b]);
+// ---------- Trails: the light behind a boosting tank, and the blue fire it can leave ----------
+const HOT = 0.6;         // rush at which the engines leave a trail
+const TRAIL_TIME = 0.45; // seconds a plain trail glows
+const BURN = "#6fb8ff";  // the color of a burn from blue fire
+const trails = []; // { e, points: [{ x, y, at }], burn }
+const trailLife = (t) => (t.burn ? partList.fire.burn.last : TRAIL_TIME);
 
 function updateTrails() {
-  const dash = partList.boost.dash;
   for (const e of [player, ...net.remotes.values()]) {
-    const running = e.wake && time - e.wake.at < dash.time * 2;
-    if (!e.dashing || e.dead || !hasPart(e, "boost")) { if (e.wake) e.wake.live = false; continue; }
-    // One trail for each boost, and no more often than a boost can be ready
-    if (!e.wake || (!e.wake.live && time - e.wake.at > dash.wait * 0.8)) {
-      e.wake = { e, points: [{ x: e.x, y: e.y, at: time }], at: time, live: true, burn: hasPart(e, "fire") };
-      trails.push(e.wake);
-    } else if (running && e.wake.live) {
-      const last = e.wake.points.at(-1);
-      if (Math.hypot(e.x - last.x, e.y - last.y) > 6) e.wake.points.push({ x: e.x, y: e.y, at: time });
-    }
+    const hot = e.rush > HOT && !e.dead && !e.hidden && hasPart(e, "boost") && Math.hypot(e.vx, e.vy) > 150;
+    const last = e.wake?.points.at(-1);
+    if (!hot || (last && Math.hypot(e.x - last.x, e.y - last.y) > 200)) { e.wake = null; continue; }
+    if (!e.wake) trails.push(e.wake = { e, points: [{ x: e.x, y: e.y, at: time }], burn: hasPart(e, "fire") });
+    else if (Math.hypot(e.x - last.x, e.y - last.y) > 14) e.wake.points.push({ x: e.x, y: e.y, at: time });
   }
   const burn = partList.fire.burn;
   for (let i = trails.length - 1; i >= 0; i--) {
     const t = trails[i];
-    if (time - t.points.at(-1).at > (t.burn ? burn.time : TRAIL_TIME)) { trails.splice(i, 1); continue; }
+    while (t.points.length && time - t.points[0].at > trailLife(t)) t.points.shift();
+    if (!t.points.length) { trails.splice(i, 1); if (t.e.wake === t) t.e.wake = null; continue; }
     if (!t.burn) continue;
-    if (Math.random() < 0.5) {
-      const p = t.points[Math.floor(Math.random() * t.points.length)];
-      if (time - p.at < burn.time) addParticle({ x: p.x + spread(8), y: p.y + spread(8), color: Math.random() < 0.5 ? "#ff9f5a" : "#ffd166", size: 5, life: 0.45, vz: 45, gravity: -30, alpha: 0.9 });
-    }
-    const hot = segmentsOf(t).filter(([a]) => time - a.at < burn.time);
-    const within = (e) => hot.some(([a, b]) => segmentHits(a.x, a.y, b.x, b.y, e.x, e.y, (e.radius || combat.radius) + burn.reach));
-    const ready = (e) => time - (e.burntAt ?? -9) > burn.every && within(e);
-    if (t.e !== player) {
-      if (!player.dead && ready(player)) { player.burntAt = time; hurtLocal(t.e.id, 0, 0, burn.damage * gainOf(t.e), { quiet: true }); }
-      continue;
-    }
-    for (const e of [...net.remotes.values(), ...shapes]) {
-      if (e.kind ? !standing(e) : e.dead) continue;
-      if (Math.hypot(e.x - t.points[0].x, e.y - t.points[0].y) < 500 && ready(e)) { e.burntAt = time; strike(e, burn.damage * powerGain(), 0, 0); }
-    }
+    const touches = (e) => time - (e.burntAt ?? -9) > burn.every && t.points.some((b, k) => {
+      const a = t.points[Math.max(0, k - 1)];
+      return Math.abs(b.x - e.x) < 80 && Math.abs(b.y - e.y) < 80 && segmentHits(a.x, a.y, b.x, b.y, e.x, e.y, (e.radius || combat.radius) + burn.reach);
+    });
+    const by = t.e === player ? net.id : t.e.id;
+    const targets = [player, ...net.remotes.values()].filter((e) => e !== t.e && !e.dead && !(e === player ? time < player.shieldUntil : e.shield));
+    if (t.e === player) targets.push(...shapes.filter(standing));
+    for (const e of targets) if (touches(e)) { e.burntAt = time; poison(e, by, burn.damage * gainOf(t.e), BURN, burn.time); }
   }
 }
 
-// A band of light that narrows and fades toward its older end, on the floor
+// Bands of light that narrow and fade toward their older end. Drawn a few pieces at a time: one
+// stroke for every short piece would cost far more
 function drawTrails() {
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "round";
   for (const t of trails) {
-    const long = t.burn ? partList.fire.burn.time : TRAIL_TIME;
-    const pieces = segmentsOf(t);
-    if (t.live && !t.e.dead) pieces.push([t.points.at(-1), { x: t.e.x, y: t.e.y, at: time }]);
-    ctx.lineCap = "butt"; // round ends would overlap and show as beads
+    const points = t.e.wake === t ? [...t.points, { x: t.e.x, y: t.e.y, at: time }] : t.points;
+    if (points.length < 2 || !points.some((p) => nearCamera(p.x, p.y, 40))) continue;
+    const life = trailLife(t), size = t.burn ? 6 : 1;
+    const bands = t.burn ? [["#1b46c4", 38, 0.3], ["#3f86ff", 22, 0.26]] : [["#ff7a3a", 26, 0.28], ["#ffb36b", 13, 0.4], ["#fff0c8", 4, 0.6]];
     ctx.globalCompositeOperation = "lighter";
-    for (const [color, wide, strength] of [["#ff7a3a", 20, 0.3], ["#ffb36b", 11, 0.4], ["#fff0c8", 4, 0.6]]) {
+    for (const [color, wide, strength] of bands) {
       ctx.strokeStyle = color;
-      pieces.forEach(([a, b], i) => {
-        const left = (1 - (time - b.at) / long) * (t.burn ? 1 : (i + 1) / pieces.length);
-        if (left <= 0) return;
-        ctx.globalAlpha = strength * Math.min(1, left * 1.5);
-        ctx.lineWidth = wide * (0.25 + 0.75 * left);
+      for (let i = 0; i < points.length - 1; i += size) {
+        const piece = points.slice(i, i + size + 1), left = 1 - (time - piece.at(-1).at) / life;
+        if (left <= 0) continue;
+        ctx.globalAlpha = strength * Math.min(1, left * (t.burn ? 3 : 1.4));
+        ctx.lineWidth = wide * (t.burn ? Math.min(1, 0.4 + left * 1.5) * (0.92 + 0.08 * Math.sin(time * 14 + i)) : left);
         ctx.beginPath();
-        ctx.moveTo(a.x, Y(a.y, 4));
-        ctx.lineTo(b.x, Y(b.y, 4));
+        for (const p of piece) ctx.lineTo(p.x, Y(p.y, 3));
         ctx.stroke();
-      });
+      }
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
+    if (t.burn) t.points.forEach((p, i) => {
+      if (!nearCamera(p.x, p.y, 40)) return;
+      // Flames scattered over the width of the track. Their place comes from the spot, so it never jumps
+      const left = Math.min(1, (life - time + p.at) * 1.6), sway = Math.sin(time * 13 + p.x + p.y + i % 3), side = Math.sin(p.x * 1.7 + p.y * 2.3) * 12;
+      const next = points[i + 1] || points[i - 1] || p, a = Math.atan2(next.y - p.y, next.x - p.x);
+      drawTongue(p.x - Math.sin(a) * side + sway, Y(p.y + Math.cos(a) * side) + 3, 14, (21 + 6 * sway) * left, "#2f74f5", "#c9ebff", 0.85 * left);
+    });
   }
 }
 
@@ -317,7 +301,10 @@ function receiveBurst(r, d) {
 
 function updateQuake() {
   const blast = partList.quake.blast;
-  if (!hasPart(player, "quake") || player.hidden || time < own.quakeAt || !autoTarget(blast.size * 0.8)) return;
+  if (!hasPart(player, "quake") || player.hidden || time < own.quakeAt) return;
+  // Unlike turrets and drones it never works on shapes alone, only while you shoot too
+  const target = autoTarget(blast.size * 0.8);
+  if (!target || (target.kind && time - player.lastShot > 1.5)) return;
   own.quakeAt = time + blast.wait;
   effects.shake = Math.max(effects.shake, 3);
   fireBurst("quake", player.x, player.y);
@@ -405,11 +392,12 @@ function chill(e, seconds, gun) {
 const chillOf = (e) => (time < e.chillUntil ? 0.72 : 1);
 const numbOf = (e) => (time < e.numbUntil ? 1.25 : 1);
 
-// Venom: the rest of the damage follows in small steps
-const venoms = []; // { e, by, step, left, next }
-function poison(e, by, amount) {
-  const k = partList.venom.poison;
-  venoms.push({ e, by, step: amount * k.every / k.time, left: Math.round(k.time / k.every), next: time + k.every });
+// Venom and burns: the rest of the damage follows in small steps
+const VENOM = "#a6e36a";
+const venoms = []; // { e, by, step, left, next, color }
+function poison(e, by, amount, color = VENOM, seconds = partList.venom.poison.time) {
+  const { every } = partList.venom.poison;
+  venoms.push({ e, by, step: amount * every / seconds, left: Math.round(seconds / every), next: time + every, color });
 }
 function updateVenoms() {
   const due = new Map(); // all steps of one moment on one target, added up
@@ -418,17 +406,17 @@ function updateVenoms() {
     if (v.e.dead || (v.e.kind && !standing(v.e))) { venoms.splice(i, 1); continue; }
     if (time < v.next) continue;
     v.next += partList.venom.poison.every;
-    const sum = due.get(v.e) || { by: v.by, mine: 0, all: 0 };
+    const sum = due.get(v.e) || { by: v.by, mine: 0, all: 0, color: v.color };
     sum.all += v.step;
     if (v.by === net.id) sum.mine += v.step;
     due.set(v.e, sum);
     if (--v.left <= 0) venoms.splice(i, 1);
   }
-  for (const [e, { by, mine, all }] of due) {
-    addParticle({ x: e.x + spread(10), y: e.y + spread(10), z: 16, vz: 50, color: "#a6e36a", size: 5, life: 0.5, gravity: 60 });
+  for (const [e, { by, mine, all, color }] of due) {
+    addParticle({ x: e.x + spread(10), y: e.y + spread(10), z: 16, vz: 50, color, size: 5, life: 0.5, gravity: 60 });
     if (e === player) hurtLocal(by, 0, 0, all, { quiet: true });
     else if (mine && e.kind) hurtShape(e, mine, true);
-    else if (mine && !e.shield) popup(e, mine, "#a6e36a");
+    else if (mine && !e.shield) popup(e, mine, color);
   }
 }
 
@@ -490,17 +478,21 @@ function resetParts() {
   player.evo = [];
   player.guard = 1;
   player.drones = null;
-  player.dashing = false;
+  player.rush = 0;
+  player.castAt = -99;
+  player.heldUntil = 0;
   player.chillUntil = player.numbUntil = 0;
-  Object.assign(own, { gunAt: 0, rocketAt: 0, dashAt: 0, dashEnd: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
+  Object.assign(own, { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
 }
 
 function updateParts(dt) {
   for (const e of [player, ...net.remotes.values()]) {
     updateDrones(e, dt);
-    if (e.dashing && !e.dead) {
-      addParticle({ x: e.x - (e.vx || 0) * 0.02, y: e.y - (e.vy || 0) * 0.02, z: 6, vx: spread(40), vy: spread(40), vz: 20,
-        color: "#ff9f5a", size: 6, life: 0.3, gravity: 0, alpha: 0.8 });
+    if (e !== player) e.gunBusy = time - (e.gunShotAt ?? -9) < 1;
+    if (e.wake && Math.random() < 30 * dt) {
+      const back = (e.bodyAngle || 0) + Math.PI, side = Math.random() < 0.5 ? 21 : -21;
+      addParticle({ x: e.x + Math.cos(back) * 26 - Math.sin(back) * side, y: e.y + Math.sin(back) * 26 + Math.cos(back) * side, z: 6, vx: Math.cos(back) * 90 + spread(30), vy: Math.sin(back) * 90 + spread(30), vz: 20,
+        color: jetColors(classOf(e))[1], size: 5, life: 0.35, gravity: 0, alpha: 0.8 });
     }
     // A puff where a cloaked tank vanishes
     if (e.hidden && !e.wasHidden && !e.dead && hasPart(e, "cloak") && !isInBush(e.x, e.y)) sparks(e.x, e.y, 0, 0, "#c7a8ff", 8);
@@ -513,10 +505,11 @@ function updateParts(dt) {
   updateVenoms();
   updateColdFields();
   updateMines();
+  updateCasts(dt);
   if (player.dead) { own.echoAt = 0; return; }
   updateTurret();
   updateQuake();
   updateEcho();
   if (hasPart(player, "repair")) player.hp = Math.min(tune.health, player.hp + partList.repair.mend * tune.health * dt);
-  if (time - player.lastHurt > partList.shield.guardWait) player.guard = Math.min(1, player.guard + dt / 1.5);
+  if (time - player.lastHurt > partList.shield.guardWait) player.guard = Math.min(1, player.guard + dt / partList.shield.fill);
 }

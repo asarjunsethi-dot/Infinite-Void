@@ -37,7 +37,7 @@ function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
   return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
-    fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), dashAt: random() * 2, dashEnd: 0, drones: [0.6, 1.9], flying: [],
+    fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), castAt: random() * 3, cast: null, heldTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], fires: [], burntAt: -9, sly: has("ambush") };
 }
@@ -59,6 +59,9 @@ function hurt(e, amount, now, foe, through) {
 function blast(e, o, id, x, y, now) {
   const k = partList[id].blast, far = Math.max(0, Math.hypot(o.x - x, o.y - y) - o.c.radius);
   if (far < k.size) hurt(o, k.damage * e.gain * (1 - 0.5 * far / k.size), now, e);
+}
+function burn(o, amount, seconds, now) {
+  for (let at = 0.5; at <= seconds; at += 0.5) o.venom.push({ at: now + at, damage: amount * 0.5 / seconds });
 }
 function cool(e, seconds, now) {
   if (now > e.coldTill) e.coldAt = now;
@@ -102,19 +105,11 @@ function duel(buildA, buildB, skill) {
       let mx = dx / d * toward - dy / d * across * e.side, my = dy / d * toward + dx / d * across * e.side;
       const len = Math.max(1, Math.hypot(mx, my));
       mx /= len; my /= len;
-      if (e.has("boost") && now > e.dashAt && (Math.abs(d - want) > 150 || now - e.hurtAt < 0.2)) {
-        const k = partList.boost.dash;
-        e.dashAt = now + k.wait; e.dashEnd = now + k.time;
-        const l = Math.hypot(mx, my) || 1;
-        e.dash = [mx / l, my / l];
-      }
-      if (now < e.dashEnd) {
-        const v = e.t.speed * partList.boost.dash.speed;
-        if (e.has("fire")) e.fires.push([e.x, e.y, now]);
-        e.vx = e.dash[0] * v; e.vy = e.dash[1] * v;
-      } else {
+      if (now < e.heldTill) { mx = my = 0; e.vx = e.vy = 0; }
+      {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (now < e.coldTill ? 0.72 : 1);
+        const top = e.t.speed * (now < e.coldTill ? 0.72 : 1) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
       const pull = partList.magnet.pull;
@@ -164,6 +159,35 @@ function duel(buildA, buildB, skill) {
       }
       if (e.has("coldfield") && d < partList.coldfield.field) { cool(o, 0.25, now); o.numbTill = now + 0.25; }
       if (e.has("repair")) e.hp = Math.min(e.t.health, e.hp + partList.repair.mend * e.t.health * DT);
+      // Elements, used as soon as the other one is well inside their reach
+      const element = e.c.parts?.find((id) => partList[id].cast);
+      if (element) {
+        const k = partList[element].cast;
+        if (!e.cast && now > e.castAt && d < (k.range || (element === "air" ? 260 : k.size)) * 0.75) {
+          e.castAt = now + k.wait;
+          e.cast = { x: e.x, y: e.y, a: lead(k.speed || 1e9, s.delay) + e.off, at: now, last: -999 };
+        }
+        const c = e.cast, age = c && now - c.at;
+        if (c && age > (k.life || k.range / k.speed)) e.cast = null;
+        else if (c) {
+          const f = age * k.speed, cos = Math.cos(c.a), sin = Math.sin(c.a), ox = o.x - c.x, oy = o.y - c.y, R = o.c.radius;
+          const u = ox * cos + oy * sin, v = oy * cos - ox * sin;
+          const hit = element === "flame" ? Math.hypot(ox, oy) < k.size * (1 - (1 - age / k.life) ** 2) + R
+            : element === "air" ? Math.hypot(u - f, v) < k.core + R : Math.abs(u - f) < k.deep + R && Math.abs(v) < k.wide / 2 + R;
+          if (hit && now - c.last > (k.every || 99) && (c.hits = (c.hits || 0) + 1) <= (k.most || 1)) {
+            c.last = now;
+            hurt(o, k.damage * e.gain, now, e);
+            if (k.burn) burn(o, k.burn * e.gain, k.time, now);
+            if (k.hold) o.heldTill = now + k.hold;
+            if (k.push) { o.sx = cos * k.push; o.sy = sin * k.push; }
+          }
+          if (element === "air") {
+            const px = c.x + f * cos - o.x, py = c.y + f * sin - o.y, far = Math.hypot(px, py) || 1;
+            if (far < k.reach) { o.x += px / far * Math.min(far, k.pull * DT); o.y += py / far * Math.min(far, k.pull * DT); }
+          }
+        }
+      }
+      e.x += e.sx * DT; e.y += e.sy * DT; e.sx *= 1 - 3.5 * DT; e.sy *= 1 - 3.5 * DT;
       if (e.has("mines")) {
         const k = partList.mines.mine;
         if (now > e.mineAt) { e.mineAt = now + k.wait; e.mines.push([e.x, e.y, now]); if (e.mines.length > k.most) e.mines.shift(); }
@@ -175,8 +199,8 @@ function duel(buildA, buildB, skill) {
       }
       if (e.has("fire")) {
         const k = partList.fire.burn;
-        e.fires = e.fires.filter(([, , at]) => now - at < k.time);
-        if (now - o.burntAt > k.every && e.fires.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < o.c.radius + k.reach)) { o.burntAt = now; hurt(o, k.damage * e.gain, now, e); }
+        e.fires = e.fires.filter(([, , at]) => now - at < k.last);
+        if (now - o.burntAt > k.every && e.fires.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < o.c.radius + k.reach)) { o.burntAt = now; burn(o, k.damage * e.gain, k.time, now); }
       }
       if (e.venom.length) e.venom = e.venom.filter((v) => { if (now < v.at) return true; hurt(e, v.damage, now, o); return false; });
       if (e.has("turret")) {
@@ -201,7 +225,7 @@ function duel(buildA, buildB, skill) {
         });
       }
       if (now - Math.max(e.hurtAt, e.shotAt) > 3) e.hp = Math.min(e.t.health, e.hp + e.t.regen * DT);
-      if (now - e.hurtAt > partList.shield.guardWait) e.guard = Math.min(1, e.guard + DT / 1.5);
+      if (now - e.hurtAt > partList.shield.guardWait) e.guard = Math.min(1, e.guard + DT / partList.shield.fill);
     }
     // Crashing into each other
     const gap = Math.hypot(a.x - b.x, a.y - b.y) || 1, min = a.c.radius + b.c.radius;
@@ -245,6 +269,9 @@ classList.forEach((c, cls) => {
   const first = [[0], [1]], second = [[0, 0], [0, 1], [1, 0], [1, 1]];
   groups.push({ title: `${c.name}, level 10`, plain: make([], even(1)), builds: first.map((e) => make(e, even(1))), rivals: others(first, even(1)) });
   groups.push({ title: `${c.name}, level 25`, plain: make([], even(3)), builds: second.map((e) => make(e, even(3))), rivals: others(second, even(3)) });
+  // The four elements, each on the same middling build of its class
+  const last = [0, 1, 2, 3].map((k) => [0, 1, k]);
+  groups.push({ title: `${c.name}, level 40`, plain: make([0, 1], even(5)), builds: last.map((e) => make(e, even(5))), rivals: others(last, even(5)) });
   groups.push({ title: `${c.name}, six points in one stat`, plain: make([], {}),
     builds: statList.map((s) => ({ cls, evo: [], ranks: { [s.id]: 6 }, name: s.name })),
     rivals: classList.flatMap((_, k) => (k === cls ? [] : [{ cls: k, evo: [], ranks: { power: 2, tempo: 2, armor: 1, speed: 1 } }])) });

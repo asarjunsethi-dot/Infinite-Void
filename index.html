@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOID</title>
-  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and one of four classes (Normal, Tank, Sniper, Shotgun), move with the keyboard or a thumb stick, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience, and levels give points for power, tempo, armor and speed. At levels 10 and 25 a tank picks a part that only its class has, such as a bubble shield, a rocket boost, a cloak or frost. Bushes hide tanks that stand still. Other players join the same arena online." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, a color and a pattern, an alloy and one of four classes (Normal, Tank, Sniper, Shotgun), move with the keyboard or a thumb stick, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience, and levels give points for power, tempo, armor and speed. At levels 10 and 25 a tank picks a part that only its class has, such as a bubble shield or a cloak, and at 40 an element. Bushes hide tanks that stand still. Other players join the same arena online." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -30,7 +30,7 @@
     </div>
   </div>
 
-  <button id="boost" type="button">Boost<kbd data-key="boost"></kbd></button>
+  <button id="element" type="button"><span id="elementName"></span><kbd data-key="element"></kbd></button>
 
   <div id="loading" class="screen open">
     <h1>VOID</h1>
@@ -58,6 +58,8 @@
     <canvas id="customTank"></canvas>
     <fieldset id="bodyColors"><legend>Body</legend></fieldset>
     <fieldset id="turretColors"><legend>Turret</legend></fieldset>
+    <fieldset id="patterns" class="skins"><legend>Pattern</legend></fieldset>
+    <fieldset id="alloys" class="skins"><legend>Alloy</legend></fieldset>
     <button id="customDone" class="go" type="button">Done</button>
   </dialog>
 
@@ -91,6 +93,7 @@
   <script data-game src="src/input.js"></script>
   <script data-game src="src/aim.js"></script>
   <script data-game src="src/net.js"></script>
+  <script data-game src="src/skins.js"></script>
   <script data-game src="src/sound.js"></script>
   <script data-game src="src/combat.js"></script>
   <script data-game src="src/bushes.js"></script>
@@ -98,6 +101,7 @@
   <script data-game src="src/minimap.js"></script>
   <script data-game src="src/effects.js"></script>
   <script data-game src="src/evolve.js"></script>
+  <script data-game src="src/elements.js"></script>
   <script data-game src="src/progress.js"></script>
   <script data-game src="src/shapes.js"></script>
   <script data-game src="src/hud.js"></script>

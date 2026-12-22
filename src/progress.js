@@ -1,11 +1,11 @@
 // Progress: experience, levels, and four stats.
 // The class (classes.js) sets the starting numbers; ranks multiply them.
-// Every second level gives one point. Each stat has six ranks, and a full tank has 15 points for
+// Every second level gives one point. Each stat has six ranks, and a full tank has 20 points for
 // 24 places, so every build has to leave something out.
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
 // Uses player, combat, time, effects and showBanner from the other files.
 
-const MAX_LEVEL = 30;
+const MAX_LEVEL = 40;
 const MAX_RANK = 6;
 const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
 const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level

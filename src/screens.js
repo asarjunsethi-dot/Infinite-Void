@@ -2,7 +2,7 @@
 // The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
-const profile = { name: "", color: net.color, turret: net.color, cls: 0 };
+const profile = { name: "", color: net.color, turret: net.color, pattern: 0, alloy: 0, cls: 0 };
 const PROFILE_KEY = "infinite-void-profile";
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -10,6 +10,8 @@ try {
     profile.name = cleanName(saved.name);
     if (playerColors[saved.color]) profile.color = saved.color;
     profile.turret = playerColors[saved.turret] ? saved.turret : profile.color;
+    if (patternList[saved.pattern]) profile.pattern = saved.pattern;
+    if (alloyList[saved.alloy]) profile.alloy = saved.alloy;
     if (classList[saved.cls]) profile.cls = saved.cls;
   }
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
@@ -21,6 +23,8 @@ function applyProfile() {
   net.name = profile.name || spareName;
   net.color = profile.color;
   net.turret = profile.turret;
+  net.pattern = profile.pattern;
+  net.alloy = profile.alloy;
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* see above */ }
 }
 
@@ -58,7 +62,7 @@ const picks = classList.map((c, i) => {
 function paintClasses() {
   picks.forEach(({ picture }, i) => {
     // The chosen tank looks around; the others hold still and are painted only when they change
-    const look = i === profile.cls ? "" : [profile.color, profile.turret, picture.clientWidth, picture.clientHeight, uiScale].join();
+    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.pattern, profile.alloy, picture.clientWidth, picture.clientHeight, uiScale].join();
     if (look && picture.dataset.look === look) return;
     picture.dataset.look = look;
     const sweep = i === profile.cls && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
@@ -120,6 +124,33 @@ function choosePaint(part, i) {
   profile[part] = i;
   swatches.color[profile.color].checked = swatches.turret[profile.turret].checked = true;
   applyProfile();
+  paintSkins();
+}
+
+// Patterns and alloys, each shown on a small square of your own colors
+const skinPicks = [["pattern", "patterns", patternList], ["alloy", "alloys", alloyList]].flatMap(([key, box, list]) => list.map(({ name }, i) => {
+  const swatch = document.createElement("label"), pick = document.createElement("input"), picture = document.createElement("canvas");
+  swatch.className = "swatch";
+  swatch.title = name;
+  pick.type = "radio";
+  pick.name = key;
+  pick.setAttribute("aria-label", name);
+  pick.addEventListener("change", () => { profile[key] = i; applyProfile(); paintSkins(); });
+  picture.width = picture.height = 56;
+  swatch.append(pick, picture);
+  el(box).append(swatch);
+  return { key, box, list, i, pick, picture };
+}));
+function paintSkins() {
+  const colors = paintOf(profile);
+  for (const { key, box, list, i, pick, picture } of skinPicks) {
+    pick.checked = profile[key] === i;
+    if (pick.checked) el(box).querySelector("legend").textContent = `${key === "alloy" ? "Alloy" : "Pattern"}: ${list[i].name}`;
+    const g = picture.getContext("2d");
+    g.fillStyle = colors.top;
+    g.fillRect(0, 0, 56, 56);
+    for (const layer of skinFor({ pattern: 0, alloy: 0, [key]: i }, colors, colors.turret)) g.drawImage(layer, 0, 0, 56, 56);
+  }
 }
 
 el("name").placeholder = spareName;

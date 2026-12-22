@@ -15,12 +15,13 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     // Picks this part, when it is the next step of your path
     button.addEventListener("click", () => {
       button.blur();
+      path = pathOf(path);
       if (net.alone) testBuild(player.cls, path);
       else if (nodeState(path) === "now" && (!input.touch || treeTapped === path.join())) evolve(path.at(-1));
       treeTapped = path.join(); // a thumb cannot point, so its first tap only reads
     });
     tree.append(button);
-    treeNodes.push({ path, button });
+    treeNodes.push({ get path() { return pathOf(path); }, button });
   });
   // Lines from each parent to its two children, with the level they need
   const wires = (parents, level) => {
@@ -45,12 +46,24 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   row([[0], [1]], 2);
   wires([[0], [1]], EVOLVE_AT[1]);
   row([[0, 0], [0, 1], [1, 0], [1, 1]], 1);
+  // The four elements are open to every path, so all four ends run into one line. The gold wire is drawn by updateTree
+  const box = document.createElement("div");
+  box.className = "wires";
+  box.innerHTML = `<b aria-label="Level ${EVOLVE_AT[2]}">${EVOLVE_AT[2]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="elementWire"/></svg>`;
+  tree.append(box);
+  row(elementIds.map((_, i) => ["element", i]), 1);
   const note = document.createElement("p");
   note.id = "treeNote";
   note.innerHTML = "<span></span><em></em><b></b>";
   tree.append(note);
 }
 let treeTapped = "";
+// An element stands below whatever was chosen before it. In test mode missing choices are filled in
+function pathOf(path) {
+  if (path[0] !== "element") return path;
+  const evo = player.evo;
+  return [evo[0] ?? 0, evo[1] ?? 0, path[1]];
+}
 // Names you cannot pick let clicks through to the fight, so pointing is worked out here and not by the names
 for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) => {
   if (!input.help) return;
@@ -89,6 +102,9 @@ function updateTree() {
       button.className = state;
       button.textContent = path.length ? partAt(path).name : classOf(player).name;
     }
+    const [a, b, element] = player.evo;
+    el("elementWire").setAttribute("d", element === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
+    el("elementWire").setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
@@ -100,5 +116,5 @@ function updateTree() {
     more.textContent = again ? "Tap again to choose" : "";
   });
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / 80, 5, 1);
+  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 2 ? 96 : 84), 5, 1);
 }
