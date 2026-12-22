@@ -204,7 +204,7 @@ function updateMoments() {
 
 // ---------- Messages ----------
 // All of these travel as a burst (evolve.js): the kind, a place, damage, and the targets where there are any
-const masterWaits = { core: 2, ringfire: 0.4, quad: 15, truemirror: 5, ricochet: 0.15, quills: 2 }; // no more often than this
+const masterWaits = { core: 2, ringfire: 0.4, quad: 6, truemirror: 5, ricochet: 0.15, quills: 2 }; // no more often than this
 function sendMaster(id, x, y, damage, more) {
   net.send("burst", { id: net.id, k: burstKinds.indexOf(id), x: Math.round(x), y: Math.round(y), m: +damage.toFixed(2), ...more });
 }

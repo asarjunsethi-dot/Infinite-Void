@@ -128,13 +128,15 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #treePad) { display: none;
 #tree canvas { grid-column: span 4; width: 160px; max-width: 100%; height: min(112px, 16vh); cursor: inherit; }
 #tree button {
   padding: 4px 8px; border: 0; background: none; white-space: nowrap;
-  font: 500 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.5); transition: color 0.15s;
+  font: 500 14px/20px system-ui, sans-serif; color: rgba(255, 255, 255, 0.5); transition: color 0.15s, opacity 0.15s;
 }
 #tree button.on { color: var(--gold); }
 #tree button.now { color: #fff; }
 #tree button.lost { color: rgba(255, 255, 255, 0.2); }
 #tree button.now, .testing #tree button { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #tree button.now:hover { color: var(--gold); }
+#tree button.trail:not(.on) { color: #fff; }
+#tree button.aside { opacity: 0.4; }
 .testing #tree button:not(.on):hover { color: #fff; }
 #treeNote { order: 1; grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
 #treeNote em:not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }

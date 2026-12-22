@@ -222,6 +222,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   what they just struck. Adrenaline counts whole shots and only on players and bots. Drones follow the cursor only to enemies already hostile.
 - Energy core and Quad rockets open a fight with damage nobody can avoid, so their numbers are low on purpose (89 percent won before that). Shockwave got a
   harder second shot, because throwing enemies away is bad for a Shotgun (26 percent before).
+- 0.38.1: Quad rockets wait 10 seconds instead of 30 (asked by the user). A shorter `wait` of a master form also needs a look at `masterWaits` in `masters.js`,
+  or other players ignore every second attack.
+- 0.38.2: pointing at a part in the tree lights its path (`trailOf` in `tree.js`), because the user could not see which part leads to which form. An element lights nothing: it belongs to every path.
 - A part must not act before others know of it: `settleIn` in `evolve.js`.
 
 ## Multiplayer setup
@@ -334,9 +337,14 @@ Current version: see the top entry of `CHANGELOG.md`.
   104 builds, a ring driven with real keys, tree at eight sizes, final forms, Mark, healing, bots, touch, tester again. Chromium only, no real phone or Safari. Eight tanks with master forms cost
   about 1 to 3 ms more per frame than with final forms, without a graphics card. Sound checked to run, not listened to.
 
+- 2026-12-22 (0.38.1): three salvos in a row hurt a second player, local mode and real server (test channel). All sixteen master forms picked by real clicks on the live site.
+
+- 2026-12-22 (0.38.2): the climb from 1 to 90 on every path with every element (28 climbs) gives the parts the user named, and the tree shows the same. Four players with random full builds
+  fighting for 80 seconds (71 builds): no errors, no broken numbers, no list that keeps growing. Boomerang at all four walls. All earlier scripts again, master forms on the real server (test channel).
+
 ## Open items
 
-- Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
+- Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight; the same at 10 and 30 seconds, because simulated duels end sooner), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
   Gravity well 53, Ring of fire 52 (how often a ring closes is a guess), Drone swarm 51, Stun quake 50, Blizzard 49, Adrenaline 47. Railgun and Ricochet need several enemies and are not measured.
 - The way from 65 to 90 takes about as much experience as everything before it (58500). How long that is, is not measured.
 

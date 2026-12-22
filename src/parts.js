@@ -106,8 +106,8 @@ const partList = {
     store: { part: 0.3, damage: 20, range: 430, speed: 640 } }, // part: of full health, until the glass is full
   ringfire: { name: "Ring of fire", line: "Close a ring with your trail and all inside it burns", cost: "",
     ring: { damage: 42, area: 6000, longest: 2400, near: 24, rest: 0.8 } }, // near: how far the ends may be apart
-  quad: { name: "Quad rockets", line: "Every 30 seconds four rockets hunt your enemies", cost: "",
-    salvo: { count: 4, damage: 7, wait: 30, range: 560, speed: 500, splash: 85 } },
+  quad: { name: "Quad rockets", line: "Every 10 seconds four rockets hunt your enemies", cost: "",
+    salvo: { count: 4, damage: 7, wait: 10, range: 560, speed: 500, splash: 85 } },
   gravity: { name: "Gravity well", line: "Pulls from further away, slows tanks and draws in shards", cost: "",
     pull: { reach: 400, speed: 135, drag: 0.78, shards: 320, far: 520 } }, // drag: what is left of their speed
   stunquake: { name: "Stun quake", line: "Quakes lock tanks in stone for 3 seconds", cost: "",
