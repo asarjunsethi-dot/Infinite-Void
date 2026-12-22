@@ -98,8 +98,8 @@ body:not(.testing) :is(#testBar, #testClasses) { display: none; }
 #stats b { width: 7px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.2); }
 #stats b.on { background: var(--gold); }
 #stats small { display: none; font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, 0.65); }
-#stats.help button { width: 116px; align-content: start; }
-#stats.help small { display: block; }
+.testing #stats button { width: 116px; align-content: start; }
+.testing #stats small { display: block; }
 
 /* Evolution: two cards in the place of the stat tiles */
 #evolve { display: none; gap: 8px; }
@@ -122,7 +122,7 @@ body:not(.testing) :is(#testBar, #testClasses) { display: none; }
 }
 /* The skill tree: names, thin lines, one picture and one line of text. Only what you can pick takes clicks */
 #tree {
-  position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 190px; display: grid; place-items: center; pointer-events: none;
+  position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 104px; display: grid; place-items: center; pointer-events: none;
   background: rgba(7, 8, 11, 0.88); visibility: hidden; opacity: 0; transition: opacity 0.15s, visibility 0.15s;
 }
 #tree.open { visibility: visible; opacity: 1; }
@@ -317,8 +317,8 @@ button.row, label.row { cursor: pointer; }
 }
 /* The tree on small screens: names only in the last row, and only the bars below it when there is no room */
 @media (max-width: 640px) {
-  #stats.help button { width: min(76px, 25vw - 10px); }
-  #stats.help small { display: none; }
+  .testing #stats button { width: min(76px, 25vw - 10px); }
+  .testing #stats small { display: none; }
   #keyList { column-gap: 16px; }
   #keyList button { width: 84px; font-size: 12px; }
   .row { font-size: 13px; line-height: 16px; }
@@ -335,9 +335,7 @@ button.row, label.row { cursor: pointer; }
   #treeNote { margin-top: 6px; }
   .wires { height: 14px; margin: 2px 0; }
   .wires b { top: 0; }
-  #tree.open ~ #dock :is(#stats, #points, #state) { display: none; }
-  .testing #tree.open ~ #dock #stats { display: flex; }
-  .testing #tree { padding-bottom: 104px; }
+  #tree.open ~ #dock :is(#points, #state) { display: none; }
 }
 /* Phones held upright */
 @media (max-width: 480px) {

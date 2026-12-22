@@ -133,6 +133,34 @@ const choiceInputs = choiceList.flatMap(({ key, name, options, use }) => {
     return it;
   });
 });
+
+// Full screen. Only a click may start it and the browser can end it at any time, so it is not a saved choice.
+// Older Safari has its own names for it, and an iPhone has none: the row is then left out.
+const page = document.documentElement;
+const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function setFull(on) {
+  if (!on) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  await (page.requestFullscreen || page.webkitRequestFullscreen).call(page);
+  // Escape keeps opening the settings where the browser allows it; holding it down still leaves full screen
+  navigator.keyboard?.lock?.(["Escape"]).catch(() => { /* Escape then leaves full screen */ });
+}
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+  const row = document.createElement("label"), box = document.createElement("input");
+  row.className = "row";
+  box.id = "full";
+  box.type = "checkbox";
+  box.className = "switch";
+  box.setAttribute("role", "switch");
+  row.append("Full screen", box);
+  el("choices").prepend(row);
+  box.addEventListener("change", () => setFull(box.checked).catch(() => { box.checked = fullNow(); row.firstChild.data = "Full screen is blocked here"; }));
+  for (const type of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(type, () => {
+    box.checked = fullNow();
+    // The page now lies above a window that was already open, so open it again on top
+    if (el("settings").open) { el("settings").close(); openWindow("settings"); }
+  });
+}
+
 const showVolume = () => { el("volume").value = prefs.volume; el("volume").style.setProperty("--done", prefs.volume + "%"); };
 el("volume").addEventListener("input", (e) => { setVolume(+e.target.value); showVolume(); });
 el("volume").addEventListener("change", () => playSound("pick"));

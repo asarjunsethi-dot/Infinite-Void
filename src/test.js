@@ -1,6 +1,6 @@
 // Test mode: try every tank with every part and stat, from the title screen. You are alone and cut off
 // from the server (net.alone), so nothing here reaches other players or the shared arena.
-// The skill tree is the control panel: any class, any part, and stat tiles that never run out.
+// The skill tree is the control panel: any class and any part. The stat tiles never run out; U shows them once the tree is closed.
 
 const TEST_KEEP = 1; // seconds before you stand up again after a crash
 let fieldBefore = null; // the shapes as they were, put back when leaving

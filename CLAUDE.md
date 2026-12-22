@@ -53,7 +53,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps (turret roof and body sides) and alloys (`alloy` and `stamp` on a solid in `drawPrism`) |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
-| `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
+| `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
@@ -146,7 +146,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   Quake still attacks shapes only while you shoot. Risk accepted: an idle player with a turret slowly gains levels.
 - Rocket boost is passive (asked by the user in 0.28.0).
 - The bubble is faint while it refills and solid only when full (asked by the user).
-- Upgrades (0.26.0): points are saved up; tiles and cards leave after 8 seconds unused, `#points` stays, U brings them back.
+- Upgrades (0.26.0): points are saved up; stat tiles leave after 5 seconds unused (asked by the user in 0.31.0), evolution cards after 8, `#points` stays, U brings them back.
+  The open skill tree hides the tiles and their keys do nothing (0.31.0), in test mode too.
+- Full screen (0.31.0) is a switch in the settings and never saved, because browsers only allow it after a click.
 - Skill tree (0.27.0, the user asked twice for less): names, thin lines, one picture, one line of text for the part pointed at.
 - Parts must stay unique to a class and a branch (asked by the user in 0.27.0). Never share one between classes.
 - The bubble shield is a dome over the tank (asked by the user). It changes the picture only: the hitbox stays that of the tank.
@@ -247,6 +249,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   rock pieces, wind for all classes, long shield, old saved keys, top five at three sizes, all builds firing, cards and tree. Real server (test
   channel, two browsers): all four elements. Frame times without a graphics card in Chromium, Firefox and WebKitGTK (the engine of Safari, not
   Safari itself): eight evolved tanks 21 to 12, 22 to 12 and 65 to 40 ms. Sound checked to run, not listened to. Balance by simulation only.
+
+- 2026-12-22 (0.31.0): local mode, Chromium: tiles after 5 seconds, tree hiding them, test mode, emulated phone both ways up, full screen on, off,
+  refused and with the settings window open. Full screen was not tried in Firefox, Safari or on a real phone.
 
 ## Open items
 

@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.31.0 (2026-12-22)
+
+- **Full screen**: a switch at the top of the settings, also on the title. Where the browser allows it, Escape still opens the settings and holding it leaves full screen. Phones without full screen for pages (iPhone) do not show the switch.
+- **Skill tree** hides the stat upgrades while it is open, in test mode too. The keys 1 to 4 do nothing until it closes, so no point is spent unseen.
+- **Stat upgrades** leave after 5 seconds without spending a point (8 before). A mouse resting on them no longer keeps them there. The small line with the number of points stays; click it or press U to bring them back. A new point also shows them.
+- Evolution cards keep their 8 seconds, because there is more to read.
+
 ## 0.30.0 (2026-12-22)
 
 - **Elements change your main shots** instead of giving a special attack. The key (Space) and its button are gone.
