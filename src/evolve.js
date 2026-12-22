@@ -398,7 +398,7 @@ function receiveBurst(r, d) {
   if (masterWaits[burstKinds[d.k]]) { receiveMaster(r, burstKinds[d.k], d); return; }
   const id = burstKinds[d.k], blast = id && numberOf(r, id, "blast");
   if (!blast || !hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
-  if (time - (r.burstAt ?? -9) < blast.wait * 0.6) return; // not more often than the part allows
+  if (id !== "mines" && time - (r.burstAt ?? -9) < blast.wait * 0.6) return; // not more often than the part allows. Each mine goes off once anyway
   if (id === "mines") {
     const at = mines.findIndex((m) => m.e === r && m.i === d.i);
     if (at < 0) return; // only a mine that was really laid

@@ -17,6 +17,7 @@ Master forms at level 90: every part of level 25 grows into something larger. It
   enemies and turn drained health into experience. Shockwave: the second shot is harder and throws enemies away.
 - The level cap is 90. Points end at 23, one short of a full tank. The skill tree has a fifth row on every layout.
 - A new part starts half a second after it is chosen. Before, its first attack could leave before other players knew of the part, and was lost.
+- Fixed: when two mines went off at almost the same moment, the second did no damage to other players.
 - Balance tool: a group for level 90.
 
 ## 0.37.0 (2026-12-22)
