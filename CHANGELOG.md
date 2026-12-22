@@ -2,6 +2,54 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.36.0 (2026-12-22)
+
+- **Fire trail** is made of small hot cubes now. They land behind the tank white hot, cool to blue and then dark, and shrink away as the fire goes out. A soft light under them shows where the floor burns. Damage and time are unchanged.
+- Fixed: moving the mouse while the game was loading caused a hidden error.
+
+## 0.35.1 (2026-12-22)
+
+- **Skill tree button** at the top left, between the settings and the player count, on computers as well as phones. It turns gold while there is a part to choose. Tab still works.
+- Fixed: **bots near the lake** forgot you the moment you stopped for half a second, even right next to them. Now:
+  - Within 220 units of one near the lake you are always noticed, moving or not.
+  - One that already hunts you gives up only after you stand still for 5 seconds out of its reach of 220 units.
+  - From further away, standing still keeps you unnoticed as before. Stealth works at any distance.
+- Fixed: on the smallest phones the health bar covered the button of the skill tree.
+- **Fire trail** is a flowing molten track now, without pictures of flames.
+
+## 0.35.0 (2026-12-22)
+
+- **Recoil** plays the same on a standing and on a moving tank. Barrels run back fast, the turret gives way with them, and both return at the pace of the gun: slowly for Sniper and Shotgun, quickly for Normal and Tank. Auto turrets and Twin turrets now have recoil and a flash of their own, and so do the bots.
+- **What bots notice**:
+  - Nobody far from the lake. The closer you are to it, the further away they notice you and the faster they shoot.
+  - Nobody who stands still, and never someone with Stealth. Grass does not help against them.
+  - Shooting or bumping into one always wakes it, wherever you are and whatever parts you have. It calms down 6 seconds after the last hit.
+  - The long shield of a new player no longer keeps them away near the lake.
+- **Five new bots**, each with a model of its own:
+  - Grazer: harmless, runs away when hurt.
+  - Urchin: harmless until hurt, then answers with rings of 12 needles.
+  - Ram: winds up with a rising glow, dashes in a straight line and throws you aside.
+  - Bomb: runs at you, blinks for half a second and explodes. Shoot it first.
+  - Mortar: guards the lake and lobs shells. A ring on the floor shows where the next one lands.
+- Auto turrets and drones leave calm bots alone until you shoot them yourself.
+- **Experience shards** glow softly in their own color.
+- **Stages**: parts at levels 10, 25, 40 and 65 for everyone. The tester tools, which skipped them, are now off until switched on in the settings. Only the name of the tester has that switch.
+- **Balance** by simulated duels: stronger Speed stat (8 percent speed and 12 percent shot speed for each point), Scope, Great bubble and Stealth; weaker Cloak and Spinning saw. Fire is weaker and Water stronger on a Tank, Water stronger on a Shotgun and weaker on a Sniper.
+
+## 0.34.0 (2026-12-22)
+
+- **Phones and tablets have a layout and controls of their own.** The arena, the numbers and the other players are the same.
+  - **Two visible sticks.** The moving one follows your thumb. The aiming one turns gold when it shoots.
+  - **Tap to shoot** at the nearest target, without aiming.
+  - **Focus and Auto buttons**, which phones did not have before. Auto aims at the nearest target and rests when there is none.
+  - **Aim help**: aim is drawn part of the way to an enemy you nearly hit. It can be switched off.
+  - **The camera leans the way you aim**, so a phone held upright also shows how far your shots go.
+  - **Upgrades and evolution cards sit at the top**, away from your thumbs. Buttons now work while both thumbs are busy.
+  - **The skill tree** has a button of its own, names large enough to tap, and a button to choose.
+  - Title, customize, settings and knocked out screens are laid out for both ways of holding a phone, clear of the notch.
+  - New settings: aim help, vibration (where the phone allows it) and left handed.
+  - Play opens full screen. An iPhone does not allow that, but the game can be added to the Home Screen with an icon of its own.
+
 ## 0.33.0 (2026-12-22)
 
 - **Final forms at level 65**, the new highest level. The part chosen at level 10 grows by itself, with a new model:

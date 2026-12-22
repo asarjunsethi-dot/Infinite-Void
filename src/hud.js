@@ -96,10 +96,10 @@ function updateHint() {
   if (player.dead) hintUntil = Math.min(hintUntil, time);
   const show = time < hintUntil && !input.help;
   const keysNow = ["focus", "auto", "tree"].map((id) => nameOfKey(binds[id]));
-  set("hint", show && (input.touch ? "touch" : keysNow.join()), (v) => {
+  set("hint", show && (input.touch ? "touch" + prefs.swap : keysNow.join()), (v) => {
     el("hint").replaceChildren();
     if (!v) return;
-    if (input.touch) { el("hint").textContent = "Left thumb moves. Right thumb aims and shoots."; return; }
+    if (input.touch) { el("hint").textContent = prefs.swap ? "Right thumb moves. Left thumb aims and shoots, a tap shoots at the nearest target." : "Left thumb moves. Right thumb aims and shoots, a tap shoots at the nearest target."; return; }
     ["focus", "auto fire", "skill tree", "settings"].forEach((what, i) => {
       const part = document.createElement("span"), key = document.createElement("b");
       key.textContent = keysNow[i] || "Escape";
@@ -147,6 +147,7 @@ function updateHud() {
   updateRookie();
   updateTest();
   updateHint();
+  updateThumbs();
   const canSpend = !evolving && (isTester() || build.points > 0);
   setClass("stats", "open", canSpend && !input.help && upgradesOpen());
   setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : isTester() ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
@@ -162,7 +163,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : time < player.chillUntil || frostOf(player) > 0.1 ? "Slowed" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : input.auto && !input.touch ? "Auto fire" : player.hidden ? "Hidden" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : time < player.chillUntil || frostOf(player) > 0.1 ? "Slowed" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;

@@ -61,6 +61,7 @@ function blast(e, o, id, x, y, now) {
   const k = partList[id].blast, far = Math.max(0, Math.hypot(o.x - x, o.y - y) - o.c.radius);
   if (far < k.size) hurt(o, k.damage * e.gain * (1 - 0.5 * far / k.size), now, e);
 }
+const fitOf = (e) => e.c.fit?.[e.c.element] ?? 1; // as in projectiles.js
 function burn(o, amount, seconds, now) {
   for (let at = 0.5; at <= seconds; at += 0.5) o.venom.push({ at: now + at, damage: amount * 0.5 / seconds });
 }
@@ -88,10 +89,10 @@ function land(p, o, now, shots) {
   }
   hurt(o, amount, now, e, through);
   if (!main) return;
-  if (e.has("flame")) burn(o, amount * partList.flame.burn.part, partList.flame.burn.time, now);
+  if (e.has("flame")) burn(o, amount * fitOf(e) * partList.flame.burn.part, partList.flame.burn.time, now);
   if (e.has("water") && now > o.thawTill) {
     const k = partList.water.freeze;
-    o.frost = frostOf(o, now) + amount / (o.t.health * k.need);
+    o.frost = frostOf(o, now) + amount * fitOf(e) / (o.t.health * k.need);
     o.frostAt = now;
     if (o.frost >= 1) { o.frost = 0; o.heldTill = now + k.hold; o.thawTill = now + k.hold + k.rest; o.sx = o.sy = 0; cool(o, k.hold, now); o.numbTill = o.heldTill; }
   }

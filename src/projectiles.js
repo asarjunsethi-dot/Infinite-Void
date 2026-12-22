@@ -37,7 +37,8 @@ function fireVolley(kind) {
   playShot(player);
   kick(player, -Math.cos(player.angle), -Math.sin(player.angle), classOf(player).kick); // recoil: the block jolts back
   pushBack(classOf(player).push * (kind === ECHO ? partList.echo.echo.part : 1));       // and moves for real
-  player.muzzle = player.slide = 1;
+  player.muzzle = 1;
+  recoil(player);
 }
 
 // A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
@@ -48,7 +49,7 @@ function makePellet(from, owner, angle, power, color) {
     x: from.x + dx * start, y: from.y + dy * start, dx, dy, dist: start, start, owner, color,
     damage: power.damage, speed: power.pellet, range: power.range, streak: power.streak ?? c.streak, bore: power.bore ?? c.bore,
     splash: power.splash || 0,
-    element: main ? c.element : undefined, split: c.pellets > 1 ? partList.earth.split.few : partList.earth.split.count,
+    element: main ? c.element : undefined, fit: c.fit?.[c.element] ?? 1, split: c.pellets > 1 ? partList.earth.split.few : partList.earth.split.count,
     parts: main ? c.parts : null, // what the main gun does when it hits (landed in evolve.js)
   };
 }

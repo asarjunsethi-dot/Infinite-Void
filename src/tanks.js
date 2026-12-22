@@ -136,6 +136,7 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
 }
 
 function paintBlock(p, colors) {
+  if (p.model) { paintCreature(p); return; } // creatures.js
   const c = classOf(p), upper = colors.turret || colors, bodyAngle = p.bodyAngle || 0;
   // Recoil and flinch: a short kick away from where the block was pushed
   const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
@@ -160,15 +161,17 @@ function paintBlock(p, colors) {
   paintJets(p, c, mount, false);
   paintGlows(c, mount, bodyAngle, "glows");
 
-  // Barrels slide back into the turret when they fire
-  const slide = Math.round(4 * (p.slide || 0)) / 4 * c.slide;
-  paintHalf(look + "high" + slide, x + lx * 0.8, y + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints);
-  paintGlows(c, mount, p.angle, "tops");
-  paintGunHouses(p, c, mount, upper);
+  // Recoil: the barrels run back into the turret, and the whole turret gives way on the deck
+  const fired = p.slide || 0, slide = Math.round(4 * fired) / 4 * c.slide, give = fired * c.slide * 0.3;
+  const top = { ...mount, around: pointAt(x - Math.cos(p.angle) * give, y - Math.sin(p.angle) * give) };
+  const [tx, ty] = top.around(p.angle, 0, 0);
+  paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints);
+  paintGlows(c, top, p.angle, "tops");
+  paintGunHouses(p, c, top, upper);
 
   // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
-    const [mx, my] = mount.around(p.angle, c.muzzle + 6, 0);
+    const [mx, my] = top.around(p.angle, c.muzzle + 6, 0);
     drawGlow(mx, Y(my, shot.height), (26 + c.kick * 1.4) * p.muzzle, c.element ? elementLook[c.element].streak : "#ffe2a0", 0.9 * p.muzzle);
   }
   paintShards(p, x, y, c.size / 2, false);

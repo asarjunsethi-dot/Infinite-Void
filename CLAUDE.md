@@ -49,21 +49,25 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
 | `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
-| `src/bots.js` | Drones and tanks of the computer: `botKinds` (all numbers), the host that moves them, their messages, their aim |
+| `src/bots.js` | Bots: `botKinds` (all numbers of the nine kinds), what they notice (`senses`, `noticed`, `nearLake`), how each kind fights (`fights`, by `style`), the host that moves them, their messages, mortar `shells` |
+| `src/creatures.js` | How the bots look that are neither tanks nor drones (`creatures`), and the shells of the mortar |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps, on the turret roof only |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
-| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun): `testBuild`, the row of classes in the tree |
+| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
-| `src/input.js` | Mouse, keyboard and touch turned into one `input` object. The `actions` list and the keys in use (`binds`). Add new controls here |
+| `src/mobile.js` | Phones and tablets: sticks, tap to shoot, `thumbAim`, aim help, camera lean (`thumbLook`), taps of a second finger, vibration, full screen on Play. `setTouch` switches `input.touch` and `body.mobile` |
+| `src/mobile.css` | The whole layout for touch, only under `.mobile`. Computers never see it |
+| `manifest.json`, `src/icon.png` | For adding the game to a Home Screen |
+| `src/input.js` | Mouse and keyboard turned into one `input` object (touch fills it from `mobile.js`). The `actions` list and the keys in use (`binds`). Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle, Mark (`updateMark`, `steer`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
-| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick` is only seen, `pushBack` moves the tank), the great bubble (`coverOf`), health bars |
+| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`recoil` moves barrels and turret, `kick` is a jolt that is only seen, `pushBack` moves the tank), the great bubble (`coverOf`), health bars |
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Minimap: the lake and dots, no directions. Marked players always show |
@@ -84,14 +88,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
 - Points: one every second level up to 40, then one every tenth (20 by level 40, 22 by level 65), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
-- Lake: radius 540, speed times 0.62, 27 hexagons of four sizes (`lakeStock`), back within 5 to 40 seconds. Bots: up to 14
+- Lake: radius 540, speed times 0.62, 27 hexagons of four sizes (`lakeStock`), back within 5 to 40 seconds. Bots: up to 26
 - New player shield: 300 seconds (`combat.rookie`). Knock out: 60 + 40 per level + 1.5 per level squared, up to half more against higher levels, double for revenge
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
 - Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65).
-- Recoil (class `push`, `kick`, `slide`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
+- Recoil (class `push`, `kick`, `slide`, `settle`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
 - A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
@@ -162,7 +166,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   sends `hello`, and the arena answers with the shapes, so that the spot is right.
 
 - 0.29.0 (all asked by the user in one request, while away): the long shield stops damage between players in both directions,
-  or it would let someone attack for 5 minutes without risk. Bots leave shielded players alone until shot at. A click on the
+  or it would let someone attack for 5 minutes without risk. (Until 0.34.0 bots left shielded players alone; the rules of 0.35.0 replaced that.) A click on the
   shield timer drops it. It continues after a knock out and starts again only from Home.
 - Marks end when you get revenge, go Home or the other leaves. A marked player is on your map even while hidden in grass.
 - Bots have one host: the lowest id in the arena, or whoever already does it. It is kept while heard, handed over after 1.5 seconds.
@@ -189,9 +193,28 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Mark bends shots by 1.1 radians per second at most. This number decides its strength: at 1.5 it won 82 percent in simulation, at 1 about 55.
 - Stealth also hides from the revenge arrow at the edge of the screen ("cannot be seen in the radar at all"). The sign above the tank stays.
 
+- 0.34.0 (the user asked for a separate version for phones): one game, two layouts. Not a second page, because players share one arena and every
+  later change would have to be made twice. A change to the interface must be checked in both: `body.mobile` and without it.
+- Phones: lower corners belong to the thumbs, choices at the top, everything to tap at least 44 pixels (34 on very small phones in the tree).
+- Browsers send no click for a second finger, so `mobile.js` makes one. Any new button in a fight works by itself if it is a `<button>` with a click.
+- Aim help pulls 60 percent toward an enemy within 8 degrees. Tap and Auto aim without leading, so they are weak against moving players. Not balanced
+  against mouse players yet: the numbers are `aimHelp` in `mobile.js`.
+
+- 0.35.0 (asked by the user): bots notice nobody far from the lake, nobody who stands still (see 0.35.1) and never Stealth; the closer to the lake, the more
+  aggressive. Shots and bumps always wake them, also with Stealth (my choice, or guards could be killed without risk). Grass does not hide from them.
+- 0.35.1: standing still only helps from a distance (`senses.close`) and does not shake off a hunter for 5 seconds (`senses.lose`). The user found that bots
+  right next to them did nothing. Test bots with real key presses and pauses, not only with a tank that always moves.
+- The skill tree has a button beside the gear on every layout (asked by the user). The fire trail is made of hot cubes (`paintFireTrack`, 0.36.0),
+  chosen by the user from ten looks; no flame pictures. Every cube is worked out once and kept on its point (`hotCubes`), or it would flicker.
+- Automatic guns spare calm bots, or they would start fights the player did not want.
+- Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
+- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 were found in the history, so these stayed and
+  the tester tools, which skip them, became a switch that is off by default.
+- `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-10`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-11`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -277,13 +300,30 @@ Current version: see the top entry of `CHANGELOG.md`.
   bubble, both sides agree on health within 5. Not over the real server: Stealth and Hydro boost. Frame time of eight tanks unchanged at level 40 (about 14 ms
   without a graphics card), 20 with final forms. Balance by simulation only.
 
+- 2026-12-22 (0.34.0): emulated touch in Chromium with up to three fingers at once: sticks, tap, tile and Focus while both thumbs are down, Auto, aim help, tree,
+  left handed, leaving the page. Every screen at 844 by 390, 390 by 844, 568 by 320, 320 by 568 and 1024 by 768. Desktop scripts again, and the real server
+  (test channel). Not tried on a real phone, in Safari, or for vibration and the Home Screen.
+
+- 2026-12-22 (0.35.0): by stepping the real code: every rule of what bots notice for all nine kinds, every attack dealing damage, the ram, turrets sparing calm bots.
+  Two players in local mode and on the real server (test channel): same bots, moods, shots and blasts for both, the host leaving. Recoil of all classes and turrets
+  compared standing and moving. A climb to level 65 with the stages at 10, 25, 40, 65. Tester switch, 88 builds, final forms, touch, tiles, every screen at four phone sizes,
+  tablet and desktop. Chromium only this time. Not tried on a real phone or in Safari. Balance by simulation only.
+
+- 2026-12-22 (0.35.1): bots with real keys, walking, pausing and standing, with and without Stealth; the tree button by mouse and emulated touch; all looks of the track. Local mode, Chromium.
+
+- 2026-12-22 (0.36.0): hot cubes: they stay in place, seen by both players, still burn. One long trail costs about 0.9 ms per frame without a graphics card (0.2 before).
+  Bots, two players, touch and all builds again in local mode; two browsers on the real server (test channel). Chromium only.
+
 ## Open items
 
-- Final forms by simulation, against the same tank without the last step: Spinning saw 66, Fang 60, Twin turrets 59, Icicle blast 59, Mark 59, Great bubble 58,
-  Hydro boost 55, Stealth 49 percent (water and hiding are not simulated). The two forms of one class win 40 to 59 percent against each other, Mark and Stealth are even.
+- Phones against mice: whether aim help is too weak or too strong is not measured.
+
+- Final forms by simulation (0.35.0), against the same tank without the last step: Great bubble 68, Mark 63, Fang 61, Icicle blast 58, Spinning saw 56,
+  Twin turrets 55, Hydro boost 53, Stealth 49 percent (water and hiding are not simulated).
 - How long the climb from 40 to 65 takes is not measured. A knock out at 65 leaves level 32, so the element and the final form are lost.
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
+- 0.35.0 by simulation, at levels 40 and 65: choices of one class win 40 to 62 percent against each other. Speed is still the weakest stat for a Tank (24).
 - Not simulated: how hard the lake bots are, and how fast the lake gives levels.
 - Elements by simulation (0.30.0): 41 to 59 percent against each other, except Water on a Tank (30). How much easier a frozen tank is to hit is an
   assumption in `tools/balance.js`, and the pieces of rocks are not simulated.

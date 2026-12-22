@@ -18,6 +18,7 @@ const elementOf = (e) => classOf(e).element || null;
 
 // ---------- Fire ----------
 const FLAME = "#ff9a4a"; // the color of its damage numbers
+// fit: how well an element suits the class that shoots (classes.js)
 function ignite(e, by, amount) {
   const { part, time: seconds } = partList.flame.burn;
   if (!aflame(e)) playSound("ignite", e.x, e.y);
@@ -100,8 +101,8 @@ function moveWithWind(dt) {
 
 // What a shot with an element does to whatever it hit (called by landed in evolve.js)
 function elementLanded(p, e, amount) {
-  if (p.element === "flame") ignite(e, p.owner, amount);
-  if (p.element === "water") addFrost(e, amount);
+  if (p.element === "flame") ignite(e, p.owner, amount * p.fit);
+  if (p.element === "water") addFrost(e, amount * p.fit);
 }
 
 // ---------- Small pieces that fly off ----------
@@ -217,22 +218,6 @@ function drawElementShot(p, x, y, size) {
   ctx.transform(cos, sin, -sin, cos, x, y);
   ctx.drawImage(shotArt[p.element](), -20 * size * flicker, -9 * size, 40 * size * flicker, 18 * size);
   ctx.restore();
-}
-
-// One flame of the fire trail (evolve.js), standing on the floor at (x, y): a pointed drop with a bright heart
-function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
-  const before = ctx.globalAlpha;
-  for (const [w, h, color] of [[wide, high, outer], [wide * 0.5, high * 0.58, inner]]) {
-    ctx.globalAlpha = before * alpha;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y - h);
-    ctx.quadraticCurveTo(x + w * 0.75, y - h * 0.3, x + w * 0.45, y);
-    ctx.quadraticCurveTo(x, y + w * 0.3, x - w * 0.45, y);
-    ctx.quadraticCurveTo(x - w * 0.75, y - h * 0.3, x, y - h);
-    ctx.fill();
-  }
-  ctx.globalAlpha = before;
 }
 
 // ---------- Auras ----------

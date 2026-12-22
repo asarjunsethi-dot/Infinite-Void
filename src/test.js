@@ -1,5 +1,6 @@
 // Testing inside the real game, for whoever plays under the name in TESTER (net.js): the skill tree then picks
 // any class and any part at once, whatever the level, and the stat tiles never run out.
+// Off by default: a switch in the settings, which only this name sees, turns it on.
 // Everything else is the normal game: other players see you, and you can be knocked out.
 // This is no lock. Anyone who types the name gets it, and a real lock needs checks on a server.
 
@@ -27,6 +28,7 @@ const testClasses = classList.map((c, i) => {
 });
 
 function updateTest() {
+  set("testerName", testerName(), (on) => document.body.classList.toggle("tester", on));
   const on = isTester() && phase === "play";
   set("testing", on, () => document.body.classList.toggle("testing", on));
   if (on) set("testClass", player.cls, (v) => testClasses.forEach((b, i) => b.setAttribute("aria-pressed", String(i === v))));

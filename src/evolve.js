@@ -49,7 +49,7 @@ function autoTarget(range, other) {
     const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
     if (d < nearest) { nearest = d; best = e; }
   };
-  for (const r of foes()) if (!r.dead && !r.hidden && !r.shield && (r.npc || !player.rookie)) consider(r);
+  for (const r of foes()) if (!r.dead && !r.hidden && !r.shield && (r.npc ? r.mood > 0 || r.mine > 0 : !player.rookie)) consider(r); // calm bots are not provoked
   if (best || time - own.awakeAt > IDLE) return best;
   for (const s of shapes) if (standing(s)) consider(s);
   return best;
@@ -84,7 +84,7 @@ function receiveGun(r, d) {
   const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * mostGain("damage")), range: gun.range || c.range };
   projectiles.push(makePellet({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a[0], power, glowOf(playerColors[r.color])));
   const house = id === "turret" && gunsOf(r)[d.n === 1 ? 1 : 0];
-  if (house) { house.angle = d.a[0]; house.shotAt = time; }
+  if (house) { house.angle = d.a[0]; house.shotAt = time; recoil(house); }
   playSound(id === "rockets" ? "rocket" : "auto", r.x, r.y);
 }
 
@@ -118,6 +118,7 @@ function updateTurrets() {
     if (!target || time < own.gunAt[i]) return;
     own.gunAt[i] = time + gun.rate;
     if (i === 0) own.gunAt[1] = Math.max(own.gunAt[1], time + gun.rate / 2); // they take turns
+    recoil(house);
     fireGun(1, "turret", house.angle, pointAt(player.x, player.y)(player.angle, ...gunSpots(classOf(player))[i]), i);
   });
 }
@@ -147,7 +148,7 @@ function explode(p) {
   playSound("boom", p.x, p.y);
   const mine = p.owner === net.id;
   if (!mine && !player.dead && part(player)) hurtLocal(p.owner, ...away(player), p.damage * part(player));
-  const others = foes().filter((r) => !r.dead && r.id !== p.owner);
+  const others = foes().filter((r) => !r.dead && r.id !== p.owner && !(p.npc && r.npc));
   for (const e of others) {
     if (!part(e)) continue;
     if (mine) strike(e, p.damage * part(e), ...away(e));
@@ -237,7 +238,7 @@ function updateRush(dt) {
 const HOT = 0.6;         // rush at which the engines leave a trail
 const TRAIL_TIME = 0.45; // seconds a plain trail glows
 const BURN = "#6fb8ff";  // the color of a burn from blue fire
-const trails = []; // { e, points: [{ x, y, at }], burn }
+const trails = []; // { e, points: [{ x, y, at, lit }], burn }. lit: every second point carries the light of the fire
 const trailLife = (t) => (t.burn ? partList.fire.burn.last : TRAIL_TIME);
 
 function updateTrails() {
@@ -246,7 +247,7 @@ function updateTrails() {
     const last = e.wake?.points.at(-1);
     if (!hot || (last && Math.hypot(e.x - last.x, e.y - last.y) > 200)) { e.wake = null; continue; }
     if (!e.wake) trails.push(e.wake = { e, points: [{ x: e.x, y: e.y, at: time }], burn: hasPart(e, "fire") });
-    else if (Math.hypot(e.x - last.x, e.y - last.y) > 14) e.wake.points.push({ x: e.x, y: e.y, at: time });
+    else if (Math.hypot(e.x - last.x, e.y - last.y) > 14) e.wake.points.push({ x: e.x, y: e.y, at: time, lit: !last.lit });
   }
   const burn = partList.fire.burn;
   for (let i = trails.length - 1; i >= 0; i--) {
@@ -273,30 +274,59 @@ function drawTrails() {
   for (const t of trails) {
     const points = t.e.wake === t ? [...t.points, { x: t.e.x, y: t.e.y, at: time }] : t.points;
     if (points.length < 2 || !points.some((p) => nearCamera(p.x, p.y, 40))) continue;
-    const life = trailLife(t), size = t.burn ? 6 : 1;
-    const bands = t.burn ? [["#1b46c4", 38, 0.3], ["#3f86ff", 22, 0.26]] : [["#ff7a3a", 26, 0.28], ["#ffb36b", 13, 0.4], ["#fff0c8", 4, 0.6]];
+    if (t.burn) { paintFireTrack(points, trailLife(t)); continue; }
     ctx.globalCompositeOperation = "lighter";
-    for (const [color, wide, strength] of bands) {
+    for (const [color, wide, strength] of [["#ff7a3a", 26, 0.28], ["#ffb36b", 13, 0.4], ["#fff0c8", 4, 0.6]]) {
       ctx.strokeStyle = color;
-      for (let i = 0; i < points.length - 1; i += size) {
-        const piece = points.slice(i, i + size + 1), left = 1 - (time - piece.at(-1).at) / life;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p = points[i], q = points[i + 1], left = 1 - (time - q.at) / TRAIL_TIME;
         if (left <= 0) continue;
-        ctx.globalAlpha = strength * Math.min(1, left * (t.burn ? 3 : 1.4));
-        ctx.lineWidth = wide * (t.burn ? Math.min(1, 0.4 + left * 1.5) * (0.92 + 0.08 * Math.sin(time * 14 + i)) : left);
+        ctx.globalAlpha = strength * Math.min(1, left * 1.4);
+        ctx.lineWidth = wide * left;
         ctx.beginPath();
-        for (const p of piece) ctx.lineTo(p.x, Y(p.y, 3));
+        ctx.moveTo(p.x, Y(p.y, 3));
+        ctx.lineTo(q.x, Y(q.y, 3));
         ctx.stroke();
       }
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    if (t.burn) t.points.forEach((p, i) => {
-      if (!nearCamera(p.x, p.y, 40)) return;
-      // Flames scattered over the width of the track. Their place comes from the spot, so it never jumps
-      const left = Math.min(1, (life - time + p.at) * 1.6), sway = Math.sin(time * 13 + p.x + p.y + i % 3), side = Math.sin(p.x * 1.7 + p.y * 2.3) * 12;
-      const next = points[i + 1] || points[i - 1] || p, a = Math.atan2(next.y - p.y, next.x - p.x);
-      drawTongue(p.x - Math.sin(a) * side + sway, Y(p.y + Math.cos(a) * side) + 3, 14, (21 + 6 * sway) * left, "#2f74f5", "#c9ebff", 0.85 * left);
-    });
+  }
+}
+
+// Blue fire on the floor: small glowing cubes that land behind the tank, white hot at first, then blue, then dark.
+// Each cube keeps the place where it landed. The soft light under them shows where it burns
+const heats = [[0, [42, 45, 56], [27, 29, 37]], [0.35, [42, 73, 196], [24, 42, 120]], [0.7, [79, 157, 255], [36, 89, 214]], [1, [240, 250, 255], [127, 198, 255]]];
+const HEATS = 24; // steps of color
+const heatPaint = Array.from({ length: HEATS + 1 }, (_, n) => {
+  const h = n / HEATS, k = Math.max(1, heats.findIndex(([at]) => at >= h)), a = heats[k - 1], b = heats[k];
+  const mix = (c) => "#" + a[c].map((v, i) => Math.round(v + (b[c][i] - v) * (h - a[0]) / (b[0] - a[0])).toString(16).padStart(2, "0")).join("");
+  return { top: mix(1), side: mix(2) };
+});
+function hotCubes(a, p) { // the cubes of the step from a to p
+  const luck = (k) => { const v = Math.sin(p.x * 12.9898 + p.y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
+  const d = Math.hypot(p.x - a.x, p.y - a.y) || 1, nx = -(p.y - a.y) / d, ny = (p.x - a.x) / d;
+  const sides = luck(20) < 0.5 ? [0, 1] : [0, -1];
+  return sides.map((s) => {
+    const off = s * 11 + (luck(s) - 0.5) * 8;
+    return { x: p.x + nx * off, y: p.y + ny * off, size: 5 + luck(s + 3) * 7, turn: luck(s + 7) * 1.5, warm: 0.8 + 0.3 * luck(s + 11), beat: luck(s + 5) * 6 };
+  });
+}
+function paintFireTrack(points, life) {
+  const cubes = [];
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i], heat = (life - time + p.at) / life;
+    if (heat <= 0 || !nearCamera(p.x, p.y, 60)) continue;
+    if (p.lit) drawGlow(p.x, Y(p.y), 46, "#2f6bff", 0.42 * heat);
+    if (p.at === time) continue; // still under the tank
+    for (const c of p.cubes ??= hotCubes(points[i - 1], p)) cubes.push([c, heat]);
+  }
+  cubes.sort((a, b) => a[0].y - b[0].y);
+  for (const [c, heat] of cubes) {
+    const size = c.size * Math.min(1, heat * 3.5);
+    if (size < 2) continue;
+    const z0 = Math.abs(Math.sin(time * 3 + c.beat)) * 3 * heat;
+    drawBox({ x: c.x, y: c.y, angle: c.turn, len: size, wide: size, z0, z1: z0 + size * 0.7, lx: 0, ly: 0, round: 1 }, heatPaint[Math.round(Math.min(1, heat * c.warm) * HEATS)]);
   }
 }
 
