@@ -158,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.41", "A clear new look for every screen"],
   ["0.40", "Music: a song for the title, the arena and the lake"],
   ["0.39", "Texts make room for each other, clearer on phones"],
   ["0.38", "Master forms at level 90"],
@@ -184,7 +185,7 @@ for (const [version, text] of updates) {
   el("historyList").append(row);
 }
 // The window itself takes the focus, so no choice inside starts with an outline
-const openWindow = (id) => { el(id).showModal(); el(id).focus(); };
+const openWindow = (id) => { el(id).showModal(); el(id).focus(); el(id).scrollTop = 0; };
 el("version").addEventListener("click", () => openWindow("history"));
 el("historyDone").addEventListener("click", () => el("history").close());
 chooseClass(profile.cls);

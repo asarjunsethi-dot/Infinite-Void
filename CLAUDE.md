@@ -143,7 +143,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Knocked out: name, Respawn (same class, half the level), Home (level 1, choose everything again), and the
   level under each. Pictures and a life summary were tried twice and removed. No class choice there.
 - Screen layout: one centered column (`--column`), same left and right edge for everything, 8 pixel grid,
-  grown by `--ui` from `boot.js`. One filled gold button for the main step, dark ones beside it, `.plain` words for the rest.
+  grown by `--ui` from `boot.js`. One clear button (`.go`) for the main step, plain words for the rest.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
@@ -241,6 +241,12 @@ Current version: see the top entry of `CHANGELOG.md`.
   All songs are brought to the same loudness, so a change to a part never needs a change of volume.
 
 - 0.40.1: the user asked for a new melody for Undertow and named no change for Adrift and Charcoal.
+
+- 0.41.0: the look of every screen, chosen by the user from pictures: "a combination of air and glass". Thin words, thin lines and space on clear rounded panes that
+  blur the arena. All of it hangs on the variables at the top of `style.css` (`--pane`, `--rim`, `--frost`, `--veil`). Gold only marks what is chosen or on, never a button.
+  Letters are heavier on phones. Seen and declined: Paper (white screens) and Edge (everything at the left).
+- Blur is expensive over the whole screen: `.noFrost` on the body replaces it with darker panes (`applyFrost`, `watchFrost` in `game.js`). Never blur something that is always on the screen in a fight.
+- The order of `actions` in `input.js` is the order in the controls: ten for a fight, then eight for growing.
 
 ## Multiplayer setup
 
@@ -365,6 +371,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-22 (0.40.0): local mode, Chromium: each song in its place, places kept, quick changes, knocked out, home, music off, mute, hidden tab, old saved choices, no workers and failing workers,
   no gap across the join, equal loudness (within 0.5 LUFS). Settings at four phone sizes and two desktop sizes. Measured, never listened to: nobody but the user has judged how the songs sound. Not tried on a real phone or in Safari.
+
+- 2026-12-22 (0.41.0): nine screens at 6 mouse and 5 touch sizes: no text on another, nothing beyond the sides; only the list of updates scrolls on low windows. Classes, settings, new and traded keys, stats,
+  evolution, tree, respawn and home by real clicks and keys. Local mode, Chromium. Without a graphics card the blur doubled a frame of the title (17 to 35 ms), so it is switched off there by itself;
+  the pane of the stats cost nothing measurable. Not tried on a real phone, in Safari or Firefox.
 
 ## Open items
 
