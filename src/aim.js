@@ -42,20 +42,20 @@ function updateAim(dt) {
 }
 
 // ---------- Mark (level 65, Sniper) ----------
-// Whatever the cursor rests on is marked, and stays so for a moment after. Shots that would pass close turn
-// toward it. The target travels with the shot message, so every game bends the shot the same way.
-const markable = (e) => (e.kind ? standing(e) : !e.dead && canSee(e) && everyone().includes(e)) && nearCamera(e.x, e.y, 60);
+// The enemy the cursor rests on is marked, and stays so for a moment after. Players and bots only, never shapes.
+// Shots that would pass near turn toward it, the more generously the further they still have to fly. The target travels with the shot message, so every game bends the shot the same way.
+const markable = (e) => !e.dead && canSee(e) && everyone().includes(e) && nearCamera(e.x, e.y, 60);
 function updateMark() {
   if (!hasPart(player, "mark")) { aim.mark = null; return; }
-  let found = null;
-  if (input.touch) found = aim.target?.e; // a thumb cannot hover, so the line of fire decides
-  else {
-    const at = screenToWorld(mouse.x, mouse.y, shot.height);
-    let nearest = Infinity;
-    for (const e of [...foes(), ...shapes]) {
-      const d = Math.hypot(e.x - at.x, e.y - at.y) - (e.radius || combat.radius);
-      if (d < 16 && d < nearest && markable(e)) { nearest = d; found = e; }
-    }
+  let found = null, nearest = partList.mark.seek.point;
+  const at = input.touch ? null : screenToWorld(mouse.x, mouse.y, shot.height);
+  const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
+  for (const e of foes()) {
+    const x = e.x - player.x, y = e.y - player.y;
+    // A thumb cannot hover, so there the line of fire takes the place of the cursor
+    if (!at && (x * dx + y * dy <= 0 || Math.hypot(x, y) > tune.range + (e.radius || combat.radius))) continue;
+    const d = (at ? Math.hypot(e.x - at.x, e.y - at.y) : Math.abs(dx * y - dy * x)) - (e.radius || combat.radius);
+    if (d < nearest && markable(e)) { nearest = d; found = e; }
   }
   if (found) {
     if (found !== aim.mark) { aim.markAt = time; playSound("mark"); }
@@ -65,11 +65,11 @@ function updateMark() {
 }
 const markedTarget = () => aim.mark;
 
-// Turns a pellet toward its target, only when it would pass close and never back again
+// Turns a pellet toward its target, only when it would pass near and never back again
 function steer(p, dt) {
   const t = p.seek, k = partList.mark.seek, x = t.x - p.x, y = t.y - p.y, ahead = x * p.dx + y * p.dy, aside = p.dx * y - p.dy * x;
-  if (t.dead || (t.kind && !standing(t)) || ahead <= 0 || p.done?.has(t)) { p.seek = null; return; }
-  if (Math.abs(aside) > k.near + (t.radius || combat.radius)) return;
+  if (t.dead || ahead <= 0 || p.done?.has(t)) { p.seek = null; return; }
+  if (Math.abs(aside) > seekReach(ahead) + (t.radius || combat.radius)) return;
   const most = k.turn * dt, turn = Math.max(-most, Math.min(most, Math.atan2(aside, ahead))), cos = Math.cos(turn), sin = Math.sin(turn);
   [p.dx, p.dy] = [p.dx * cos - p.dy * sin, p.dx * sin + p.dy * cos];
 }

@@ -501,6 +501,7 @@ function frame(now) {
   drawFields();
   drawShellMarks();
   drawTrails();
+  drawHealingFloor();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
@@ -518,6 +519,7 @@ function frame(now) {
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
+  drawHealingSigns();
   drawImpacts();
   drawShells();
   drawMark();

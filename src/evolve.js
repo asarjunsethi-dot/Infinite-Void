@@ -234,6 +234,38 @@ function updateRush(dt) {
   if (before <= HOT && player.rush > HOT) playSound("boost");
 }
 
+// ---------- Healing of the repair kit ----------
+// A light and a ring spread over the floor from the tank, and small plus signs rise around it
+const PULSE = 1.4; // seconds between two rings
+const mendingOnes = () => everyone().filter((e) => e.mending > 0 && !e.dead && (e === player || canSee(e)) && nearCamera(e.x, e.y, 80));
+function drawHealingFloor() {
+  for (const e of mendingOnes()) {
+    const age = (time / PULSE) % 1, r = 16 + 34 * (1 - (1 - age) ** 2);
+    drawGlow(e.x, Y(e.y), 52, HEAL, (0.34 + 0.14 * Math.cos(age * 2 * Math.PI)) * e.mending);
+    ctx.globalAlpha = (1 - age) * 0.8 * e.mending;
+    ctx.strokeStyle = HEAL;
+    ctx.lineWidth = 0.6 + 2.4 * (1 - age);
+    ctx.beginPath();
+    ctx.ellipse(e.x, Y(e.y), r, r * TILT, 0, 0, 7);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawHealingSigns() {
+  for (const e of mendingOnes()) for (let i = 0; i < 4; i++) {
+    const beat = time * 0.75 + i / 4, turn = Math.floor(beat), age = beat - turn;
+    const side = [-24, 14, -10, 25][i] + ((turn * 7 + i * 5) % 9) - 4; // another place each time
+    const x = e.x + side, y = Y(e.y + 6, 8 + 52 * age), size = [6.5, 5, 5.5, 7][i] * Math.min(1, age * 6);
+    ctx.globalAlpha = Math.min(1, (1 - age) * 2.2) * e.mending;
+    for (const [down, color] of [[size * 0.35, "#1f7a57"], [0, "#a6f5d2"]]) { // a darker edge below makes it a block
+      ctx.fillStyle = color;
+      ctx.fillRect(x - size, y - size * 0.34 + down, size * 2, size * 0.68);
+      ctx.fillRect(x - size * 0.34, y - size + down, size * 0.68, size * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 // ---------- Trails: the light behind a boosting tank, and the blue fire it can leave ----------
 const HOT = 0.6;         // rush at which the engines leave a trail
 const TRAIL_TIME = 0.45; // seconds a plain trail glows
@@ -656,9 +688,9 @@ function updateParts(dt) {
     // A puff where a cloaked tank vanishes
     if (e.hidden && !e.wasHidden && !e.dead && hasPart(e, "cloak") && !isInBush(e.x, e.y)) sparks(e.x, e.y, 0, 0, "#c7a8ff", 8);
     e.wasHidden = e.hidden;
-    if (hasPart(e, "repair") && !e.dead && !e.hidden && e.hp < maxOf(e) - 0.5 && Math.random() < 3 * dt) {
-      addParticle({ x: e.x + spread(14), y: e.y + spread(14), z: 14, vz: 45, color: HEAL, size: 5, life: 0.6, gravity: 0 });
-    }
+    // How much of the healing shows, so that it comes and goes softly
+    const mends = hasPart(e, "repair") && !e.dead && e.hp < maxOf(e) - 0.5;
+    e.mending = Math.max(0, Math.min(1, (e.mending || 0) + (mends ? dt / 0.25 : -dt / 0.5)));
   }
   if (input.x || input.y || input.fire || player.dead) own.awakeAt = time;
   updateTrails();

@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.37.0 (2026-12-22)
+
+- **Mark** (level 65, Sniper) works on enemies only: players and bots, never shapes.
+- Mark helps far shots much more. The further a shot still has to fly, the wider it may miss and still turn in: at full range about 175 units beside the enemy, 65 before. Up close nothing changes.
+- Enemies are easier to mark: the cursor may be 30 units beside them, 16 before. On phones the enemy closest to your line of fire is marked.
+- **Repair kit** shows its healing: a soft green light, a ring that spreads over the floor and small plus signs that rise, until you are at full health. Other players see it too.
+
 ## 0.36.0 (2026-12-22)
 
 - **Fire trail** is made of small hot cubes now. They land behind the tank white hot, cool to blue and then dark, and shrink away as the fire goes out. A soft light under them shows where the floor burns. Damage and time are unchanged.

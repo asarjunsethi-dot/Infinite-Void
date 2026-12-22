@@ -87,8 +87,10 @@ const partList = {
     change: { health: 1.065 }, blade: { damage: 12, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
   bigdome: { name: "Great bubble", line: "A wider and much stronger dome", cost: "",
     add: { guard: 0.17 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
-  mark: { name: "Mark", line: "Point at a target, and close shots turn to hit it", cost: "",
-    seek: { near: 45, turn: 1.1, hold: 4 } }, // how close a shot must pass, radians per second, seconds a mark stays after you look away
+  mark: { name: "Mark", line: "Point at an enemy, and shots that pass near turn to hit", cost: "",
+    // How far beside the enemy a shot may be heading: near, and more for every unit still to fly, so far misses count too.
+    // turn: radians per second. hold: seconds a mark stays after you look away. point: how near the cursor must be
+    seek: { near: 60, wide: 0.16, turn: 1.1, hold: 4, point: 30 } },
   stealth: { name: "Stealth", line: "Never on the map of anyone, and faster and deadlier", cost: "",
     change: { damage: 1.15, speed: 1.05 } },
   icicles: { name: "Icicle blast", line: "Bursts of shards that stay stuck in tanks", cost: "",
@@ -97,6 +99,7 @@ const partList = {
     drink: 0.2, drain: { part: 0.2, time: 2 } },
 };
 // What each first part becomes, and the parts whose model it takes the place of
+const seekReach = (ahead) => partList.mark.seek.near + partList.mark.seek.wide * ahead; // also used by tools/balance.js
 const finals = { turret: "twin", boost: "hydro", spikes: "saw", shield: "bigdome", scope: "mark", cloak: "stealth", frost: "icicles", leech: "fang" };
 const replaced = { twin: "turret", saw: "spikes" };
 const elementIds = ["flame", "water", "earth", "air"];
