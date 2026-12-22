@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.36.0 (2026-12-22)
+
+- **Fire trail** is made of small hot cubes now. They land behind the tank white hot, cool to blue and then dark, and shrink away as the fire goes out. A soft light under them shows where the floor burns. Damage and time are unchanged.
+- Fixed: moving the mouse while the game was loading caused a hidden error.
+
 ## 0.35.1 (2026-12-22)
 
 - **Skill tree button** at the top left, between the settings and the player count, on computers as well as phones. It turns gold while there is a part to choose. Tab still works.

@@ -238,7 +238,7 @@ function updateRush(dt) {
 const HOT = 0.6;         // rush at which the engines leave a trail
 const TRAIL_TIME = 0.45; // seconds a plain trail glows
 const BURN = "#6fb8ff";  // the color of a burn from blue fire
-const trails = []; // { e, points: [{ x, y, at }], burn }
+const trails = []; // { e, points: [{ x, y, at, lit }], burn }. lit: every second point carries the light of the fire
 const trailLife = (t) => (t.burn ? partList.fire.burn.last : TRAIL_TIME);
 
 function updateTrails() {
@@ -247,7 +247,7 @@ function updateTrails() {
     const last = e.wake?.points.at(-1);
     if (!hot || (last && Math.hypot(e.x - last.x, e.y - last.y) > 200)) { e.wake = null; continue; }
     if (!e.wake) trails.push(e.wake = { e, points: [{ x: e.x, y: e.y, at: time }], burn: hasPart(e, "fire") });
-    else if (Math.hypot(e.x - last.x, e.y - last.y) > 14) e.wake.points.push({ x: e.x, y: e.y, at: time });
+    else if (Math.hypot(e.x - last.x, e.y - last.y) > 14) e.wake.points.push({ x: e.x, y: e.y, at: time, lit: !last.lit });
   }
   const burn = partList.fire.burn;
   for (let i = trails.length - 1; i >= 0; i--) {
@@ -294,58 +294,40 @@ function drawTrails() {
   }
 }
 
-// How much of a point of the track is left, from 1 to 0. It keeps its width and then closes quickly
-const trackLeft = (p, life) => Math.max(0, Math.min(1, (life - time + p.at) / 0.8));
-const sideways = (points, i) => {
-  const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  return [-(b.y - a.y) / d, (b.x - a.x) / d];
-};
-// The whole track as one shape, so no seams show. wave: how uneven its edge is. It comes from the place, so it never jumps
-function fillTrack(points, life, half, wave, color, alpha) {
-  const edge = [[], []];
-  points.forEach((p, i) => {
-    const [nx, ny] = sideways(points, i);
-    [1, -1].forEach((side, k) => {
-      const r = side * half * trackLeft(p, life) * (1 + wave * Math.sin(p.x * 0.09 + p.y * 0.07 + side * 2) + wave * 0.6 * Math.sin(p.x * 0.031 - p.y * 0.17 + side));
-      edge[k].push([p.x + nx * r, Y(p.y + ny * r)]);
-    });
+// Blue fire on the floor: small glowing cubes that land behind the tank, white hot at first, then blue, then dark.
+// Each cube keeps the place where it landed. The soft light under them shows where it burns
+const heats = [[0, [42, 45, 56], [27, 29, 37]], [0.35, [42, 73, 196], [24, 42, 120]], [0.7, [79, 157, 255], [36, 89, 214]], [1, [240, 250, 255], [127, 198, 255]]];
+const HEATS = 24; // steps of color
+const heatPaint = Array.from({ length: HEATS + 1 }, (_, n) => {
+  const h = n / HEATS, k = Math.max(1, heats.findIndex(([at]) => at >= h)), a = heats[k - 1], b = heats[k];
+  const mix = (c) => "#" + a[c].map((v, i) => Math.round(v + (b[c][i] - v) * (h - a[0]) / (b[0] - a[0])).toString(16).padStart(2, "0")).join("");
+  return { top: mix(1), side: mix(2) };
+});
+function hotCubes(a, p) { // the cubes of the step from a to p
+  const luck = (k) => { const v = Math.sin(p.x * 12.9898 + p.y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
+  const d = Math.hypot(p.x - a.x, p.y - a.y) || 1, nx = -(p.y - a.y) / d, ny = (p.x - a.x) / d;
+  const sides = luck(20) < 0.5 ? [0, 1] : [0, -1];
+  return sides.map((s) => {
+    const off = s * 11 + (luck(s) - 0.5) * 8;
+    return { x: p.x + nx * off, y: p.y + ny * off, size: 5 + luck(s + 3) * 7, turn: luck(s + 7) * 1.5, warm: 0.8 + 0.3 * luck(s + 11), beat: luck(s + 5) * 6 };
   });
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  // Curves from the middle of one step to the middle of the next, which rounds every corner
-  for (const line of [edge[0], edge[1].reverse()]) {
-    ctx.lineTo(...line[0]);
-    for (let i = 1; i < line.length - 1; i++) ctx.quadraticCurveTo(...line[i], (line[i][0] + line[i + 1][0]) / 2, (line[i][1] + line[i + 1][1]) / 2);
-    ctx.lineTo(...line.at(-1));
-  }
-  ctx.fill();
-  const p = points.at(-1), r = half * trackLeft(p, life); // a round end
-  ctx.beginPath();
-  ctx.ellipse(p.x, Y(p.y), r, r * TILT, 0, 0, 7);
-  ctx.fill();
-  ctx.globalAlpha = 1;
 }
-// Blue fire on the floor: a dark crust, molten light flowing in it, and bubbles that open and fade
 function paintFireTrack(points, life) {
-  fillTrack(points, life, 23, 0.12, "#2f74f5", 0.16);
-  fillTrack(points, life, 18, 0.14, "#101c42", 1);
-  fillTrack(points, life, 14.5, 0.2, "#2459d6", 1);
-  fillTrack(points, life, 9.5, 0.42, "#4f9dff", 1);
-  fillTrack(points, life, 4, 0.95, "#c9ecff", 1);
-  ctx.strokeStyle = "#d8f1ff";
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < points.length; i += 3) {
-    const p = points[i], left = trackLeft(p, life);
-    if (!left || !nearCamera(p.x, p.y, 40)) continue;
-    const grown = (time * 0.9 + (p.x + HALF) * 0.013 + (p.y + HALF) * 0.029) % 1, r = 1 + 5 * grown;
-    const [nx, ny] = sideways(points, i), side = Math.sin(p.x * 1.7 + p.y * 2.3) * 11 * left;
-    ctx.globalAlpha = (1 - grown) * left;
-    ctx.beginPath();
-    ctx.ellipse(p.x + nx * side, Y(p.y + ny * side), r, r * TILT, 0, 0, 7);
-    ctx.stroke();
+  const cubes = [];
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i], heat = (life - time + p.at) / life;
+    if (heat <= 0 || !nearCamera(p.x, p.y, 60)) continue;
+    if (p.lit) drawGlow(p.x, Y(p.y), 46, "#2f6bff", 0.42 * heat);
+    if (p.at === time) continue; // still under the tank
+    for (const c of p.cubes ??= hotCubes(points[i - 1], p)) cubes.push([c, heat]);
   }
-  ctx.globalAlpha = 1;
+  cubes.sort((a, b) => a[0].y - b[0].y);
+  for (const [c, heat] of cubes) {
+    const size = c.size * Math.min(1, heat * 3.5);
+    if (size < 2) continue;
+    const z0 = Math.abs(Math.sin(time * 3 + c.beat)) * 3 * heat;
+    drawBox({ x: c.x, y: c.y, angle: c.turn, len: size, wide: size, z0, z1: z0 + size * 0.7, lx: 0, ly: 0, round: 1 }, heatPaint[Math.round(Math.min(1, heat * c.warm) * HEATS)]);
+  }
 }
 
 // ---------- Bursts: quake, nova and mines ----------

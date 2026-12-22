@@ -204,7 +204,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   aggressive. Shots and bumps always wake them, also with Stealth (my choice, or guards could be killed without risk). Grass does not hide from them.
 - 0.35.1: standing still only helps from a distance (`senses.close`) and does not shake off a hunter for 5 seconds (`senses.lose`). The user found that bots
   right next to them did nothing. Test bots with real key presses and pauses, not only with a tank that always moves.
-- The skill tree has a button beside the gear on every layout (asked by the user). The fire trail is molten (`paintFireTrack`), one of four looks shown to the user; no flame pictures.
+- The skill tree has a button beside the gear on every layout (asked by the user). The fire trail is made of hot cubes (`paintFireTrack`, 0.36.0),
+  chosen by the user from ten looks; no flame pictures. Every cube is worked out once and kept on its point (`hotCubes`), or it would flicker.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 were found in the history, so these stayed and
@@ -309,6 +310,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   tablet and desktop. Chromium only this time. Not tried on a real phone or in Safari. Balance by simulation only.
 
 - 2026-12-22 (0.35.1): bots with real keys, walking, pausing and standing, with and without Stealth; the tree button by mouse and emulated touch; all looks of the track. Local mode, Chromium.
+
+- 2026-12-22 (0.36.0): hot cubes: they stay in place, seen by both players, still burn. One long trail costs about 0.9 ms per frame without a graphics card (0.2 before).
+  Bots, two players, touch and all builds again in local mode; two browsers on the real server (test channel). Chromium only.
 
 ## Open items
 

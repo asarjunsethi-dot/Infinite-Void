@@ -127,7 +127,7 @@ const buttonBits = [1, 4, 2]; // of left, middle and right in e.buttons
 addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch") return;
   mouse.x = e.clientX; mouse.y = e.clientY;
-  setTouch(false);
+  if (phase !== "loading") setTouch(false); // mobile.js may not have arrived yet
   buttonBits.forEach((bit, b) => { if (!(e.buttons & bit)) keys.delete("Mouse" + b); });
 });
 canvas.addEventListener("mousedown", (e) => {
