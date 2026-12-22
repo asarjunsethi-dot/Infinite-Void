@@ -88,7 +88,6 @@ addEventListener("click", (e) => {
 // ---------- Buttons ----------
 el("autoPad").addEventListener("pointerdown", () => { input.auto = !input.auto; });
 el("focusPad").addEventListener("pointerdown", () => { input.steady = !input.steady; });
-el("treePad").addEventListener("click", () => toggleTree(true));
 
 function updateThumbs() {
   if (!input.touch) return;
@@ -104,7 +103,6 @@ function updateThumbs() {
   }
   setClass("aimStick", "fire", tiltOf(sticks.aim) > STICK_FIRE);
   for (const [id, on] of [["autoPad", input.auto], ["focusPad", input.steady]]) set(id, on, () => el(id).setAttribute("aria-pressed", on));
-  setClass("treePad", "now", !!pendingEvolution());
 }
 
 // ---------- Aiming ----------

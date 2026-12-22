@@ -1,7 +1,7 @@
 /* Phones and tablets: a layout of its own, on while a touch screen is in use (body.mobile, set in mobile.js).
    The rule of thumbs: the lower corners belong to the sticks, choices sit at the top where no thumb rests,
    health and messages between the sticks. Everything to tap is at least 44 pixels. */
-#thumbs, #treePad, #treePick, #touchNote, body:not(.mobile) .mobileOnly { display: none; }
+#thumbs, #treePick, #touchNote, body:not(.mobile) .mobileOnly { display: none; }
 
 .mobile {
   --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
@@ -15,12 +15,9 @@
 .mobile #fps { top: calc(17px + var(--t)); left: calc(104px + var(--l)); }
 .mobile #map { top: calc(10px + var(--t)); right: calc(10px + var(--r)); }
 .mobile #board { right: calc(10px + var(--r)); top: calc(16px + min(96px, 22vw) + var(--t)); width: 116px; font-size: 11px; line-height: 16px; }
-.mobile.playing #treePad {
-  position: fixed; z-index: 3; top: calc(48px + var(--t)); left: calc(4px + var(--l)); display: block; width: 44px; height: 44px; padding: 12px;
-  border: 0; border-radius: 6px; color: rgba(255, 255, 255, 0.6); background: none; touch-action: manipulation;
-}
-#treePad svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.mobile #treePad.now { color: var(--gold); }
+.mobile #treePad { top: calc(4px + var(--t)); left: calc(48px + var(--l)); width: 44px; height: 44px; padding: 12px; }
+.mobile.playing #online { left: calc(96px + var(--l)); }
+.mobile.playing #fps { left: calc(150px + var(--l)); }
 .mobile:has(#tree.open) :is(#treePad, #thumbs, #board, #map, #banner) { visibility: hidden; }
 
 /* ---------- Sticks and the two buttons above the aiming thumb ---------- */
@@ -168,3 +165,6 @@
   .mobile #hint { bottom: calc(58px + var(--b)); }
   .mobile #banner { bottom: calc(56px + var(--b)); }
 }
+
+/* The smallest phones have no room for your bars under the skill tree */
+@media (orientation: portrait) and (max-height: 600px) { .mobile:has(#tree.open) #dock { visibility: hidden; } }

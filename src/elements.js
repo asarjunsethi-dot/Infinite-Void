@@ -220,22 +220,6 @@ function drawElementShot(p, x, y, size) {
   ctx.restore();
 }
 
-// One flame of the fire trail (evolve.js), standing on the floor at (x, y): a pointed drop with a bright heart
-function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
-  const before = ctx.globalAlpha;
-  for (const [w, h, color] of [[wide, high, outer], [wide * 0.5, high * 0.58, inner]]) {
-    ctx.globalAlpha = before * alpha;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y - h);
-    ctx.quadraticCurveTo(x + w * 0.75, y - h * 0.3, x + w * 0.45, y);
-    ctx.quadraticCurveTo(x, y + w * 0.3, x - w * 0.45, y);
-    ctx.quadraticCurveTo(x - w * 0.75, y - h * 0.3, x, y - h);
-    ctx.fill();
-  }
-  ctx.globalAlpha = before;
-}
-
 // ---------- Auras ----------
 // All four are the same thing in other colors: two broken rings turning on the floor, and two ribbons that
 // swim around the tank with a light at their heads. Only the bits that ride on the ribbons differ.

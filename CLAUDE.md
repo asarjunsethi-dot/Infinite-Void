@@ -200,8 +200,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Aim help pulls 60 percent toward an enemy within 8 degrees. Tap and Auto aim without leading, so they are weak against moving players. Not balanced
   against mouse players yet: the numbers are `aimHelp` in `mobile.js`.
 
-- 0.35.0 (asked by the user): bots notice nobody far from the lake, nobody who stands still and never Stealth; the closer to the lake, the more
+- 0.35.0 (asked by the user): bots notice nobody far from the lake, nobody who stands still (see 0.35.1) and never Stealth; the closer to the lake, the more
   aggressive. Shots and bumps always wake them, also with Stealth (my choice, or guards could be killed without risk). Grass does not hide from them.
+- 0.35.1: standing still only helps from a distance (`senses.close`) and does not shake off a hunter for 5 seconds (`senses.lose`). The user found that bots
+  right next to them did nothing. Test bots with real key presses and pauses, not only with a tank that always moves.
+- The skill tree has a button beside the gear on every layout (asked by the user). The fire trail is molten (`paintFireTrack`), one of four looks shown to the user; no flame pictures.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 were found in the history, so these stayed and
@@ -304,6 +307,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Two players in local mode and on the real server (test channel): same bots, moods, shots and blasts for both, the host leaving. Recoil of all classes and turrets
   compared standing and moving. A climb to level 65 with the stages at 10, 25, 40, 65. Tester switch, 88 builds, final forms, touch, tiles, every screen at four phone sizes,
   tablet and desktop. Chromium only this time. Not tried on a real phone or in Safari. Balance by simulation only.
+
+- 2026-12-22 (0.35.1): bots with real keys, walking, pausing and standing, with and without Stealth; the tree button by mouse and emulated touch; all looks of the track. Local mode, Chromium.
 
 ## Open items
 

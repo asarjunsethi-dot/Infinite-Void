@@ -102,10 +102,14 @@ function toggleTree(open = !input.help) {
   input.help = open && phase === "play" && !player.dead;
 }
 
+el("treePad").addEventListener("click", (e) => { e.currentTarget.blur(); toggleTree(); });
+
 function updateTree() {
   if (player.dead) input.help = false;
   setClass("tree", "open", input.help);
   setClass("gear", "close", input.help);
+  setClass("treePad", "now", !!pendingEvolution());
+  set("treePadOpen", input.help, (v) => el("treePad").setAttribute("aria-expanded", v));
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
   if (!input.help) { treePreview = null; return; }
   const id = classOf(player).id;

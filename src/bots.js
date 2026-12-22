@@ -6,7 +6,8 @@
 // is heard; when it goes quiet the lowest id takes over with the bots it already knows.
 //
 // What they notice (`senses` below): somebody who moves, from further away the closer that somebody is to the
-// lake, and nobody at all far away from it. Not noticed: whoever stands still, and Stealth. Shooting or bumping
+// lake, and nobody at all far away from it. Whoever stands still is not noticed from a distance, only from close by, and
+// Stealth never is. Shooting or bumping
 // into one always wakes it. Passive kinds never start anything. How they look is in creatures.js.
 
 // style: how it fights (`fights` below). sight: how far it notices someone at the shore. want: how many there are.
@@ -211,13 +212,16 @@ function updateShells() {
 // ---------- What they notice ----------
 const senses = {
   far: 900,    // this far from the shore nobody is noticed any more
-  still: 0.5,  // seconds without moving until you are not noticed
+  still: 0.5,  // seconds without moving until nobody new notices you
+  lose: 5,     // seconds without moving until the ones already after you give up
+  close: 220,  // this near you are always noticed around the lake, moving or not
   anger: 6,    // seconds a shot or a bump is remembered
 };
 // How much the lake stirs them up about someone: 1 in the water and at the shore, 0 far away
 const nearLake = (e) => Math.max(0, Math.min(1, 1 - (Math.hypot(e.x, e.y) - lake.radius) / senses.far));
-// Grass does not help against them. Standing still does, and Stealth always does
-const noticed = (e) => !hasPart(e, "stealth") && time - (e.stirredAt ?? -9) < senses.still;
+// Grass does not help against them. Standing still does from a distance, and Stealth always does
+const quietFor = (e) => time - (e.stirredAt ?? -9);
+const noticed = (e, far, after) => !hasPart(e, "stealth") && (quietFor(e) < (after ? senses.lose : senses.still) || far < senses.close);
 // Someone who has just come back is left alone for the moment the short shield lasts
 const people = () => [player, ...net.remotes.values()].filter((e) => !e.dead && !(e === player ? time < player.shieldUntil : e.shield && !e.rookie));
 function watchPeople() {
@@ -247,8 +251,9 @@ const angry = (b) => time - (b.hurtAt ?? -9) < senses.anger;
 function chooseFoe(b, kind) {
   const near = (e) => Math.hypot(e.x - b.x, e.y - b.y), all = people();
   if (!(angry(b) && all.includes(b.foe) && near(b.foe) < 800)) {
-    const reach = (e) => (kind.passive || !noticed(e) ? 0 : kind.sight * 1.2 * nearLake(e));
-    const keep = all.includes(b.foe) && near(b.foe) < reach(b.foe) * 1.3 ? b.foe : null;
+    // after: it is already hunting this one, so stopping for a moment does not shake it off
+    const reach = (e, after) => (kind.passive || !noticed(e, near(e), after) ? 0 : kind.sight * 1.2 * nearLake(e));
+    const keep = all.includes(b.foe) && near(b.foe) < reach(b.foe, true) * 1.3 ? b.foe : null;
     b.foe = all.filter((e) => near(e) < reach(e)).sort((p, q) => near(p) - near(q))[0] || keep;
   }
   // The guards do not follow far from the water

@@ -2,6 +2,16 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.35.1 (2026-12-22)
+
+- **Skill tree button** at the top left, between the settings and the player count, on computers as well as phones. It turns gold while there is a part to choose. Tab still works.
+- Fixed: **bots near the lake** forgot you the moment you stopped for half a second, even right next to them. Now:
+  - Within 220 units of one near the lake you are always noticed, moving or not.
+  - One that already hunts you gives up only after you stand still for 5 seconds out of its reach of 220 units.
+  - From further away, standing still keeps you unnoticed as before. Stealth works at any distance.
+- Fixed: on the smallest phones the health bar covered the button of the skill tree.
+- **Fire trail** is a flowing molten track now, without pictures of flames.
+
 ## 0.35.0 (2026-12-22)
 
 - **Recoil** plays the same on a standing and on a moving tank. Barrels run back fast, the turret gives way with them, and both return at the pace of the gun: slowly for Sniper and Shotgun, quickly for Normal and Tank. Auto turrets and Twin turrets now have recoil and a flash of their own, and so do the bots.

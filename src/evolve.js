@@ -274,31 +274,78 @@ function drawTrails() {
   for (const t of trails) {
     const points = t.e.wake === t ? [...t.points, { x: t.e.x, y: t.e.y, at: time }] : t.points;
     if (points.length < 2 || !points.some((p) => nearCamera(p.x, p.y, 40))) continue;
-    const life = trailLife(t), size = t.burn ? 6 : 1;
-    const bands = t.burn ? [["#1b46c4", 38, 0.3], ["#3f86ff", 22, 0.26]] : [["#ff7a3a", 26, 0.28], ["#ffb36b", 13, 0.4], ["#fff0c8", 4, 0.6]];
+    if (t.burn) { paintFireTrack(points, trailLife(t)); continue; }
     ctx.globalCompositeOperation = "lighter";
-    for (const [color, wide, strength] of bands) {
+    for (const [color, wide, strength] of [["#ff7a3a", 26, 0.28], ["#ffb36b", 13, 0.4], ["#fff0c8", 4, 0.6]]) {
       ctx.strokeStyle = color;
-      for (let i = 0; i < points.length - 1; i += size) {
-        const piece = points.slice(i, i + size + 1), left = 1 - (time - piece.at(-1).at) / life;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p = points[i], q = points[i + 1], left = 1 - (time - q.at) / TRAIL_TIME;
         if (left <= 0) continue;
-        ctx.globalAlpha = strength * Math.min(1, left * (t.burn ? 3 : 1.4));
-        ctx.lineWidth = wide * (t.burn ? Math.min(1, 0.4 + left * 1.5) * (0.92 + 0.08 * Math.sin(time * 14 + i)) : left);
+        ctx.globalAlpha = strength * Math.min(1, left * 1.4);
+        ctx.lineWidth = wide * left;
         ctx.beginPath();
-        for (const p of piece) ctx.lineTo(p.x, Y(p.y, 3));
+        ctx.moveTo(p.x, Y(p.y, 3));
+        ctx.lineTo(q.x, Y(q.y, 3));
         ctx.stroke();
       }
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    if (t.burn) t.points.forEach((p, i) => {
-      if (!nearCamera(p.x, p.y, 40)) return;
-      // Flames scattered over the width of the track. Their place comes from the spot, so it never jumps
-      const left = Math.min(1, (life - time + p.at) * 1.6), sway = Math.sin(time * 13 + p.x + p.y + i % 3), side = Math.sin(p.x * 1.7 + p.y * 2.3) * 12;
-      const next = points[i + 1] || points[i - 1] || p, a = Math.atan2(next.y - p.y, next.x - p.x);
-      drawTongue(p.x - Math.sin(a) * side + sway, Y(p.y + Math.cos(a) * side) + 3, 14, (21 + 6 * sway) * left, "#2f74f5", "#c9ebff", 0.85 * left);
-    });
   }
+}
+
+// How much of a point of the track is left, from 1 to 0. It keeps its width and then closes quickly
+const trackLeft = (p, life) => Math.max(0, Math.min(1, (life - time + p.at) / 0.8));
+const sideways = (points, i) => {
+  const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return [-(b.y - a.y) / d, (b.x - a.x) / d];
+};
+// The whole track as one shape, so no seams show. wave: how uneven its edge is. It comes from the place, so it never jumps
+function fillTrack(points, life, half, wave, color, alpha) {
+  const edge = [[], []];
+  points.forEach((p, i) => {
+    const [nx, ny] = sideways(points, i);
+    [1, -1].forEach((side, k) => {
+      const r = side * half * trackLeft(p, life) * (1 + wave * Math.sin(p.x * 0.09 + p.y * 0.07 + side * 2) + wave * 0.6 * Math.sin(p.x * 0.031 - p.y * 0.17 + side));
+      edge[k].push([p.x + nx * r, Y(p.y + ny * r)]);
+    });
+  });
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  // Curves from the middle of one step to the middle of the next, which rounds every corner
+  for (const line of [edge[0], edge[1].reverse()]) {
+    ctx.lineTo(...line[0]);
+    for (let i = 1; i < line.length - 1; i++) ctx.quadraticCurveTo(...line[i], (line[i][0] + line[i + 1][0]) / 2, (line[i][1] + line[i + 1][1]) / 2);
+    ctx.lineTo(...line.at(-1));
+  }
+  ctx.fill();
+  const p = points.at(-1), r = half * trackLeft(p, life); // a round end
+  ctx.beginPath();
+  ctx.ellipse(p.x, Y(p.y), r, r * TILT, 0, 0, 7);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+// Blue fire on the floor: a dark crust, molten light flowing in it, and bubbles that open and fade
+function paintFireTrack(points, life) {
+  fillTrack(points, life, 23, 0.12, "#2f74f5", 0.16);
+  fillTrack(points, life, 18, 0.14, "#101c42", 1);
+  fillTrack(points, life, 14.5, 0.2, "#2459d6", 1);
+  fillTrack(points, life, 9.5, 0.42, "#4f9dff", 1);
+  fillTrack(points, life, 4, 0.95, "#c9ecff", 1);
+  ctx.strokeStyle = "#d8f1ff";
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < points.length; i += 3) {
+    const p = points[i], left = trackLeft(p, life);
+    if (!left || !nearCamera(p.x, p.y, 40)) continue;
+    const grown = (time * 0.9 + (p.x + HALF) * 0.013 + (p.y + HALF) * 0.029) % 1, r = 1 + 5 * grown;
+    const [nx, ny] = sideways(points, i), side = Math.sin(p.x * 1.7 + p.y * 2.3) * 11 * left;
+    ctx.globalAlpha = (1 - grown) * left;
+    ctx.beginPath();
+    ctx.ellipse(p.x + nx * side, Y(p.y + ny * side), r, r * TILT, 0, 0, 7);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---------- Bursts: quake, nova and mines ----------
