@@ -127,7 +127,7 @@ function shotTrail(p, dt) {
 let artSharp = 0;
 const elementArt = new Map();
 function artOf(key, w, h, draw) {
-  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 2) / 2);
+  const res = Math.min(3, Math.ceil(sharpFor() * 2) / 2);
   if (res !== artSharp) { artSharp = res; elementArt.clear(); }
   let picture = elementArt.get(key);
   if (!picture) {

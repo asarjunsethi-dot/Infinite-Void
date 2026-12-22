@@ -73,6 +73,19 @@ function endSong(track, c) {
   track.source = null;
 }
 
+// A song is 15 megabytes. It moves into the sound system in small pieces, one per frame, or its start would be a hitch
+const SONG_PIECE = 48000;
+function loadSong(track, c) {
+  const { left, right } = track, size = left.length;
+  track.half ||= c.createBuffer(2, size, SONG_SPEED);
+  const from = track.loaded || 0;
+  [left, right].forEach((side, i) => track.half.getChannelData(i).set(side.subarray(from, from + SONG_PIECE), from));
+  track.loaded = from + SONG_PIECE;
+  if (track.loaded < size) return;
+  track.buffer = track.half;
+  track.half = track.left = track.right = null;
+}
+
 // Every frame: cheap unless the place changes
 function updateMusic() {
   if (!prefs.music || !prefs.volume) {
@@ -81,18 +94,16 @@ function updateMusic() {
   }
   if (!music.asked) askForSongs();
   const c = sound.ctx, want = songFor(), track = music.tracks[want];
-  if (!c || c.state !== "running" || want === music.now || !track) return;
+  if (!c || c.state !== "running") return;
+  // The song that is wanted first, then the others while there is time
+  const next = track && !track.buffer ? track : Object.values(music.tracks).find((t) => !t.buffer);
+  if (next) loadSong(next, c);
+  if (want === music.now || !track?.buffer) return;
   if (!music.out) {
     // Past the press of the effects, so loud shots never pump the music
     music.out = c.createGain();
     music.out.gain.value = musicLoudness();
     music.out.connect(c.destination);
-  }
-  if (!track.buffer) {
-    track.buffer = c.createBuffer(2, track.left.length, SONG_SPEED);
-    track.buffer.getChannelData(0).set(track.left);
-    track.buffer.getChannelData(1).set(track.right);
-    track.left = track.right = null;
   }
   endSong(music.tracks[music.now], c);
   const gain = track.gain = c.createGain(), source = track.source = c.createBufferSource();

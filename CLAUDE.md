@@ -256,6 +256,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - A knock out pays only with `struckAt` (you hurt them within 15 seconds). A new kind of damage to players must set it (`confirmHit` does).
 - The website allows only its own scripts, styles and pictures (`vercel.json`). A new outside address, inline script or `style` attribute is blocked there but not with a plain
   `python3 -m http.server`: test with the headers. A new version of supabase-js needs its address in `config.js` and `vercel.json` and its fingerprint in `config.js`.
+- 0.42.1 (the user reported lag): the average frame was fine, the lag was hitches from painting pictures. `mayPaint` and `timed` in `game.js` limit new pictures to 2 ms per frame; without time left
+  the nearest step of the turn is shown (`pictureOf`, `paintHalf`). Sharpness of pictures comes from `sharpFor`, which ignores focus and scope on purpose. Never clear a whole store of pictures, and never
+  key one by something that changes in a fight. Measure hitches (worst frames, slowed processor, sharp screen), not only the average.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
@@ -388,7 +391,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-22 (0.42.0): 33 attacks in local mode, before and after: five kinds froze the game before, none now. Honest play with 16 full builds at full fire rate (four per class), two players: nothing
   refused but one blast when the tester tools changed the build in between. Knock out, pay, respawn, late joiner, same shapes and bots, in local mode and on the real server (test channel, two browsers), with
-  the headers and the fingerprint. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
+  the headers and the fingerprint. 0.42.1: the same seed and walk before and after at 2560 by 1440 with the processor slowed twice (worst frame 258 to 46 ms, 3217 to 912 pictures painted), without a graphics
+  card; not measured on the computer of the user. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
 
 ## Open items
 
@@ -396,7 +400,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   can be flooded until the free limits of Supabase are reached. Only a server that decides, or signed messages for the first, can solve these.
 - The Supabase project accepts new accounts by email though the game has none: the user can switch that off in the dashboard.
 
-- Music: about 45 megabytes of memory once all three songs are made. Not measured on old phones.
+- Music: about 45 megabytes of memory (stored pictures: up to 96 for shapes and 96 for tanks) once all three songs are made. Not measured on old phones.
 
 - Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight; the same at 10 and 30 seconds, because simulated duels end sooner), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
   Gravity well 53, Ring of fire 52 (how often a ring closes is a guess), Drone swarm 51, Stun quake 50, Blizzard 49, Adrenaline 47. Railgun and Ricochet need several enemies and are not measured.

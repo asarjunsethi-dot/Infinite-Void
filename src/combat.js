@@ -432,7 +432,7 @@ function drawNames(list) {
 // Text is slow to draw, so a name is written once and copied
 const namePictures = new Map();
 function namePicture(text, size, half) {
-  const res = Math.ceil(view.scale * view.dpr * 4) / 4, tall = Math.round(size), key = `${text}/${tall}/${res}`;
+  const res = Math.ceil(sharpFor() * 4) / 4, tall = Math.round(size), key = `${text}/${tall}/${res}`;
   let p = namePictures.get(key);
   if (p) return p;
   if (namePictures.size > 80) namePictures.clear();

@@ -40,7 +40,7 @@ const glints = Array.from({ length: 70 }, (_, i) => {
 const LAKE_W = lake.radius + 90, LAKE_H = LAKE_W * TILT + 10;
 let stillWater = null, fine = 0; // fine: pixels per world unit, those of the screen, so it can be copied without smoothing
 function paintStillWater() {
-  fine = Math.min(2.5, view.scale * view.dpr);
+  fine = Math.min(2.5, sharpFor());
   stillWater = document.createElement("canvas");
   stillWater.width = LAKE_W * 2 * fine;
   stillWater.height = LAKE_H * 2 * fine;
@@ -77,11 +77,13 @@ function paintStillWater() {
 }
 function drawLake() {
   if (Math.abs(camera.x) > LAKE_W + view.w / 2 || Math.abs(camera.y) * TILT > LAKE_H + view.h / 2) return;
-  if (Math.abs(fine / Math.min(2.5, view.scale * view.dpr) - 1) > 0.15) paintStillWater(); // not for the small zoom of focusing
+  // A sharper one than needed stays: painting it is a hitch, and focusing or a lower quality would ask for it all the time
+  const wanted = Math.min(2.5, sharpFor()), even = Math.abs(fine / (view.scale * view.dpr) - 1) < 0.15;
+  if (wanted > fine * 1.15 || wanted < fine * 0.5) paintStillWater();
   // Only the part in view
   const x = Math.max(-LAKE_W, camera.x - view.w / 2 - 12), y = Math.max(-LAKE_H, camera.y * TILT - view.h / 2 - 12);
   const w = Math.min(LAKE_W, camera.x + view.w / 2 + 12) - x, h = Math.min(LAKE_H, camera.y * TILT + view.h / 2 + 12) - y;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = !even;
   if (w > 0 && h > 0) ctx.drawImage(stillWater, (x + LAKE_W) * fine, (y + LAKE_H) * fine, w * fine, h * fine, x, y, w, h);
   ctx.imageSmoothingEnabled = true;
   // Rings of light that wander toward the shore

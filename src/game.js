@@ -115,6 +115,25 @@ function updateView(dt = 0) {
   view.h = innerHeight / view.scale;
 }
 
+// Pixels per world unit that stored pictures are painted for. Focusing and a scope change the view a little, but never
+// this, or every picture would be painted again each time
+const sharpFor = () => view.dpr * Math.sqrt(innerWidth * innerHeight / VIEW_AREA);
+
+// Pictures are painted when first needed. Many in one frame are felt as a hitch, so once this much is spent, whoever
+// has something close enough shows that and asks again in the next frame
+const painting = { frame: -1, ms: 0, count: 0 };
+function mayPaint() {
+  if (painting.frame !== frames) Object.assign(painting, { frame: frames, ms: 0, count: 0 });
+  return painting.count < 4 && painting.ms < 2;
+}
+function timed(paint) {
+  mayPaint(); // starts the count of a new frame
+  const from = performance.now(), result = paint();
+  painting.ms += performance.now() - from;
+  painting.count++;
+  return result;
+}
+
 const Y = (y, z = 0) => y * TILT - z;
 
 // The world point under a screen position, at height z above the floor

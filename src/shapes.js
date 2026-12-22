@@ -238,22 +238,38 @@ function paintShape(s) {
 // Resting shapes only turn, slowly. Each kind is painted once per step of its turn and reused, by
 // every shape of that kind. A turn repeats after one side, so few steps are needed.
 const TURN_STEP = Math.PI / 120;
+const SHAPE_PIXELS = 2.4e7; // most pixels kept, about 96 megabytes: room for every step of every kind. The ones not used for longest go first
 const pictures = { all: new Map(), pixels: 0 };
 function pictureOf(k, angle) {
   const repeat = k.narrow ? Math.PI : Math.PI * 2 / k.corners;
-  const step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP);
-  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
-  const key = k.id + step + "/" + res;
-  let p = pictures.all.get(key);
-  if (p) return p;
+  const steps = Math.round(repeat / TURN_STEP), step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP) % steps;
+  const res = Math.min(2, Math.ceil(sharpFor() * 4) / 4); // sharp enough for this screen
+  const { all } = pictures, found = all.get(k.id + step);
+  if (found && (found.res === res || !mayPaint())) return usedNow(all, k.id + step, found);
+  // No time left in this frame: a step or two beside it looks the same
+  if (!found && !mayPaint()) for (const d of [-1, 1, -2, 2, -3, 3]) {
+    const key = k.id + (step + d + steps) % steps, near = all.get(key);
+    if (near) return usedNow(all, key, near);
+  }
+  return timed(() => paintShapePicture(k, step, res));
+}
+const usedNow = (all, key, p) => { all.delete(key); all.set(key, p); return p; }; // moves to the end: used last
+function paintShapePicture(k, step, res) {
+  const { all } = pictures, key = k.id + step, old = all.get(key);
   const reach = Math.max(...k.outline.map(([u, v]) => Math.hypot(u, v)));
-  p = { left: reach + 4, up: reach * TILT + k.height + 4, w: reach * 2 + 22, h: reach * 2 * TILT + k.height + 18 };
-  p.canvas = document.createElement("canvas");
+  const p = { res, left: reach + 4, up: reach * TILT + k.height + 4, w: reach * 2 + 22, h: reach * 2 * TILT + k.height + 18 };
+  p.canvas = old?.canvas || document.createElement("canvas");
+  if (old) pictures.pixels -= old.canvas.width * old.canvas.height;
   p.canvas.width = Math.ceil(p.w * res);
   p.canvas.height = Math.ceil(p.h * res);
-  if (pictures.pixels > 1.2e7) { pictures.all.clear(); pictures.pixels = 0; } // about 48 megabytes
   pictures.pixels += p.canvas.width * p.canvas.height;
-  pictures.all.set(key, p);
+  usedNow(all, key, p);
+  for (const [name, q] of all) {
+    if (pictures.pixels <= SHAPE_PIXELS || q === p) break;
+    pictures.pixels -= q.canvas.width * q.canvas.height;
+    q.canvas.width = q.canvas.height = 0; // gives the memory back at once
+    all.delete(name);
+  }
   const main = ctx;
   ctx = p.canvas.getContext("2d");
   ctx.setTransform(p.canvas.width / p.w, 0, 0, p.canvas.height / p.h, 0, 0);

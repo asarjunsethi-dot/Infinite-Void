@@ -158,7 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
-  ["0.42", "Safer against cheaters and broken messages"],
+  ["0.42", "Smoother, and safer against cheaters"],
   ["0.41", "A clear new look for every screen"],
   ["0.40", "Music: a song for the title, the arena and the lake"],
   ["0.39", "Texts make room for each other, clearer on phones"],
@@ -222,6 +222,7 @@ function enterArena(firstLife) {
     if (!net.remotes.size && time > 3) field.heardAt = performance.now(); // nobody else is here, so our shapes are the ones that count
   }
   applyBuild();
+  Object.assign(quality, { frames: 0, sum: 0, wait: Math.max(quality.wait, 200) }); // the first seconds are busier than the rest and say nothing about the device
   respawn(firstLife);
   const target = [...marks].map((id) => net.remotes.get(id)?.name).filter(Boolean).at(-1);
   if (target && !firstLife) showBanner(`Revenge: ${target} is marked`, 4);

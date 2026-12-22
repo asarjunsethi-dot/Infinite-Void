@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.42.1 (2026-12-22)
+
+- Fixed: **lag that came back again and again**. The stored pictures of turning shapes did not fit on sharp screens, so the game threw all of them away and painted them again every few seconds. Now they fit, and only the ones not used for longest leave.
+- Fixed: many new pictures in one frame were felt as a hitch. They are now spread over several frames, and a picture that is nearly the same stands in for a moment.
+- Fixed: with a Sniper, every focus near the lake painted the whole lake again, twice.
+- Fixed: a song that started stopped the game for a moment. It is now prepared in small pieces.
+- Automatic quality no longer judges a device by its busy first seconds in the arena, and a change of quality no longer throws every picture away.
+- Measured on a slowed computer with the same walk before and after: the worst frame went from 258 to 46 milliseconds, frames over 33 milliseconds from 80 to 14.
+
 ## 0.42.0 (2026-12-22)
 
 A security check of the game and its website. Each problem below was first reproduced with a script that plays the attacker, then fixed and tried again.
