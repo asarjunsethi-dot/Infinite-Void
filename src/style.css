@@ -144,6 +144,7 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #treePad) { display: none;
 .testing #tree button:not(.on):hover { color: #fff; }
 /* The open tree puts away what would stand in its way. Your health stays */
 #tree.open ~ #dock :is(#messages, #points, #state, #rookie) { display: none; }
+#tree.open ~ #dock.tight #vitals { visibility: hidden; } /* set in tree.js */
 body:has(#tree.open) :is(#fps, #board) { visibility: hidden; }
 #treeNote { order: 1; grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
 #treeNote em:not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
@@ -330,6 +331,16 @@ button.row, label.row { cursor: pointer; }
   .row { font-size: 13px; line-height: 16px; }
   #tree button { padding: 4px 2px; font-size: 12px; }
   .wires b { font-size: 11px; top: 0; }
+}
+/* Short windows: the tree closes up, so its description stays clear of your health */
+@media (max-height: 680px) {
+  body:not(.mobile) #tree { padding: 16px 16px 80px; }
+  body:not(.mobile) #treeNote { margin-top: 10px; }
+}
+/* Below the corner buttons, where the row of classes would meet them */
+@media (max-height: 680px) and (max-width: 900px) {
+  body.testing:not(.mobile) #tree { padding-top: 48px; }
+  .testing #testClasses { margin-top: 0; }
 }
 @media (max-height: 520px) {
   #evolve canvas { height: 48px; }

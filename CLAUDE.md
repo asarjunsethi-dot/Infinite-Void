@@ -229,6 +229,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   column that flows. Every new state needs a look at narrow desktop windows and the smallest phones (568 by 320, 320 by 568).
 - Texts in the arena go through `textSize` (never below about 10 pixels on the glass). Names are stacked by `drawNames`, numbers find a free line in `drawPopups` (both `combat.js`).
 - `worthKeeping` in `tanks.js`: about 1800 pictures of tanks fit, a crowd needs 5000. Storing all of them makes the store repaint without end.
+- 0.39.1: the user plays with the tester tools on, which add a row to the tree. Check every layout with and without them. `updateTree` hides the health (`tight`) when a text would reach it.
 - A part must not act before others know of it: `settleIn` in `evolve.js`.
 
 ## Multiplayer setup
@@ -349,6 +350,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-22 (0.39.0): 13 states at 19 window sizes (8 mouse, 11 touch) with the longest names: no text or button on another. In a simulated crowd of six tanks touching texts in the arena
   fell from 163 to 12 per 100 frames, 46 on a phone. Pictures painted in a turning crowd: about 2000 to 600 in 200 frames; the slowest 5 percent of frames 16 to 13 ms (desktop), 22 to 18 (phone size),
   the average only 3 percent better, without a graphics card. All 16 master forms locally and on the real server (test channel), climbs, 104 builds, bots, touch, tester again. Chromium only, no real phone or Safari.
+- 2026-12-22 (0.39.1): all 56 descriptions of the tree, with and without tester tools, at 18 mouse and 14 touch sizes: none on the health bar, last row under its lines. Synthetic pointer events in a
+  touch test need `pointerType: "touch"`, or the game switches to its computer layout. Chromium only.
 
 ## Open items
 

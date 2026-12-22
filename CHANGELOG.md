@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.39.1 (2026-12-22)
+
+- Fixed: the description in the skill tree lay on your health bar in short windows, with the tools of the tester on. The tree closes up there, and your health steps aside whenever a text would still reach it.
+- Fixed: on phones held sideways the last row of the tree stood beside its lines, with the tools of the tester on.
+
 ## 0.39.0 (2026-12-22)
 
 - **No texts on top of each other**: messages share one column, on narrow windows above your health instead of over the corner buttons. The open skill tree puts away the leaderboard, messages and whatever else stood in its way.
