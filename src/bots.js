@@ -383,6 +383,7 @@ function moveBot(b, dt) {
     b.vy += (my / len * top - b.vy) * grip;
   }
   pullAlong(b, dt);
+  moveShoved(b, dt);
   const edge = HALF - b.radius;
   b.x = Math.max(-edge, Math.min(edge, b.x + b.vx * dt));
   b.y = Math.max(-edge, Math.min(edge, b.y + b.vy * dt));

@@ -31,8 +31,10 @@ function updateShooting(dt) {
 // One shot with every pellet of the class. kind: 0, SLY or ECHO (evolve.js)
 function fireVolley(kind) {
   const angles = aimedShot(), power = { ...tune, damage: tune.damage * volleyGain(player, kind) };
-  const seek = markedTarget();
-  for (const a of angles) projectiles.push({ ...makePellet(player, net.id, a, power), seek });
+  const seek = markedTarget(), push = kind === ECHO && hasPart(player, "shockwave");
+  own.volley++;
+  for (const a of angles) projectiles.push({ ...makePellet(player, net.id, a, power), seek, push, volley: own.volley });
+  if (push) wave(player.x, player.y, "#ffb36b", 95, 0.35, [player.angle, 0.55]);
   sendShot(angles, kind, seek);
   playShot(player);
   kick(player, -Math.cos(player.angle), -Math.sin(player.angle), classOf(player).kick); // recoil: the block jolts back
@@ -61,6 +63,7 @@ function updateProjectiles(dt) {
     // The last step is cut short, so the reach is exact at any frame rate
     const step = Math.min(p.speed * dt, p.range - p.dist);
     if (p.seek) steer(p, step / p.speed);
+    if (p.returning && flyHome(p)) { projectiles.splice(i, 1); continue; }
     p.x += p.dx * step;
     p.y += p.dy * step;
     p.dist += step;
@@ -77,7 +80,7 @@ function updateProjectiles(dt) {
       continue;
     }
     if (pelletHit(p, x0, y0)) {
-      projectiles.splice(i, 1);
+      if (!turnBack(p)) projectiles.splice(i, 1);
       continue;
     }
 
@@ -91,7 +94,7 @@ function updateProjectiles(dt) {
     }
     const spent = p.dist >= p.range;
     if (spent && !hitWall && !p.piece) sparks(p.x, p.y, -p.dx * 0.5, -p.dy * 0.5, p.element ? elementLook[p.element].bits[0] : p.color || "#ffe4a8", 3); // fizzles out
-    if (hitWall || spent) projectiles.splice(i, 1);
+    if ((hitWall || spent) && !turnBack(p)) projectiles.splice(i, 1);
   }
   for (let i = impacts.length - 1; i >= 0; i--) {
     impacts[i].age += dt;
@@ -131,6 +134,10 @@ function drawProjectile(p) {
       { top: p.color || "#ffd98a", side: shade(p.color || "#ffd98a", 0.65) });
     return;
   }
+  if (p.returning) { drawBlade(p); return; }
+  if (p.shard?.colors) { drawThrownShard(p); return; }
+  if (p.push) drawShove(p);
+  if (p.surges) drawSurge(p);
   const own = p.color || "#ffd98a"; // other players' pellets carry their color. With an element it stays as the light on the floor
   const color = p.element ? elementLook[p.element].streak : own;
   const left = Math.min(1, 0.35 + (p.range - p.dist) / 120); // shrinks near the end of its range

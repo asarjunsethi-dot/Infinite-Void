@@ -1,14 +1,15 @@
 // Evolution parts: what a tank can bolt onto its body, what each part does to its numbers, and how
 // it looks. How the parts act in a fight is in evolve.js.
 //
-// A tank evolves four times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
+// A tank evolves five times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
 // part belongs to one class only, and the second choice depends on the first, so all 24 are different.
 // The third time it picks one of four elements (elements.js), which are the same for every class.
 // The fourth time nothing is left to pick: the first part grows into its final form by itself (`finals`).
-// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0]. Every part of the first
+// The fifth time the second part grows in the same way (`masters`).
+// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0], [1, 0, 3, 0, 0]. Every part of the first
 // two stages costs something, so no build is simply better.
 
-const EVOLVE_AT = [10, 25, 40, 65];
+const EVOLVE_AT = [10, 25, 40, 65, 90];
 
 // line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them.
 // blast: { damage, size, wait } an explosion around a point
@@ -97,11 +98,48 @@ const partList = {
     flurry: { count: 24, damage: 7, speed: 620, range: 190, near: 150, wait: 3, part: 0.6, time: 3 } }, // part: of the damage, that follows over `time`
   fang: { name: "Fang", line: "Drains what you hit, a fifth of it heals you", cost: "",
     drink: 0.2, drain: { part: 0.2, time: 2 } },
+
+  // Master forms at level 90. The second part stays and gains this (masters.js)
+  swarm: { name: "Drone swarm", line: "Four drones that attack whatever you point at", cost: "",
+    hive: { count: 4, range: 460, point: 60 } }, // point: how near the cursor must be to an enemy
+  core: { name: "Energy core", line: "Healing past full health fills a glass core, which fires by itself", cost: "",
+    store: { part: 0.3, damage: 20, range: 430, speed: 640 } }, // part: of full health, until the glass is full
+  ringfire: { name: "Ring of fire", line: "Close a ring with your trail and all inside it burns", cost: "",
+    ring: { damage: 42, area: 6000, longest: 2400, near: 24, rest: 0.8 } }, // near: how far the ends may be apart
+  quad: { name: "Quad rockets", line: "Every 30 seconds four rockets hunt your enemies", cost: "",
+    salvo: { count: 4, damage: 7, wait: 30, range: 560, speed: 500, splash: 85 } },
+  gravity: { name: "Gravity well", line: "Pulls from further away, slows tanks and draws in shards", cost: "",
+    pull: { reach: 400, speed: 135, drag: 0.78, shards: 320, far: 520 } }, // drag: what is left of their speed
+  stunquake: { name: "Stun quake", line: "Quakes lock tanks in stone for 3 seconds", cost: "",
+    blast: { damage: 42, size: 175, wait: 2.7 }, stun: { hold: 3, rest: 7 } }, // rest: seconds safe from the next one
+  truemirror: { name: "True mirror", line: "Every 10 seconds one attack goes back and never misses", cost: "",
+    reflect: { wait: 10, open: 0.12, speed: 760, most: 150 } }, // open: seconds in which all pellets count as one attack
+  supernova: { name: "Supernova", line: "A far larger blast, with shards that stay stuck and burn", cost: "",
+    blast: { damage: 52, size: 250, wait: 4 }, flurry: { count: 20, damage: 4, speed: 640, range: 330, part: 0.6, time: 2 } },
+  railgun: { name: "Railgun", line: "Stronger and faster with everything it flies through", cost: "",
+    surge: { damage: 1.25, speed: 1.2, most: 5 } },
+  ricochet: { name: "Ricochet", line: "Hits on a marked enemy can jump to 3 others nearby", cost: "",
+    bounce: { most: 3, chance: 0.75, reach: 300, part: 0.7, speed: 900 } },
+  boomerang: { name: "Boomerang", line: "Shots fly back to you and cut all in between", cost: "",
+    comeback: { part: 0.55, speed: 0.85 } },
+  cluster: { name: "Cluster mines", line: "More and larger mines, which go off by themselves in the end", cost: "",
+    blast: { damage: 46, size: 120, wait: 0.3 }, mine: { wait: 1.6, apart: 80, most: 6, life: 12, arm: 0.7, near: 45 } },
+  adrenaline: { name: "Adrenaline", line: "Every third hit makes you very fast for 2 seconds", cost: "",
+    sprint: { hits: 3, time: 2, speed: 1.4 } },
+  blizzard: { name: "Blizzard", line: "A wide storm that slows, and far more so close to you", cost: "",
+    field: 300, deep: { reach: 190, slow: 0.52 } },
+  quills: { name: "Quills", line: "Quills stick in enemies and turn their health into experience", cost: "",
+    barb: { count: 5, cone: 0.24, damage: 6, speed: 720, range: 340, near: 270, wait: 4, part: 1.2, time: 3, xp: 2 } }, // xp: for each point drained
+  shockwave: { name: "Shockwave", line: "A harder second shot that throws enemies away", cost: "",
+    push: 16, part: 0.56 }, // push: units for each pellet that hits. part: takes the place of the one of Second volley
 };
 // What each first part becomes, and the parts whose model it takes the place of
 const seekReach = (ahead) => partList.mark.seek.near + partList.mark.seek.wide * ahead; // also used by tools/balance.js
 const finals = { turret: "twin", boost: "hydro", spikes: "saw", shield: "bigdome", scope: "mark", cloak: "stealth", frost: "icicles", leech: "fang" };
 const replaced = { twin: "turret", saw: "spikes" };
+// What each second part becomes at level 90
+const masters = { drones: "swarm", repair: "core", fire: "ringfire", rockets: "quad", magnet: "gravity", quake: "stunquake", mirror: "truemirror", nova: "supernova",
+  pierce: "railgun", longshot: "ricochet", ambush: "boomerang", mines: "cluster", shatter: "adrenaline", coldfield: "blizzard", venom: "quills", echo: "shockwave" };
 const elementIds = ["flame", "water", "earth", "air"];
 
 // For each class: the two first choices, and the two that each of them leads to
@@ -112,7 +150,10 @@ const evolutions = {
   shotgun: [["frost", "leech"], [["shatter", "coldfield"], ["venom", "echo"]]],
 };
 // What there is to choose from after the choices in `evo`, or undefined once all are made
-const nextParts = (id, evo) => [evolutions[id][0], evolutions[id][1][evo[0]], elementIds, [finals[evolutions[id][0][evo[0]]]]][evo.length];
+const nextParts = (id, evo) => {
+  const [first, second] = evolutions[id], part = second[evo[0]]?.[evo[1]];
+  return [first, second[evo[0]], elementIds, [finals[first[evo[0]]]], [masters[part]]][evo.length];
+};
 
 // A class with its parts on: the same kind of object as in classList, with the numbers changed
 const forms = new Map();
@@ -134,6 +175,9 @@ function formOf(c, evo) {
   return form;
 }
 const hasPart = (e, id) => !!classOf(e).parts?.includes(id);
+// The master form of a second part when this tank has it, and numbers that it may replace
+const masterOf = (e, id) => (hasPart(e, masters[id]) ? partList[masters[id]] : null);
+const numberOf = (e, id, key) => masterOf(e, id)?.[key] ?? partList[id][key];
 
 // ---------- Models ----------
 const steel = { top: "#cdd3df", side: "#8a92a3" };
@@ -183,6 +227,24 @@ const looks = {
   venom: { top: [[-2, 0, 14, 14, 20, 22, gunmetal, "disc"], [-2, 0, 11, 11, 22, 28, toxic, "disc"], [-2, 0, 7, 7, 28, 30, steel, "disc"], ...both([[28, 6.5, 8, 6, 11, 15, toxic, "wedge"]])], tops: [[-2, 0, 27, 13, "#a6e36a"]] },
   echo: { top: [[-3, 0, 10, 22, 20, 25, gunmetal], ...both([[12, 6.5, 18, 6, 19, 24, gunmetal], [21, 6.5, 4, 8.5, 18, 25, steel]])] },
 };
+Object.assign(looks, {
+  swarm: { deck: both([[12, 12, 9, 9, 10, 12, gunmetal, "disc"], [12, 12, 5, 5, 12, 13, charged, "disc"]]), top: [[-8, 0, 2.5, 2.5, 23, 34, steel], [-8, 0, 2, 11, 30, 32, charged]], tops: [[-8, 0, 35, 10, "#8fd3ff"]] },
+  core: { top: [[-1, 0, 20, 20, 20, 23, gunmetal, "disc"]] },
+  ringfire: { top: [[-2, 0, 21, 21, 20, 22.5, gunmetal, "disc"], [-2, 0, 16, 16, 22.5, 24.5, charged, "disc"], [-2, 0, 10, 10, 24.5, 25, night, "disc"]] },
+  quad: { top: [[-4, 0, 16, 19, 20, 32, gunmetal], [4.5, 0, 2.5, 21, 19.5, 33, steel], ...both([[8, 4.7, 6, 6, 21, 25.5, ember, "wedge"], [8, 4.7, 6, 6, 27, 31.5, ember, "wedge"]])] },
+  gravity: { deck: both([[-13, 13, 8, 8, 10, 17, crimson, "hex"], [13, 13, 8, 8, 10, 17, crimson, "hex"]]), glows: both([[-13, 13, 18, 9, "#ff6b6b"], [13, 13, 18, 9, "#ff6b6b"]]) },
+  stunquake: { deck: both([[-14, 14, 9, 9, 10, 16, steel, "disc"], [14, 14, 9, 9, 10, 16, steel, "disc"], [-14, 14, 7, 7, 16, 19, ember, "hex"], [14, 14, 7, 7, 16, 19, ember, "hex"]]), glows: both([[-14, 14, 20, 9, "#ffb84d"], [14, 14, 20, 9, "#ffb84d"]]) },
+  truemirror: { deck: both([[0, 17, 16, 3.5, 10, 17, pale]]) },
+  supernova: { top: both([[6, 9, 5, 5, 20, 30, violet, "hex"], [-10, 9, 5, 5, 20, 34, pale, "hex"], [-2, 12, 5, 5, 19, 27, violet, "hex"]]), tops: [...both([[-10, 9, 35, 9, "#c7a8ff"]]), [-2, 0, 30, 24, "#c7a8ff"]] },
+  railgun: { top: both([[29, 6.8, 48, 3, 10.5, 17.5, pale], [30, 8.8, 34, 1.6, 12, 16, charged]]), tops: [[16, 0, 16, 9, "#8fd3ff"], [30, 0, 16, 9, "#8fd3ff"], [44, 0, 16, 11, "#8fd3ff"]] },
+  ricochet: { top: both([[-7, 7.5, 3.5, 3.5, 20, 31, gunmetal, "disc"], [-7, 7.5, 6.5, 6.5, 31, 35, charged, "hex"]]), tops: both([[-7, 7.5, 34, 12, "#8fd3ff"]]) },
+  boomerang: { top: both([[-2, 14, 28, 6, 12, 17, violet, "wedge"], [-13, 13, 7, 11, 11, 18, night], [-14, 18, 13, 4, 12, 16, violet, "wedge"]]), tops: both([[11, 14, 16, 8, "#c7a8ff"]]) },
+  cluster: { body: both([[0, 17.5, 22, 7, 1, 7, gunmetal]]), deck: both([[6, 17.5, 8, 8, 7, 10, steel, "disc"], [6, 17.5, 4, 4, 10, 11.5, crimson, "disc"], [-6, 17.5, 8, 8, 7, 10, steel, "disc"], [-6, 17.5, 4, 4, 10, 11.5, crimson, "disc"]]), glows: both([[6, 17.5, 12, 7, "#ff6b6b"], [-6, 17.5, 12, 7, "#ff6b6b"]]) },
+  adrenaline: { body: both([[-2, 20.5, 26, 6, 2, 8, charged, "wedge"], [-15, 21, 8, 7, 1, 10, gunmetal]]), deck: both([[-15, 21, 4, 3, 10, 12, pale]]) },
+  blizzard: { deck: both([[13, 13, 7, 7, 10, 19, charged, "hex"], [-13, 13, 8, 8, 10, 24, pale, "hex"], [-6, 15, 5, 5, 10, 17, charged, "hex"]]), top: [[-1, 0, 13, 13, 28, 30, pale, "hex"]], glows: both([[-13, 13, 24, 12, "#d5efff"]]) },
+  quills: { top: both([[5, 13, 24, 4, 19, 22, toxic, "wedge"], [0, 9.5, 24, 4, 21, 24.5, pale, "wedge"], [-10, 11.5, 6, 9, 18, 25, gunmetal]]), tops: both([[15, 13, 22, 7, "#a6e36a"]]) },
+  shockwave: { top: [[-3, 0, 7, 15, 25, 28, ember], ...both([[28, 6.5, 3, 10.5, 17.5, 25.5, ember], [33, 6.5, 3.5, 13, 16.5, 26.5, steel]])], tops: both([[35, 6.5, 22, 11, "#ffb36b"]]) },
+});
 const roundOutline = (n, len, wide) => Array.from({ length: n }, (_, k) => [Math.cos((k + 0.5) * Math.PI * 2 / n) * len / 2, Math.sin((k + 0.5) * Math.PI * 2 / n) * wide / 2]);
 const outlines = {
   box: (len, wide) => [[len / 2, -wide / 2], [len / 2, wide / 2], [-len / 2, wide / 2], [-len / 2, -wide / 2]],
@@ -353,11 +415,11 @@ function paintSaw(p, c, x, y, colors) {
 }
 
 // One icicle on the side of something: r from its middle, z high, pointing outward
-function paintIcicle(x, y, r, z, a, size) {
+function paintIcicle(x, y, r, z, a, size, [dark, light] = ["#5aaeea", "#e6f6ff"]) {
   const dx = Math.cos(a), dy = Math.sin(a) * TILT, flat = Math.hypot(dx, dy) || 1, nx = -dy / flat * size, ny = dx / flat * size;
   const sx = x + dx * r, sy = Y(y, z) + dy * r, at = (u, v) => [sx + dx * u * size + nx * v, sy + dy * u * size + ny * v];
-  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 3.6)], "#5aaeea");
-  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 0.4)], "#e6f6ff");
+  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 3.6)], dark);
+  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 0.4)], light);
 }
 function paintShards(e, x, y, r, back) {
   // The tank that throws them wears a crown of its own, which is gone right after a blast
@@ -375,7 +437,7 @@ function paintShards(e, x, y, r, back) {
     const a = s.angle + (e.bodyAngle || 0);
     if (Math.sin(a) < 0 !== back) continue;
     ctx.globalAlpha = before * Math.min(1, (s.until - time) * 3);
-    paintIcicle(x, y, r, s.z, a, 1);
+    paintIcicle(x, y, r, s.z, a, s.size || 1, s.colors);
   }
   ctx.globalAlpha = before;
 }

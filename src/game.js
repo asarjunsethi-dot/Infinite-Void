@@ -117,7 +117,7 @@ function floorRect(x, y, w, h, z = 0) {
 function updatePlayer(dt) {
   updateRush(dt);
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * sprintSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
@@ -502,6 +502,7 @@ function frame(now) {
   drawShellMarks();
   drawTrails();
   drawHealingFloor();
+  drawMasterFloor();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
@@ -517,9 +518,11 @@ function frame(now) {
     for (const d of e.drones) if (nearCamera(d.x, d.y, 40)) items.push({ y: d.y, draw: () => drawDrone(d, droneColors(e)) });
   }
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
+  for (const c of eruptions) items.push({ y: c.y, draw: () => drawEruption(c) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawHealingSigns();
+  drawMasterSky();
   drawImpacts();
   drawShells();
   drawMark();

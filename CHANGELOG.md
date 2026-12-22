@@ -2,6 +2,24 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.38.0 (2026-12-22)
+
+Master forms at level 90: every part of level 25 grows into something larger. It comes by itself, like the final forms.
+
+- Normal. Drone swarm: four drones that prefer the enemy you point at. Energy core: healing past full health fills a glass core on the
+  tank, which fires at the nearest enemy when full. Ring of fire: close a ring with your trail and everything inside it burns. Quad rockets:
+  four rockets every 30 seconds that spread over up to four enemies.
+- Tank. Gravity well: pulls from further away, slows, and draws in shards. Stun quake: locks tanks in stone for 3 seconds, then they are safe from
+  the next one for 7. True mirror: every 10 seconds one whole attack goes back and never misses. Supernova: a much larger blast with shards that stay stuck.
+- Sniper. Railgun: stronger and faster with everything a shot flies through, up to five times. Ricochet: hits on a marked enemy can jump to three
+  others. Boomerang: shots fly home and cut what is in between. Cluster mines: six larger mines that go off by themselves in the end.
+- Shotgun. Adrenaline: 2 seconds of speed after every third hit. Blizzard: a wide storm that slows, more so near you. Quills: stick in
+  enemies and turn drained health into experience. Shockwave: the second shot is harder and throws enemies away.
+- The level cap is 90. Points end at 23, one short of a full tank. The skill tree has a fifth row on every layout.
+- A new part starts half a second after it is chosen. Before, its first attack could leave before other players knew of the part, and was lost.
+- Fixed: when two mines went off at almost the same moment, the second did no damage to other players.
+- Balance tool: a group for level 90.
+
 ## 0.37.0 (2026-12-22)
 
 - **Mark** (level 65, Sniper) works on enemies only: players and bots, never shapes.

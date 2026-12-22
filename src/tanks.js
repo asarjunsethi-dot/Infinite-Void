@@ -154,6 +154,7 @@ function paintBlock(p, colors) {
   paintAura(p, x, y, true);
   paintShards(p, x, y, c.size / 2, true);
   paintFrost(p, x, y, true);
+  paintOrbit(p, x, y, true);
   paintJets(p, c, mount, true);
   // The body is only ten high, so its lean needs few steps
   const sx = Math.round(lx / 2) * 2, sy = Math.round(ly / 2) * 2;
@@ -168,6 +169,7 @@ function paintBlock(p, colors) {
   paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints);
   paintGlows(c, top, p.angle, "tops");
   paintGunHouses(p, c, top, upper);
+  paintMasterTop(p, c, top);
 
   // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
@@ -177,6 +179,7 @@ function paintBlock(p, colors) {
   paintShards(p, x, y, c.size / 2, false);
   paintBurning(p, x, y, c.size / 2 + 3);
   paintFrost(p, x, y, false);
+  paintOrbit(p, x, y, false);
   paintAura(p, x, y, false);
   paintBubble(p, c, x, y);
 }
