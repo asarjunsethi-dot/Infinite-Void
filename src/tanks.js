@@ -21,13 +21,14 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
   const s = c.size, h = player.height, deck = player.deck, upper = colors.turret || colors;
   const mount = { x: 0, y: 0, lx, ly, around: atOrigin };
   const posts = c.posts ? square(s / 2 - 2, s / 2 - 2).map(([u, v]) => atOrigin(angle, u, v)).sort((a, b) => a[1] - b[1]) : [];
-  if (shadow) drawFootprint(0, 0, angle, square(s / 2 + (c.posts ? 3 : 0), s / 2 + (c.posts ? 3 : 0)));
+  const base = c.parts?.includes("saw") ? SAW_DECK : 0; // the saw is the lower half of the hull
+  if (shadow && !base) drawFootprint(0, 0, angle, square(s / 2 + (c.posts ? 3 : 0), s / 2 + (c.posts ? 3 : 0)));
   const post = ([x, y], z0, z1) => drawBox({ x, y, angle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
     { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
   // The far posts are painted before the near side of the body covers them
   paintLowParts(c, mount, angle, true);
-  for (const at of posts) post(at, 0, deck);
-  const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
+  for (const at of posts) post(at, base, deck);
+  const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: base, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
   // Shade the turret casts on the deck
   const under = Math.min(s / 2 - 3, Math.max(...c.turret) / 2 + 2);
   fillPoly(square(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
@@ -148,7 +149,7 @@ function paintBlock(p, colors) {
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);
 
-  paintSaw(p, c, x, y);
+  paintSaw(p, c, x, y, colors);
   paintAura(p, x, y, true);
   paintShards(p, x, y, c.size / 2, true);
   paintFrost(p, x, y, true);

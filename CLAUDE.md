@@ -185,7 +185,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 0.33.0 (asked by the user): alloys removed, stamps on the turret roof only, recoil Sniper and Shotgun over Normal over Tank.
 - The great bubble is the one exception to the hitbox rule: it stops shots that would miss the tank, but only the bubble pays for those (`grazes`).
-- Mark bends shots by 1.2 radians per second at most. This number decides its strength: at 1.5 it won 82 percent in simulation, at 1 about 55.
+- The saw is part of the hull (asked by the user): `paintSaw` draws the round lower half and the tank starts at `SAW_DECK`. The spikes are not drawn then.
+- Mark bends shots by 1.1 radians per second at most. This number decides its strength: at 1.5 it won 82 percent in simulation, at 1 about 55.
 - Stealth also hides from the revenge arrow at the edge of the screen ("cannot be seen in the radar at all"). The sign above the tank stays.
 
 ## Multiplayer setup
@@ -278,8 +279,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Open items
 
-- Final forms by simulation, against the same tank without the last step: Great bubble 72, Mark 64, Fang 61, Icicle blast 56, Twin turrets 54, Spinning saw 51
-  percent. Hydro boost and Stealth cannot show in a duel. Mark beats a Sniper with Stealth 80 to 22.
+- Final forms by simulation, against the same tank without the last step: Spinning saw 66, Fang 60, Twin turrets 59, Icicle blast 59, Mark 59, Great bubble 58,
+  Hydro boost 55, Stealth 49 percent (water and hiding are not simulated). The two forms of one class win 40 to 59 percent against each other, Mark and Stealth are even.
 - How long the climb from 40 to 65 takes is not measured. A knock out at 65 leaves level 32, so the element and the final form are lost.
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.

@@ -81,14 +81,16 @@ const partList = {
 
   // Final forms at level 65. The first part stays and gains this
   twin: { name: "Twin turrets", line: "A second turret with a target of its own", cost: "" },
-  hydro: { name: "Hydro boost", line: "Full speed on water too", cost: "" },
-  saw: { name: "Spinning saw", line: "A blade around you cuts whatever is near", cost: "",
-    blade: { damage: 10, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
-  bigdome: { name: "Great bubble", line: "A wider dome with three times the health", cost: "",
-    add: { guard: 0.2 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
+  hydro: { name: "Hydro boost", line: "Full speed on water, and faster on land", cost: "",
+    change: { speed: 1.04 } },
+  saw: { name: "Spinning saw", line: "A blade in your hull cuts whatever is near", cost: "",
+    change: { health: 1.08 }, blade: { damage: 12, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
+  bigdome: { name: "Great bubble", line: "A wider and much stronger dome", cost: "",
+    add: { guard: 0.14 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
   mark: { name: "Mark", line: "Point at a target, and close shots turn to hit it", cost: "",
-    seek: { near: 45, turn: 1.2, hold: 4 } }, // how close a shot must pass, radians per second, seconds a mark stays after you look away
-  stealth: { name: "Stealth", line: "Never on the map of anyone", cost: "" },
+    seek: { near: 45, turn: 1.1, hold: 4 } }, // how close a shot must pass, radians per second, seconds a mark stays after you look away
+  stealth: { name: "Stealth", line: "Never on the map of anyone, and faster and deadlier", cost: "",
+    change: { damage: 1.1, speed: 1.05 } },
   icicles: { name: "Icicle blast", line: "Bursts of shards that stay stuck in tanks", cost: "",
     flurry: { count: 24, damage: 7, speed: 620, range: 190, near: 150, wait: 3, part: 0.6, time: 3 } }, // part: of the damage, that follows over `time`
   fang: { name: "Fang", line: "Drains what you hit, a fifth of it heals you", cost: "",
@@ -96,7 +98,7 @@ const partList = {
 };
 // What each first part becomes, and the parts whose model it takes the place of
 const finals = { turret: "twin", boost: "hydro", spikes: "saw", shield: "bigdome", scope: "mark", cloak: "stealth", frost: "icicles", leech: "fang" };
-const replaced = { twin: "turret" };
+const replaced = { twin: "turret", saw: "spikes" };
 const elementIds = ["flame", "water", "earth", "air"];
 
 // For each class: the two first choices, and the two that each of them leads to
@@ -228,7 +230,7 @@ function paintLowParts(c, t, a, far) {
       for (let k = 0; k < 4; k++) {
         const angle = a + k * Math.PI / 2;
         list.push(partBox(t, angle, [s / 2 + 2, 0, 5, s * 0.72, 1, 9, gunmetal]));
-        for (const [v, len] of c.parts.includes("saw") ? [[0, 9]] : [[-s * 0.27, 13], [0, 18], [s * 0.27, 13]]) list.push(partBox(t, angle, [s / 2 + 4 + len / 2, v, len, 9, 2, 8, steel, "wedge"]));
+        for (const [v, len] of [[-s * 0.27, 13], [0, 18], [s * 0.27, 13]]) list.push(partBox(t, angle, [s / 2 + 4 + len / 2, v, len, 9, 2, 8, steel, "wedge"]));
       }
     }
   }
@@ -279,33 +281,72 @@ function paintGunHouse(gun, t, colors) {
   drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, gun.busy ? 9 : 5, gun.busy ? "#ff6b6b" : "#8fd3ff", 0.9);
 }
 
-// The saw: one wide blade under the tank that turns all the time. Painted flat once, then turned and laid on the floor
+// The saw is the lower half of the hull: a round base, the blade turning in a slot above it, and a collar in the
+// color of the body on top, which carries the rest of the tank (paintLower starts at SAW_DECK then).
+// The blade is painted flat once, then turned and laid down; everything else is round and needs no turning
+const SAW_DECK = 6, SAW_COLLAR = 34;
 const sawArt = () => artOf("saw", 116, 116, (g) => {
-  const teeth = 18, R = partList.saw.blade.reach;
-  const cut = (out, into) => { g.beginPath(); for (let i = 0; i < teeth; i++) { const a = i * Math.PI * 2 / teeth; g.lineTo(Math.cos(a) * into, Math.sin(a) * into); g.lineTo(Math.cos(a + 0.26) * out, Math.sin(a + 0.26) * out); } g.closePath(); };
-  cut(R + 1, R - 8); g.fillStyle = "#6d7484"; g.fill();
-  cut(R - 1.5, R - 9.5); g.fillStyle = "#cdd3df"; g.fill();
-  g.lineWidth = 2; g.strokeStyle = "#8a92a3";
-  g.beginPath(); g.arc(0, 0, R - 15, 0, 7); g.stroke();
-  g.fillStyle = "#59606f";
-  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(Math.cos(i * 1.047) * (R - 20), Math.sin(i * 1.047) * (R - 20), 3, 0, 7); g.fill(); }
+  const teeth = 16, R = partList.saw.blade.reach, root = R - 9, step = Math.PI * 2 / teeth;
+  const at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+  const steelish = g.createRadialGradient(0, 0, SAW_COLLAR - 4, 0, 0, R);
+  steelish.addColorStop(0, "#7e8696"); steelish.addColorStop(0.45, "#b9c0ce"); steelish.addColorStop(1, "#e6eaf2");
+  // Hooked teeth: a long curved back and a short straight face, all leaning the way it turns
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    g.lineTo(...at(root, a));
+    g.quadraticCurveTo(...at(root + 3, a + step * 0.55), ...at(R, a + step * 0.86));
+    g.lineTo(...at(root, a + step));
+  }
+  g.closePath();
+  g.fillStyle = steelish; g.fill();
+  g.lineWidth = 1.2; g.strokeStyle = "#5b6271"; g.stroke();
+  // The sharpened faces
+  g.strokeStyle = "#ffffff"; g.lineWidth = 1.6;
+  g.beginPath();
+  for (let i = 1; i <= teeth; i++) { g.moveTo(...at(R - 1, i * step - step * 0.14)); g.lineTo(...at(root + 1, i * step - step * 0.01)); }
+  g.stroke();
+  // Slots, so that the turning can be seen
+  g.strokeStyle = "#565d6c"; g.lineWidth = 2.6;
+  for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(0, 0, root - 4, i * step * 2, i * step * 2 + 0.34); g.stroke(); }
 });
-function paintSaw(p, c, x, y) {
-  if (!c.parts?.includes("saw")) return;
-  const picture = sawArt(), side = 116;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+// A round slab standing on the floor plane, lit from the left like everything else
+function paintDrum(x, y, r, z0, z1, top, side) {
+  const light = ctx.createLinearGradient(x - r, 0, x + r, 0);
+  light.addColorStop(0, shade(side, 1.08)); light.addColorStop(1, shade(side, 0.66));
+  ctx.fillStyle = light;
   ctx.beginPath();
-  ctx.ellipse(x + 5, Y(y) + 4, 51, 51 * TILT, 0, 0, 7);
+  ctx.ellipse(x, Y(y, z1), r, r * TILT, 0, Math.PI, 0);
+  ctx.ellipse(x, Y(y, z0), r, r * TILT, 0, 0, Math.PI);
   ctx.fill();
+  ctx.fillStyle = top;
+  ctx.beginPath();
+  ctx.ellipse(x, Y(y, z1), r, r * TILT, 0, 0, 7);
+  ctx.fill();
+}
+function paintSaw(p, c, x, y, colors) {
+  if (!c.parts?.includes("saw")) return;
+  const picture = sawArt(), side = 116, body = p.flash > 0.4 ? { top: "#ffffff", side: "#d5d9e2" } : colors;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+  ctx.beginPath();
+  ctx.ellipse(x + 6, Y(y) + 5, 50, 50 * TILT, 0, 0, 7);
+  ctx.fill();
+  paintDrum(x, y, SAW_COLLAR - 1, 0, 2, gunmetal.side, gunmetal.side);
   ctx.save();
   ctx.translate(x, Y(y, 3));
   ctx.scale(1, TILT);
   ctx.rotate(calmMotion.matches ? 0 : time * 11);
   ctx.drawImage(picture, -side / 2, -side / 2, side, side);
   ctx.restore();
+  paintDrum(x, y, SAW_COLLAR + 1.5, 3, 4, gunmetal.top, gunmetal.side);
+  paintDrum(x, y, SAW_COLLAR, 3, SAW_DECK, shade(body.top, 0.8), shade(body.side, 0.92));
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(x, Y(y, SAW_DECK), SAW_COLLAR, SAW_COLLAR * TILT, 0, 0.1, Math.PI - 0.1);
+  ctx.stroke();
 }
 
-// Icicles stuck in whoever was hit by a blast. Angles are kept against the body, so they turn with it
 // One icicle on the side of something: r from its middle, z high, pointing outward
 function paintIcicle(x, y, r, z, a, size) {
   const dx = Math.cos(a), dy = Math.sin(a) * TILT, flat = Math.hypot(dx, dy) || 1, nx = -dy / flat * size, ny = dx / flat * size;
