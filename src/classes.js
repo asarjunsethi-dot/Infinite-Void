@@ -48,3 +48,4 @@ const classList = [
 ];
 // The numbers of a tank: its class, with its evolution parts on (parts.js)
 const classOf = (e) => (e.evo?.length ? formOf(classList[e.cls] || classList[0], e.evo) : classList[e.cls] || classList[0]);
+for (const c of classList) c.key = c.id; // names the pictures of this form (tanks.js)

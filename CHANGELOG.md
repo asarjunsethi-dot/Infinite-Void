@@ -2,6 +2,20 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.30.0 (2026-12-22)
+
+- **Elements change your main shots** instead of giving a special attack. The key (Space) and its button are gone.
+  - Fire: burning shots. 24 percent of the damage follows over 2 seconds after each hit.
+  - Water: icicles. Every hit adds frost, which slows; after damage worth 30 percent of full health the target freezes for 1 second. It then cannot be frozen again for 1.6 seconds.
+  - Earth: rocks with 10 percent more damage that split into 6 pieces on impact (2 for each Shotgun pellet). The pieces hit whatever stands near.
+  - Air: blades that fly 20 percent faster and hit 6 percent harder. Shooting while you move away from your aim carries you up to 180 faster.
+- **Auras**: all four now share the design of the water aura, two ribbons and two turning rings, each in its own colors with flames, stones or curls of wind.
+- **New looks for shots, impacts and targets**: flames, icicles, rocks and blades; burning tanks and shapes; ice that grows around a tank as frost builds up.
+- **Leaderboard**: the top five and nobody else, on every screen size.
+- **Speed**: a frame with eight fully evolved tanks takes 25 to 45 percent less time in the engines of Chrome, Firefox and Safari. Tanks are painted once for every step of their turn and copied from then on.
+- Automatic quality reacts sooner on slow devices.
+- Fixed: many burns or venoms on one target sent far too many messages; burn numbers covered hit numbers; rounded shapes failed in older browsers.
+
 ## 0.29.0 (2026-12-22)
 
 - **Lake** in the middle of the arena. Water slows every tank. Purple hexagons of four sizes keep rising from it, back within 5 to 40 seconds.

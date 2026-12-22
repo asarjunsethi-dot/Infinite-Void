@@ -31,8 +31,15 @@ const HOST_QUIET = 1.5; // seconds without news before someone else takes over
 const MAX_BOTS = 24;
 
 // Everyone you can fight, and everyone there is
-const foes = () => [...net.remotes.values(), ...bots.list];
-const everyone = () => [player, ...net.remotes.values(), ...bots.list];
+// The two lists are asked for by every pellet and part, so they are made once per frame (gather). Whoever leaves
+// in the middle of a frame is already marked as dead. Never change them.
+let foeList = [], allList = [player];
+function gather() {
+  foeList = [...net.remotes.values(), ...bots.list];
+  allList = [player, ...foeList];
+}
+const foes = () => foeList;
+const everyone = () => allList;
 const foeById = (id) => net.remotes.get(id) || bots.list.find((b) => b.id === id);
 
 function makeBot(n, k, cls, x, y) {
@@ -255,5 +262,7 @@ function drawBot(b) {
   ctx.scale(size, size);
   drawDrone({ x: 0, y: 0, angle: b.angle, i: b.n % 5, target: !!b.foe || b.muzzle > 0.01 }, { ...(b.flash > 0.1 ? { top: "#ffffff", side: "#d5d9e2" } : paint.turret), glow: paint.glow });
   ctx.restore();
+  paintBurning(b, x, y, 15);
+  paintFrost(b, x, y);
   if (b.muzzle > 0.05) drawGlow(x + Math.cos(b.angle) * 18, Y(y + Math.sin(b.angle) * 18, 22), 24 * b.muzzle, paint.glow, 0.9 * b.muzzle);
 }

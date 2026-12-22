@@ -22,6 +22,7 @@ function updateShooting(dt) {
   fireVolley(player.hidden && hasPart(player, "ambush") ? SLY : 0);
   fireRocket();
   planEcho();
+  rideWind();
   if (time < player.shieldUntil) { player.shieldUntil = 0; sendStateNow(); } // no shooting from behind the shield
   player.lastActive = time; // shooting reveals you
   player.lastShot = time;   // and pauses health regeneration
@@ -40,12 +41,13 @@ function fireVolley(kind) {
 // A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
 function makePellet(from, owner, angle, power, color) {
   const c = classOf(from), dx = Math.cos(angle), dy = Math.sin(angle);
-  const start = power.start ?? c.muzzle; // guns of evolution parts bring their own
+  const start = power.start ?? c.muzzle, main = power.start === undefined; // guns of evolution parts bring their own
   return {
     x: from.x + dx * start, y: from.y + dy * start, dx, dy, dist: start, start, owner, color,
     damage: power.damage, speed: power.pellet, range: power.range, streak: power.streak ?? c.streak, bore: power.bore ?? c.bore,
     splash: power.splash || 0,
-    parts: power.start === undefined ? c.parts : null, // what the main gun does when it hits (landed in evolve.js)
+    element: main ? c.element : undefined, split: c.pellets > 1 ? partList.earth.split.few : partList.earth.split.count,
+    parts: main ? c.parts : null, // what the main gun does when it hits (landed in evolve.js)
   };
 }
 
@@ -59,6 +61,7 @@ function updateProjectiles(dt) {
     p.y += p.dy * step;
     p.dist += step;
     pushGrass(p.x, p.y, p.dx, p.dy);
+    if (p.element && !p.piece) shotTrail(p, dt);
     if (isInBush(p.x, p.y) && Math.random() < 14 * dt) leaf(p.x, p.y, p.dx, p.dy);
 
     if (p.splash) {
@@ -78,10 +81,12 @@ function updateProjectiles(dt) {
     if (hitWall) {
       const wx = Math.max(-HALF, Math.min(HALF, p.x)), wy = Math.max(-HALF, Math.min(HALF, p.y));
       impacts.push({ x: wx, y: wy, age: 0 });
-      sparks(wx, wy, p.dx, p.dy, "#9a9fab");
+      sparks(wx, wy, p.dx, p.dy, "#9a9fab", p.piece ? 1 : 5);
+      p.x = wx; p.y = wy;
+      splitRock(p);
     }
     const spent = p.dist >= p.range;
-    if (spent && !hitWall) sparks(p.x, p.y, -p.dx * 0.5, -p.dy * 0.5, p.color || "#ffe4a8", 3); // fizzles out
+    if (spent && !hitWall && !p.piece) sparks(p.x, p.y, -p.dx * 0.5, -p.dy * 0.5, p.element ? elementLook[p.element].bits[0] : p.color || "#ffe4a8", 3); // fizzles out
     if (hitWall || spent) projectiles.splice(i, 1);
   }
   for (let i = impacts.length - 1; i >= 0; i--) {
@@ -122,15 +127,16 @@ function drawProjectile(p) {
       { top: p.color || "#ffd98a", side: shade(p.color || "#ffd98a", 0.65) });
     return;
   }
-  const color = p.color || "#ffd98a"; // other players' pellets carry their color
+  const own = p.color || "#ffd98a"; // other players' pellets carry their color. With an element it stays as the light on the floor
+  const color = p.element ? elementLook[p.element].streak : own;
   const left = Math.min(1, 0.35 + (p.range - p.dist) / 120); // shrinks near the end of its range
   const x = p.x, y = Y(p.y, shot.height);
   const len = Math.min(p.streak, p.dist - p.start);
   const dx = p.dx, dy = p.dy * TILT;
 
-  drawGlow(x, Y(p.y), 30 * left, color, 0.22);
+  if (!p.piece) drawGlow(x, Y(p.y), 30 * left, own, p.element ? 0.32 : 0.22);
 
-  if (len > 4) {
+  if (len > 4 && !p.piece) {
     const tx = x - dx * len, ty = y - dy * len;
     const flat = Math.hypot(dx, dy) || 1;
     const nx = -dy / flat * p.bore * 0.58 * left, ny = dx / flat * p.bore * 0.58 * left;
@@ -140,7 +146,8 @@ function drawProjectile(p) {
     ctx.drawImage(streakOf(color), 0, 0, 1, 1);
     ctx.restore();
   }
-  drawGlow(x, y, 16 * left, color, 0.8);
+  if (!p.piece) drawGlow(x, y, 16 * left, color, 0.8);
+  if (p.element) { drawElementShot(p, x, y, p.bore / 5.5 * left * 1.05); return; }
   ctx.strokeStyle = "#fffdf5";
   ctx.lineWidth = p.bore * left;
   ctx.lineCap = "round";
@@ -153,11 +160,13 @@ function drawProjectile(p) {
 function drawImpacts() {
   for (const f of impacts) {
     const k = Math.max(0, f.age) / 0.3;
-    drawGlow(f.x, Y(f.y, shot.height), 26 * (f.big || 1), "#ffd98a", 0.7 * (1 - k));
-    ctx.strokeStyle = `rgba(255, 228, 168, ${(1 - k).toFixed(3)})`;
+    drawGlow(f.x, Y(f.y, shot.height), 26 * (f.big || 1), f.color || "#ffd98a", 0.7 * (1 - k));
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = f.color || "#ffe4a8";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(f.x, Y(f.y, shot.height), 3 + k * 10, (3 + k * 10) * TILT, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
 }

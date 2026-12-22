@@ -72,7 +72,8 @@ applyQuality();
 function keepSmooth(ms) {
   if (prefs.quality !== "auto" || phase !== "play" || ms > 250 || quality.wait-- > 0) return;
   quality.sum += ms;
-  if (++quality.frames < 90) return;
+  // Judge after 90 frames, or after 1.5 seconds on a device that needs help sooner
+  if (++quality.frames < 90 && (quality.sum < 1500 || quality.frames < 20)) return;
   const average = quality.sum / quality.frames;
   quality.sum = quality.frames = 0;
   if (quality.before && average > quality.before * 0.92) {
@@ -116,7 +117,7 @@ function floorRect(x, y, w, h, z = 0) {
 function updatePlayer(dt) {
   updateRush(dt);
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * windOf(player) * wade(player) * (heldNow(player) ? 0 : 1);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
@@ -126,7 +127,7 @@ function updatePlayer(dt) {
   player.x += player.vx * dt;
   player.y += player.vy * dt;
   applyMagnets(dt);
-  applyElements(dt);
+  moveWithWind(dt);
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
@@ -164,6 +165,7 @@ function drawVoid() {
 
 function drawCliff() {
   const top = Y(HALF + arena.wall);
+  if (top > Y(camera.y) + view.h / 2 + 20) return;
   const g = ctx.createLinearGradient(0, top, 0, top + arena.depth);
   g.addColorStop(0, palette.cliffTop);
   g.addColorStop(1, palette.void);
@@ -198,6 +200,7 @@ function drawFloor() {
 
   // Soft contact shadow along the inner edge of the back and side walls
   const s = 60;
+  if (Math.abs(camera.x) + view.w / 2 < HALF - s - 20 && Y(camera.y) - view.h / 2 > Y(s - HALF) + 20) return;
   const edges = [
     [0, -HALF, 0, -HALF + s, -HALF, -HALF, arena.size, s],
     [-HALF, 0, -HALF + s, 0, -HALF, -HALF, s, arena.size],
@@ -269,6 +272,55 @@ function fillPoly(points, color, round = player.corner) {
   ctx.stroke();
 }
 
+// Adds a polygon of [x, y] points to the current path
+function trace(points) {
+  for (let i = 0; i < points.length; i++) if (i) ctx.lineTo(points[i][0], points[i][1]); else ctx.moveTo(points[i][0], points[i][1]);
+  ctx.closePath();
+}
+
+// A small part of a tank, in the same light as drawPrism but with far fewer strokes of paint: all sides
+// you can see as one shape, the brighter one over it, and the top. At this size nobody sees the difference,
+// and a fully evolved tank has about forty of them.
+function drawSmallPrism(b, colors) {
+  const cos = Math.cos(b.angle), sin = Math.sin(b.angle), n = b.outline.length;
+  const low = new Array(n), top = new Array(n), l0 = b.z0 / player.height, l1 = b.z1 / player.height;
+  for (let k = 0; k < n; k++) {
+    const [u, v] = b.outline[k], x = b.x + u * cos - v * sin, y = (b.y + u * sin + v * cos) * TILT;
+    low[k] = [x + b.lx * l0, y - b.z0 + b.ly * l0];
+    top[k] = [x + b.lx * l1, y - b.z1 + b.ly * l1];
+  }
+  let dim = 9, bright = 0, best = null;
+  const seen = [];
+  for (let k = 0; k < n; k++) {
+    const p = b.outline[k], q = b.outline[(k + 1) % n], normal = Math.atan2(p[0] - q[0], q[1] - p[1]) + b.angle;
+    if (Math.sin(normal) <= 0.001) continue; // faces away from the camera
+    const light = 0.9 - 0.2 * Math.cos(normal);
+    seen.push(k);
+    dim = Math.min(dim, light);
+    if (light > bright) { bright = light; best = k; }
+  }
+  const side = (k) => { const m = (k + 1) % n; return [low[k], low[m], top[m], top[k]]; };
+  ctx.fillStyle = shade(colors.side, (n > 4 ? (dim + bright) / 2 : dim) * 0.9);
+  ctx.beginPath();
+  for (const k of seen) trace(side(k));
+  ctx.fill();
+  if (n <= 4 && seen.length > 1) {
+    ctx.fillStyle = shade(colors.side, bright * 0.9);
+    ctx.beginPath();
+    trace(side(best));
+    ctx.fill();
+  }
+  ctx.fillStyle = colors.top;
+  ctx.beginPath();
+  trace(top);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  for (const k of seen) { const p = top[k], q = top[(k + 1) % n]; ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+  ctx.stroke();
+}
+
 // A flat topped solid standing on the floor plane, turned by angle. (x, y) is its center, outline
 // its corners in turning order, z0 and z1 its bottom and top, lx and ly how far the top leans on
 // screen. Light comes from the upper left: faces turned that way are brighter.
@@ -326,7 +378,7 @@ function drawFootprint(x, y, angle, outline) {
 }
 
 const GROW = 0.32; // seconds a tank takes to arrive
-const LAYER = 128; // side of the scratch canvas for see-through blocks
+const LAYER = 136; // side of the scratch canvas for see-through blocks
 const layer = document.createElement("canvas").getContext("2d");
 
 // Draws any player block: you or someone else. colors: { top, side }
@@ -359,75 +411,6 @@ function drawBlock(p, colors, alpha) {
   ctx.globalAlpha = alpha;
   ctx.drawImage(layer.canvas, left, up, LAYER, LAYER);
   ctx.globalAlpha = 1;
-}
-
-// A tank: a body that turns with movement, and a turret with its barrels that turn with the aim.
-// The class decides the parts (see classes.js); all of them are the same kind of box.
-function paintBlock(p, colors) {
-  const c = classOf(p);
-  const s = c.size, h = player.height, deck = player.deck;
-  // Recoil and flinch: a short kick away from where the block was pushed
-  const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
-  // Lean: the top trails slightly into the direction of motion
-  const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012));
-  const ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
-  const bodyAngle = p.bodyAngle || 0;
-  // A point given along and across an angle, on the floor
-  const around = (angle, u, v) => [x + Math.cos(angle) * u - Math.sin(angle) * v, y + Math.sin(angle) * u + Math.cos(angle) * v];
-  const quad = (l, w) => [[l, -w], [l, w], [-l, w], [-l, -w]];
-  const upper = colors.turret || colors;
-  const alloy = alloyOf(colors), sign = stampOf(colors, colors, upper), roof = stampOf(colors, upper, colors);
-  const dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
-  const lit = [];
-
-  // Armor posts stand on the corners. The far ones are drawn before the body's near side needs them.
-  const posts = c.posts ? quad(s / 2 - 2, s / 2 - 2).map(([u, v]) => around(bodyAngle, u, v)).sort((a, b) => a[1] - b[1]) : [];
-  const reach = s / 2 + (c.posts ? 3 : 0);
-  drawFootprint(x, y, bodyAngle, quad(reach, reach));
-  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2, alloy },
-    { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
-  const mount = { x, y, lx, ly, around }; // where evolution parts are fixed (parts.js)
-  paintAura(p, x, y, true);
-  paintLowParts(p, c, mount, true);
-  for (const at of posts) post(at, 0, deck);
-  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly, alloy, stamp: sign }, { top: shade(colors.top, 0.86), side: colors.side });
-  lit.push(body.top);
-  // Shade the turret casts on the deck
-  const [tl, tw] = c.turret;
-  const under = Math.min(s / 2 - 3, Math.max(tl, tw) / 2 + 2);
-  fillPoly(quad(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
-  for (const at of posts) lit.push(post(at, deck - 3, deck + 3).top);
-
-  paintLowParts(p, c, mount, false);
-
-  // Barrels slide back into the turret when they fire
-  const slide = 5 * (p.muzzle || 0);
-  const barrels = c.barrels.map((b) => ({ b, at: around(p.angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
-  const drawBarrels = () => {
-    for (const { b, at } of barrels) {
-      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2, alloy }, dark);
-    }
-  };
-  if (Math.sin(p.angle) < 0) drawBarrels();
-  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly, alloy }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
-  lit.push(turret.top);
-  if (roof) {
-    const half = Math.min(tl, tw) * 0.36, corner = (u, v) => turret.place(u, v, h, 1);
-    dressFace(roof, corner(half, -half), corner(half, half), corner(-half, -half));
-  } else fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
-  if (Math.sin(p.angle) >= 0) drawBarrels();
-  paintHighParts(p, c, mount, upper);
-
-  if (time < p.chillUntil) for (const top of lit) fillPoly(top, "rgba(160, 220, 255, 0.45)"); // slowed by cold
-  if (p.flash > 0.02) for (const top of lit) fillPoly(top, `rgba(255, 255, 255, ${(p.flash * 0.75).toFixed(3)})`);
-  // Muzzle flash, for a few frames after a shot
-  if (p.muzzle > 0.05) {
-    const [mx, my] = around(p.angle, c.muzzle + 6, 0);
-    drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, "#ffe2a0", 0.9 * p.muzzle);
-  }
-  paintHeld(p, x, y);
-  paintAura(p, x, y, false);
-  paintBubble(p, c, x, y);
 }
 
 let playerAlpha = 1;
@@ -473,6 +456,7 @@ function frame(now) {
   time += dt;
 
   readInput();
+  gather();
   updateAim(dt);
   updatePlayer(dt);
   updateCombat(dt);
@@ -482,6 +466,7 @@ function frame(now) {
   updateParts(dt);
   updateNet(dt);
   updateBots(dt);
+  gather(); // bots may have come and gone
   const movers = everyone();
   updateBushes(dt, movers);
   updateCamera(dt);
@@ -508,7 +493,6 @@ function frame(now) {
   drawBackWalls();
   drawAimGuides();
   drawRings();
-  drawCastFloors();
   drawFields();
   drawTrails();
 
@@ -526,7 +510,6 @@ function frame(now) {
     for (const d of e.drones) if (nearCamera(d.x, d.y, 40)) items.push({ y: d.y, draw: () => drawDrone(d, droneColors(e)) });
   }
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
-  castItems(items);
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();

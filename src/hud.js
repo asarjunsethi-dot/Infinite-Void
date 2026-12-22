@@ -66,21 +66,8 @@ function updateEvolution() {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
     paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length > 2 ? 96 : 84), 5, 1);
   });
-
-  // The button of the element, filling while it recharges
-  const id = !player.dead && elementOf(player);
-  setClass("element", "open", !!id);
-  if (id) {
-    const wait = castWait(player);
-    setText("elementName", partList[id].name);
-    set("elementColor", id, () => el("element").style.setProperty("--glow", elementGlow[id]));
-    setClass("element", "wait", wait > 0);
-    set("elementDone", (100 * (1 - wait)).toFixed(0), (v) => el("element").style.setProperty("--done", v + "%"));
-  }
   return !!options;
 }
-// pointerdown and not click: an attack has to happen at once, also while a thumb steers
-el("element").addEventListener("pointerdown", (e) => { e.preventDefault(); castElement(); });
 
 const banner = { text: "", until: 0 };
 function showBanner(text, seconds = 2.5) {
@@ -169,7 +156,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : heldNow(player) ? "Held" : time < player.chillUntil ? "Slowed" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : time < player.chillUntil || frostOf(player) > 0.1 ? "Slowed" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;

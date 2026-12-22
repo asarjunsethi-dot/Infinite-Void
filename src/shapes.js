@@ -55,7 +55,7 @@ function placeShape(s) {
 }
 
 function resetShape(s, gen, hp, wait) {
-  Object.assign(s, { gen, hp, wait, mine: 0, flash: 0, trail: undefined, barAlpha: 0, grow: 0, bumpedAt: -10 });
+  Object.assign(s, { gen, hp, wait, mine: 0, flash: 0, trail: undefined, aflameUntil: 0, barAlpha: 0, grow: 0, bumpedAt: -10 });
   placeShape(s);
 }
 
@@ -210,6 +210,10 @@ function updateShapes(dt) {
 }
 
 function drawShape(s) {
+  paintShape(s);
+  paintBurning(s, s.x, s.y, s.radius * 0.95);
+}
+function paintShape(s) {
   const k = shapeKinds[s.kind];
   if (s.grow < 1 || s.flash > 0.02) { drawSolid(s.x, s.y, s.angle, k, 1 - (1 - s.grow) ** 3, s.flash); return; }
   if (k.lake) drawRipples(s.x, s.y, s.radius + 4, 0.8);
