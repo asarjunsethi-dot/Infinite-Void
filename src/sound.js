@@ -21,7 +21,7 @@ function wakeSound() {
     const d = sound.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (sound.ctx.state === "suspended") sound.ctx.resume().catch(() => {});
+  if (sound.ctx.state !== "running") sound.ctx.resume().catch(() => {});
 }
 for (const type of ["pointerup", "mousedown", "keydown"]) addEventListener(type, wakeSound);
 
@@ -30,6 +30,7 @@ function setVolume(v) {
   setPref("volume", v);
   if (v) sound.back = v;
   if (sound.out) sound.out.gain.value = loudness();
+  setMusic(prefs.music); // counts within this one
   if (v) wakeSound(); else sound.ctx?.suspend().catch(() => {});
 }
 const toggleSound = () => setVolume(prefs.volume ? 0 : sound.back);

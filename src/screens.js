@@ -158,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.40", "Music: a song for the title, the arena and the lake"],
   ["0.39", "Texts make room for each other, clearer on phones"],
   ["0.38", "Master forms at level 90"],
   ["0.37", "Mark helps far shots, healing you can see"],

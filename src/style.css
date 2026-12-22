@@ -261,12 +261,12 @@ button.row, label.row { cursor: pointer; }
 #settings p { margin: 8px 0; min-height: 16px; }
 #settingsDone, #historyDone { margin-top: 12px; }
 #resetKeys { display: block; margin: 0 auto; }
-#volume { appearance: none; width: 148px; height: 20px; margin: 0; background: none; cursor: pointer; }
-#volume::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--done), #2a2f3a var(--done)); }
-#volume::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--done), #2a2f3a var(--done)); }
-#volume::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
-#volume::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
-#volume:focus-visible { outline: 2px solid #fff; border-radius: 6px; }
+.slider { appearance: none; width: 148px; height: 20px; margin: 0; background: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--done), #2a2f3a var(--done)); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--done), #2a2f3a var(--done)); }
+.slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.slider:focus-visible { outline: 2px solid #fff; border-radius: 6px; }
 .choice { display: flex; gap: 14px; }
 .choice label { position: relative; padding: 6px 0; font-size: 13px; color: rgba(255, 255, 255, 0.45); cursor: pointer; }
 .choice label:hover { color: #fff; }

@@ -2,10 +2,22 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
-## 0.39.1 (2026-12-22)
+## 0.40.2 (2026-12-22)
 
 - Fixed: the description in the skill tree lay on your health bar in short windows, with the tools of the tester on. The tree closes up there, and your health steps aside whenever a text would still reach it.
 - Fixed: on phones held sideways the last row of the tree stood beside its lines, with the tools of the tester on.
+
+## 0.40.1 (2026-12-22)
+
+- **Undertow**, the song of the lake, has a new tune: a short climbing figure that the bells hint at and the horn takes over. Chords, drums and mood are the same.
+
+## 0.40.0 (2026-12-22)
+
+- **Music**: three songs that loop without a gap. Adrift, slow and weightless, on the title. Charcoal, a steady pulse, in the arena. Undertow, dark and heavy, near the lake.
+- The songs fade into each other, and each goes on where it stopped when you come back to its place.
+- **Settings**: a slider for the music, below the volume. M still silences everything.
+- Sound stops while the game is in a hidden tab or the phone shows something else.
+- The songs are written as notes and played by the game itself, so there are no sound files to load.
 
 ## 0.39.0 (2026-12-22)
 
