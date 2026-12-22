@@ -87,12 +87,32 @@ function kick(ent, dx, dy, amount) {
   ent.ky = (ent.ky || 0) + dy * amount;
 }
 
+// The real part of recoil: a shove of so many units against the aim, spent within a quarter of a second
+const SHOVE = 12;
+function pushBack(units) {
+  if (heldNow(player)) return;
+  player.pushX = (player.pushX || 0) - Math.cos(player.angle) * units * SHOVE;
+  player.pushY = (player.pushY || 0) - Math.sin(player.angle) * units * SHOVE;
+}
+// Before walls and collisions, called by updatePlayer
+function moveWithRecoil(dt) {
+  if (!player.pushX && !player.pushY) return;
+  const left = player.dead ? 0 : Math.exp(-SHOVE * dt);
+  // The exact way for this frame, so the shove is as long at 30 as at 240 frames per second
+  player.x += player.pushX * (1 - left) / SHOVE * (player.dead ? 0 : 1);
+  player.y += player.pushY * (1 - left) / SHOVE * (player.dead ? 0 : 1);
+  player.pushX *= left;
+  player.pushY *= left;
+  if (Math.hypot(player.pushX, player.pushY) < 1) player.pushX = player.pushY = 0;
+}
+
 // True when nothing this player or bot does can reach you
 const safeFrom = (id) => time < player.shieldUntil || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
-// quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield
-function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false } = {}) {
+// quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield. graze: only touched the
+// wide dome, so the tank itself takes nothing
+function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
-  const through = ignore ? amount : absorb(amount);
+  const left = ignore ? amount : absorb(amount), through = graze ? 0 : left;
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
@@ -105,7 +125,7 @@ function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = fals
     playSound("hurt");
     kick(player, dx, dy, 3);
   }
-  if (through < amount) popup(player, Math.round(amount - through), "#8fd3ff");
+  if (left < amount) popup(player, Math.round(amount - left), "#8fd3ff");
   if (through >= 0.5) popup(player, Math.round(through), "#ff8a7a");
   if (player.hp <= 0) knockOut(byId);
   sendStateNow();
@@ -162,6 +182,7 @@ function respawn(fresh) {
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
   player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = 0;
+  player.pushX = player.pushY = 0;
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
@@ -171,7 +192,7 @@ function respawn(fresh) {
 
 // Move a pellet that hit back to the surface it struck, so the impact shows in the right place
 function touch(p, target) {
-  const r = bubbleUp(target) ? partList.shield.dome : target.radius || combat.radius;
+  const r = bubbleUp(target) ? domeSize(target) : target.radius || combat.radius;
   p.x = target.x - p.dx * r;
   p.y = target.y - p.dy * r;
 }
@@ -181,7 +202,7 @@ function pelletHit(p, x0, y0) {
   const x = p.x, y = p.y;
   for (let hit; (hit = firstHit(p, x0, y0)); ) {
     impacts.push({ x: p.x, y: p.y, age: 0, color: p.element && elementLook[p.element].streak });
-    if (!p.element || p.piece) sparks(p.x, p.y, p.dx, p.dy, p.piece ? "#c79a66" : "#ffe4a8", p.piece ? 2 : 4);
+    if (!p.element || p.piece) sparks(p.x, p.y, p.dx, p.dy, p.shard ? "#d5efff" : p.piece ? "#c79a66" : "#ffe4a8", p.piece ? 2 : 4);
     else if (p.element === "earth") splitRock(p, hit);
     else burstBits(p.element, p.x, p.y, p.dx, p.dy, 5);
     if (!p.parts?.includes("pierce")) return true;
@@ -193,26 +214,39 @@ function pelletHit(p, x0, y0) {
   return false;
 }
 
+// The great bubble stops every shot that comes in from outside, also those that would have missed the tank.
+// Any other tank is only as large as itself, a plain bubble included
+function coverOf(e, p, x0, y0) {
+  const r = e.radius || combat.radius;
+  if (!hasPart(e, "bigdome") || !bubbleUp(e) || p.parts?.includes("pierce")) return r;
+  return Math.hypot(x0 - e.x, y0 - e.y) > domeSize(e) ? domeSize(e) : r;
+}
+// True when a pellet stopped by the dome was not on its way to the tank inside
+function grazes(p, e) {
+  if (!hasPart(e, "bigdome")) return false;
+  return Math.abs((e.x - p.x) * p.dy - (e.y - p.y) * p.dx) > (e.radius || combat.radius) + combat.pelletRadius;
+}
+
 // Deals with one thing the pellet touched on this step, and returns it
 function firstHit(p, x0, y0) {
-  const reach = (e) => (e.radius || combat.radius) + combat.pelletRadius;
+  const reach = (e) => coverOf(e, p, x0, y0) + combat.pelletRadius;
   const meets = (e) => !p.done?.has(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
   if (p.owner !== net.id && !player.dead && meets(player)) {
-    const safe = safeFrom(p.owner), amount = hitDamage(p, player);
+    const safe = safeFrom(p.owner), amount = hitDamage(p, player), graze = grazes(p, player);
     touch(p, player);
     if (!safe) throwBack(p, player);
-    hurtLocal(p.owner, p.dx, p.dy, amount, { through: p.parts?.includes("pierce") });
-    if (!safe) landed(p, player, amount);
+    hurtLocal(p.owner, p.dx, p.dy, amount, { through: p.parts?.includes("pierce"), graze });
+    if (!safe && !graze) landed(p, player, amount);
     return player;
   }
   for (const r of foes()) {
     if (r.dead || r.id === p.owner || (p.npc && r.npc) || !meets(r)) continue;
     // The other player's own game applies the damage; show the hit here right away
-    const amount = hitDamage(p, r);
+    const amount = hitDamage(p, r), graze = grazes(p, r);
     touch(p, r);
     if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); throwBack(p, r); }
     if (p.owner === net.id) confirmHit(r, r.shield, amount);
-    if (!r.shield && !(p.owner === net.id && player.rookie && !r.npc)) landed(p, r, amount);
+    if (!graze && !r.shield && !(p.owner === net.id && player.rookie && !r.npc)) landed(p, r, amount);
     if (p.owner === net.id && r.npc) hurtBot(r, amount);
     return r;
   }
@@ -274,11 +308,12 @@ function updateCombat(dt) {
   }
 
   const fade = Math.exp(-8 * dt);
-  const settle = Math.exp(-16 * dt);
+  const settle = Math.exp(-13 * dt), slideHome = Math.exp(-9 * dt);
   const spent = Math.exp(-30 * dt);
   for (const e of everyone()) {
     e.flash = (e.flash || 0) * fade;
     e.muzzle = (e.muzzle || 0) * spent;
+    e.slide = (e.slide || 0) * slideHome;
     e.kx = (e.kx || 0) * settle;
     e.ky = (e.ky || 0) * settle;
     turnBody(e, dt);
@@ -387,7 +422,7 @@ function drawShield(e) {
 }
 
 function drawPopups() {
-  const lingering = [FLAME, VENOM, BURN]; // below the numbers of direct hits, so neither covers the other
+  const lingering = [FLAME, VENOM, BURN, ICE, BLOOD]; // below the numbers of direct hits, so neither covers the other
   if (!prefs.numbers) return;
   ctx.font = "bold 13px system-ui, sans-serif";
   for (const p of popups) {

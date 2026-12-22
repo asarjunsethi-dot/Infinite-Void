@@ -4,7 +4,7 @@
 // applies the damage they receive themselves.
 
 Object.assign(player, { evo: [], guard: 1, rush: 0 });
-const own = { awakeAt: 0, gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
+const own = { awakeAt: 0, gunAt: [0, 0], iceAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
 
 // How much your Power ranks add; parts gain the same as the main gun
 const powerGain = () => tune.damage / classOf(player).damage;
@@ -25,6 +25,13 @@ function evolve(choice) {
   return true;
 }
 
+// The last stage has nothing to choose, so it comes by itself. A tester picks it in the tree instead
+function growUp() {
+  const options = pendingEvolution();
+  if (phase !== "play" || isTester() || options?.length !== 1 || !evolve(0)) return;
+  showBanner(partList[options[0]].name, 3.5);
+}
+
 function showEvolution(e, colors) {
   e.flash = 1;
   ring(e.x, e.y, glowOf(colors), 130, 0.8);
@@ -33,10 +40,12 @@ function showEvolution(e, colors) {
 }
 
 // ---------- Targets ----------
-// The nearest thing an automatic part may attack: a player in range always comes first, then a shape
-function autoTarget(range) {
+// The nearest thing an automatic part may attack: a player in range always comes first, then a shape.
+// other: a target to leave to someone else
+function autoTarget(range, other) {
   let best = null, nearest = range;
   const consider = (e) => {
+    if (e === other) return;
     const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
     if (d < nearest) { nearest = d; best = e; }
   };
@@ -57,11 +66,12 @@ function strike(e, amount, dx, dy) {
 const IDLE = 30; // seconds without a hand on the controls after which turrets and drones leave shapes alone
 
 // ---------- Guns: auto turret and rockets ----------
-function fireGun(kind, id, angle) {
+// from: where it stands, or the middle of the tank. n: which of several it is
+function fireGun(kind, id, angle, [x, y] = [player.x, player.y], n = 0) {
   const gun = partList[id].gun, gain = powerGain();
   const power = { ...gun, damage: gun.damage * gain, range: gun.range || tune.range };
-  projectiles.push(makePellet(player, net.id, angle, power));
-  net.send("shot", { id: net.id, x: +player.x.toFixed(1), y: +player.y.toFixed(1), a: [+angle.toFixed(4)], g: kind, m: +power.damage.toFixed(2) });
+  projectiles.push(makePellet({ x, y, cls: player.cls, evo: player.evo }, net.id, angle, power));
+  net.send("shot", { id: net.id, x: +x.toFixed(1), y: +y.toFixed(1), a: [+angle.toFixed(4)], g: kind, m: +power.damage.toFixed(2), ...(n && { n }) });
   playSound(id === "rockets" ? "rocket" : "auto");
 }
 const gunKinds = [null, "turret", "rockets"]; // the g of a shot message
@@ -73,7 +83,8 @@ function receiveGun(r, d) {
   const gun = partList[id].gun;
   const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * mostGain("damage")), range: gun.range || c.range };
   projectiles.push(makePellet({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a[0], power, glowOf(playerColors[r.color])));
-  if (id === "turret") { r.gunAngle = d.a[0]; r.gunShotAt = time; }
+  const house = id === "turret" && gunsOf(r)[d.n === 1 ? 1 : 0];
+  if (house) { house.angle = d.a[0]; house.shotAt = time; }
   playSound(id === "rockets" ? "rocket" : "auto", r.x, r.y);
 }
 
@@ -90,19 +101,30 @@ function leadAngle(e, speed) {
   return Math.atan2(e.y + (e.vy || 0) * t - player.y, e.x + (e.vx || 0) * t - player.x);
 }
 
-function updateTurret() {
-  if (!hasPart(player, "turret")) return;
-  const gun = partList.turret.gun, target = player.hidden ? null : autoTarget(gun.range - 10);
-  player.gunBusy = !!target;
-  player.gunAngle = target ? leadAngle(target, gun.pellet) : player.angle;
-  if (!target || time < own.gunAt) return;
-  own.gunAt = time + gun.rate;
-  fireGun(1, "turret", player.gunAngle);
+// One entry for each auto turret of a tank: { angle, busy, shotAt }
+function gunsOf(e) {
+  const n = gunSpots(classOf(e)).length;
+  if (e.guns?.length !== n) e.guns = Array.from({ length: n }, () => ({ angle: e.angle || 0, busy: false, shotAt: -9 }));
+  return e.guns;
+}
+function updateTurrets() {
+  const gun = partList.turret.gun, first = !hasPart(player, "turret") || player.hidden ? null : autoTarget(gun.range - 10);
+  gunsOf(player).forEach((house, i) => {
+    let target = first;
+    // The second one takes another target when there is one, but never a shape while there is someone to fight
+    if (i && first) { const other = autoTarget(gun.range - 10, first); if (other && (!other.kind || first.kind)) target = other; }
+    house.busy = !!target;
+    house.angle = target ? leadAngle(target, gun.pellet) : player.angle;
+    if (!target || time < own.gunAt[i]) return;
+    own.gunAt[i] = time + gun.rate;
+    if (i === 0) own.gunAt[1] = Math.max(own.gunAt[1], time + gun.rate / 2); // they take turns
+    fireGun(1, "turret", house.angle, pointAt(player.x, player.y)(player.angle, ...gunSpots(classOf(player))[i]), i);
+  });
 }
 
 // True when a rocket touched something this step; it then blows up
 function rocketHit(p, x0, y0) {
-  const near = (e) => segmentHits(x0, y0, p.x, p.y, e.x, e.y, (e.radius || combat.radius) + combat.pelletRadius);
+  const near = (e) => segmentHits(x0, y0, p.x, p.y, e.x, e.y, coverOf(e, p, x0, y0) + combat.pelletRadius);
   let hit = p.owner !== net.id && !player.dead && near(player) ? player : null;
   if (!hit) for (const r of foes()) if (!r.dead && r.id !== p.owner && near(r)) { hit = r; break; }
   hit ||= shapeTouching(x0, y0, p.x, p.y, combat.pelletRadius);
@@ -146,7 +168,7 @@ function launchDrone(e, d, target, damage) {
 function receiveDrone(r, m) {
   const d = r.drones?.[m.i];
   if (!d || !hasPart(r, "drones")) return;
-  const target = m.t === net.id ? player : typeof m.t === "number" ? shapes[m.t] : foeById(m.t);
+  const target = targetOf(m.t);
   if (target) launchDrone(r, d, target, limited(m.m, partList.drones.drone.damage, partList.drones.drone.damage * mostGain("damage")));
 }
 
@@ -181,7 +203,7 @@ function updateDrones(e, dt) {
     if (!target) continue;
     d.ready = time + k.wait;
     launchDrone(player, d, target, k.damage * powerGain());
-    net.send("drone", { id: net.id, i: d.i, t: target.kind ? target.slot : target.id, m: +d.damage.toFixed(2) });
+    net.send("drone", { id: net.id, i: d.i, t: nameOfTarget(target), m: +d.damage.toFixed(2) });
   }
 }
 
@@ -279,7 +301,7 @@ function drawTrails() {
 }
 
 // ---------- Bursts: quake, nova and mines ----------
-const burstKinds = [null, "quake", "nova", "mines"]; // the k of a burst message
+const burstKinds = [null, "quake", "nova", "mines", "icicles"]; // the k of a burst message
 const burstGlow = { quake: "#ffb84d", nova: "#c7a8ff", mines: "#ff6b6b" };
 const burstAt = (owner, id, x, y, damage) => explode({ owner, x, y, damage, splash: partList[id].blast.size, glow: burstGlow[id] });
 
@@ -290,6 +312,7 @@ function fireBurst(id, x, y, mine) {
 }
 
 function receiveBurst(r, d) {
+  if (burstKinds[d.k] === "icicles") { receiveFlurry(r, d); return; }
   const id = burstKinds[d.k], blast = id && partList[id].blast;
   if (!blast || !hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
   if (time - (r.burstAt ?? -9) < blast.wait * 0.6) return; // not more often than the part allows
@@ -311,6 +334,69 @@ function updateQuake() {
   own.quakeAt = time + blast.wait;
   effects.shake = Math.max(effects.shake, 3);
   fireBurst("quake", player.x, player.y);
+}
+
+// ---------- Icicle blast ----------
+// A ring of shards around the tank. They are pellets like any other, so whoever stands closer catches more of them
+const ICE = "#a9dcff";
+function flurry(e, owner, first, damage) {
+  const k = partList.icicles.flurry;
+  for (let i = 0; i < k.count; i++) {
+    const p = makePellet(e, owner, first + i * Math.PI * 2 / k.count, { damage, pellet: k.speed, range: k.range, start: 20, streak: 0, bore: 5.5 });
+    projectiles.push(Object.assign(p, { element: "water", piece: true, shard: true }));
+  }
+  ring(e.x, e.y, ICE, 90, 0.35);
+  burstBits("water", e.x, e.y, 0, 0, 8);
+  playSound("shards", e.x, e.y);
+}
+function updateFlurry() {
+  const k = partList.icicles.flurry;
+  if (!hasPart(player, "icicles") || player.hidden || time < own.iceAt) return;
+  const target = autoTarget(k.near);
+  if (!target || (target.kind && time - player.lastShot > 1.5)) return; // on shapes only while you shoot too, like Quake
+  own.iceAt = time + k.wait;
+  player.flurryAt = time;
+  const first = Math.atan2(target.y - player.y, target.x - player.x), damage = k.damage * powerGain();
+  net.send("burst", { id: net.id, k: 4, x: Math.round(player.x), y: Math.round(player.y), a: +first.toFixed(3), m: +damage.toFixed(2) });
+  flurry(player, net.id, first, damage);
+}
+function receiveFlurry(r, d) {
+  const k = partList.icicles.flurry;
+  if (!hasPart(r, "icicles") || ![d.x, d.y, d.a].every(Number.isFinite) || Math.hypot(d.x - r.x, d.y - r.y) > 200) return;
+  if (time - (r.burstAt ?? -9) < k.wait * 0.6) return;
+  r.burstAt = r.flurryAt = time;
+  flurry({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a, limited(d.m, k.damage, k.damage * mostGain("damage")));
+}
+// A shard stays in what it hit, keeps hurting, and slows like every hit of Frost
+function embed(p, e, amount) {
+  const k = partList.icicles.flurry;
+  poison(e, p.owner, amount * k.part, ICE, k.time);
+  chill(e, partList.frost.chill);
+  e.shards = [...(e.shards || []).slice(-6), { angle: Math.atan2(-p.dy, -p.dx) - (e.bodyAngle || 0) + spread(0.25), z: 5 + Math.random() * 7, until: time + k.time }];
+}
+
+// ---------- Spinning saw ----------
+// As with other damage, each player applies what reaches them, and the owner what reaches bots and shapes
+function updateSaws() {
+  const k = partList.saw.blade;
+  for (const e of everyone()) {
+    if (e.dead || e.hidden || !hasPart(e, "saw")) continue;
+    const mine = e === player, by = mine ? net.id : e.id, damage = k.damage * gainOf(e);
+    const cut = (t) => {
+      const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, r = t.radius || combat.radius;
+      if (d > k.reach + r || time - (t.sawnAt ?? -9) < k.every) return;
+      if (t === player ? safeFrom(by) : t.shield || (mine && player.rookie && !t.kind && !t.npc)) return;
+      t.sawnAt = time;
+      const x = t.x - dx / d * r, y = t.y - dy / d * r;
+      sparks(x, y, dy / d, -dx / d, "#ffe4a8", 4);
+      playSound("saw", x, y);
+      if (t === player) hurtLocal(by, dx / d, dy / d, damage);
+      else if (mine) strike(t, damage, dx / d, dy / d);
+      else t.flash = 1;
+    };
+    for (const t of everyone()) if (t !== e && !t.dead) cut(t);
+    if (mine) for (const s of shapes) if (standing(s)) cut(s);
+  }
 }
 
 // ---------- Mines ----------
@@ -370,20 +456,38 @@ function hitDamage(p, e) {
 }
 
 function landed(p, e, amount) {
+  if (p.shard) { embed(p, e, amount); return; }
   if (!p.parts) return;
   if (p.element) elementLanded(p, e, amount);
   if (p.parts.includes("frost")) chill(e, partList.frost.chill);
   if (p.parts.includes("venom")) poison(e, p.owner, amount * partList.venom.poison.part);
+  const fang = p.parts.includes("fang") && partList.fang;
+  if (fang) {
+    poison(e, p.owner, amount * fang.drain.part, BLOOD, fang.drain.time);
+    drinkFrom(e, p.owner === net.id ? player : foeById(p.owner));
+  }
   if (p.parts.includes("leech") && p.owner === net.id && !player.dead) {
-    const gain = Math.min(amount * partList.leech.drink, tune.health - player.hp);
+    // With Fang what the bite drains later counts too
+    const gain = Math.min(fang ? amount * (1 + fang.drain.part) * fang.drink : amount * partList.leech.drink, tune.health - player.hp);
     if (gain > 0) { player.hp += gain; popup(player, gain, HEAL); }
+  }
+}
+
+// Red drops that fly from the bitten target to whoever bit it
+const BLOOD = "#ff6b7d";
+function drinkFrom(e, to) {
+  if (!to) return;
+  const life = 0.35;
+  for (let i = 0; i < 2; i++) {
+    const x = e.x + spread(12), y = e.y + spread(12);
+    addParticle({ x, y, z: 14, vx: (to.x - x) / life, vy: (to.y - y) / life, vz: 0, color: BLOOD, size: 4.5, life: life * (0.8 + Math.random() * 0.2), gravity: 0 });
   }
 }
 
 // The mirror sends a shot back the way it came. Piercing shots, and shots already sent back, are not caught
 function throwBack(p, e) {
   if (p.back || !hasPart(e, "mirror") || !bubbleUp(e) || p.parts?.includes("pierce")) return;
-  projectiles.push({ ...p, dx: -p.dx, dy: -p.dy, dist: 0, start: 0, back: true, parts: null, damage: p.damage * partList.mirror.back,
+  projectiles.push({ ...p, dx: -p.dx, dy: -p.dy, dist: 0, start: 0, back: true, parts: null, seek: null, damage: p.damage * partList.mirror.back,
     owner: e === player ? net.id : e.id, color: e === player ? undefined : glowOf(playerColors[e.color]) });
 }
 
@@ -498,13 +602,22 @@ function resetParts() {
   player.gustX = player.gustY = 0;
   player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = 0;
   player.chillUntil = player.numbUntil = 0;
-  Object.assign(own, { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
+  player.shards = null;
+  player.pushX = player.pushY = 0;
+  Object.assign(own, { gunAt: [0, 0], iceAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
 }
 
 function updateParts(dt) {
   for (const e of everyone()) {
     updateDrones(e, dt);
-    if (e !== player) e.gunBusy = time - (e.gunShotAt ?? -9) < 1;
+    if (e !== player) for (const house of gunsOf(e)) {
+      house.busy = time - house.shotAt < 1;
+      if (!house.busy) house.angle = e.angle;
+    }
+    if (hasPart(e, "hydro") && !e.dead && !e.hidden && wading(e) && Math.hypot(e.vx, e.vy) > 150 && Math.random() < 40 * dt) {
+      const back = Math.atan2(e.vy, e.vx) + Math.PI, side = Math.random() < 0.5 ? 1 : -1;
+      addParticle({ x: e.x + Math.cos(back) * 18 - Math.sin(back) * side * 20, y: e.y + Math.sin(back) * 18 + Math.cos(back) * side * 20, z: 2, vx: -Math.sin(back) * side * 90, vy: Math.cos(back) * side * 90, vz: 70 + Math.random() * 60, color: "#cfeaff", size: 5, life: 0.5, alpha: 0.85 });
+    }
     if (e.wake && Math.random() < 30 * dt) {
       const back = (e.bodyAngle || 0) + Math.PI, side = Math.random() < 0.5 ? 21 : -21;
       addParticle({ x: e.x + Math.cos(back) * 26 - Math.sin(back) * side, y: e.y + Math.sin(back) * 26 + Math.cos(back) * side, z: 6, vx: Math.cos(back) * 90 + spread(30), vy: Math.sin(back) * 90 + spread(30), vz: 20,
@@ -522,9 +635,11 @@ function updateParts(dt) {
   updateVenoms();
   updateColdFields();
   updateMines();
+  updateSaws();
   if (player.dead) { own.echoAt = 0; return; }
-  updateTurret();
+  updateTurrets();
   updateQuake();
+  updateFlurry();
   updateEcho();
   if (hasPart(player, "repair")) player.hp = Math.min(tune.health, player.hp + partList.repair.mend * tune.health * dt);
   if (time - player.lastHurt > partList.shield.guardWait) player.guard = Math.min(1, player.guard + dt / partList.shield.fill);

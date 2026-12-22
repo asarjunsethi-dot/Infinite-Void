@@ -211,6 +211,7 @@ function updateShapes(dt) {
 
 function drawShape(s) {
   paintShape(s);
+  paintShards(s, s.x, s.y, s.radius * 0.8, false);
   paintBurning(s, s.x, s.y, s.radius * 0.95);
 }
 function paintShape(s) {

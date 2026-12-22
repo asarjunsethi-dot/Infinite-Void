@@ -2,6 +2,22 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.33.0 (2026-12-22)
+
+- **Final forms at level 65**, the new highest level. The part chosen at level 10 grows by itself, with a new model:
+  - Auto turret becomes **Twin turrets**: a second turret that takes a target of its own.
+  - Rocket boost becomes **Hydro boost**: water no longer slows you, and you are 4 percent faster everywhere.
+  - Spiked body becomes **Spinning saw**: a toothed blade turns in the hull itself, between its base and a collar in your color, and cuts whatever is near. It brings 8 percent more health.
+  - Bubble shield becomes **Great bubble**: a dome over half again as wide with 2.4 times the health. It stops every shot that touches it.
+  - Scope becomes **Mark**: point at an enemy, bot or shape to mark it, and shots that pass close bend to hit it.
+  - Cloak becomes **Stealth**: nobody sees you on their map, not even someone who has you marked for revenge. It brings 10 percent more damage and 5 percent more speed.
+  - Frost becomes **Icicle blast**: a burst of shards at close range every 3 seconds. They stay stuck in the target and hurt for 3 more seconds.
+  - Leech becomes **Fang**: hits keep draining the target, and a fifth of all that damage heals you.
+- **Stat points** after level 40: one every tenth level, 22 in all.
+- **Recoil** is real now: a shot pushes the tank back. Sniper and Shotgun by far the most, then Normal, then Tank. Barrels slide back by the same order.
+- **Alloys are gone.** Colors and stamps stay, and a stamp sits on the roof of the turret only.
+- Balance tool: both sides now take turns at moving first, which had favored one of them.
+
 ## 0.32.0 (2026-12-22)
 
 - **Fire is molten** now, without pictures of flames: shots are glowing drops, and whatever burns glows at its foot, with a melting line around it and a little smoke. The color of the player stays visible. The blue fire trail of the Normal class keeps its flames.

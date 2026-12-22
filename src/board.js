@@ -55,7 +55,7 @@ function updateBoard() {
 function drawMarks() {
   for (const id of marks) {
     const r = net.remotes.get(id);
-    if (!r || r.dead) continue;
+    if (!r || r.dead || hasPart(r, "stealth")) continue;
     const x = innerWidth / 2 + (r.x - camera.x) * view.scale, y = innerHeight / 2 + (r.y - camera.y) * TILT * view.scale;
     if (x > 0 && x < innerWidth && y > 0 && y < innerHeight) continue;
     const a = Math.atan2(y - innerHeight / 2, x - innerWidth / 2), pad = 34;

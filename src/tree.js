@@ -52,16 +52,24 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   box.innerHTML = `<b aria-label="Level ${EVOLVE_AT[2]}">${EVOLVE_AT[2]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="elementWire"/></svg>`;
   tree.append(box);
   row(elementIds.map((_, i) => ["element", i]), 1);
+  // Level 65: what the first part becomes. It follows from the first choice, whatever the element
+  const last = document.createElement("div");
+  last.className = "wires";
+  last.innerHTML = `<b aria-label="Level ${EVOLVE_AT[3]}">${EVOLVE_AT[3]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V5M30 0V5M50 0V5M70 0V5M10 5H70M20 5V10M60 5V10"/><path id="finalWire"/></svg>`;
+  tree.append(last);
+  row([["final", 0], ["final", 1]], 2);
   const note = document.createElement("p");
   note.id = "treeNote";
   note.innerHTML = "<span></span><em></em><b></b>";
   tree.append(note);
 }
 let treeTapped = "";
-// An element stands below whatever was chosen before it. For the tester missing choices are filled in
+// An element stands below whatever was chosen before it, and a final form below its first part. For the tester missing
+// choices are filled in
 function pathOf(path) {
-  if (path[0] !== "element") return path;
   const evo = player.evo;
+  if (path[0] === "final") return [path[1], evo[0] === path[1] ? evo[1] ?? 0 : 0, evo[2] ?? 0, 0];
+  if (path[0] !== "element") return path;
   return [evo[0] ?? 0, evo[1] ?? 0, path[1]];
 }
 // Names you cannot pick let clicks through to the fight, so pointing is worked out here and not by the names
@@ -101,9 +109,10 @@ function updateTree() {
       button.className = state;
       button.textContent = path.length ? partAt(path).name : classOf(player).name;
     }
-    const [a, b, element] = player.evo;
+    const [a, b, element, grown] = player.evo;
     el("elementWire").setAttribute("d", element === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
-    el("elementWire").setAttribute("class", "on");
+    el("finalWire").setAttribute("d", grown === undefined ? "" : `M${10 + 20 * element} 0V5H${20 + 40 * a}V10`);
+    for (const id of ["elementWire", "finalWire"]) el(id).setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
@@ -115,5 +124,5 @@ function updateTree() {
     more.textContent = again ? "Tap again to choose" : "";
   });
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 2 ? 96 : 84), 5, 1);
+  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
 }

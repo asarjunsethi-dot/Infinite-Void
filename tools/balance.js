@@ -1,5 +1,5 @@
 // Balance check: plays thousands of duels between builds, with the numbers the game really uses.
-// Run from the repository folder:  node tools/balance.js [duels per pair]
+// Run from the repository folder:  node tools/balance.js [duels per pair] [part of a title, such as "level 65"]
 //
 // The simulated players strafe, keep the distance their gun wants, lead their shots and miss like
 // people do. It compares builds with each other; it does not replace real players. Not simulated:
@@ -16,6 +16,7 @@ const { classList, partList, statList, formOf } =
   vm.runInContext("({ classList, partList, statList, formOf })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
+const ONLY = process.argv[3] || "";
 const DT = 1 / 60, ARENA = 1100, PELLET = 5, LIMIT = 45, START = 260;
 let RETREAT = 0.5; // how fast people back away, as a part of full speed
 // error: radians the aim wanders, delay: seconds behind the target
@@ -39,7 +40,7 @@ function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
   return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
-    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], fires: [], burntAt: -9, sly: has("ambush") };
+    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, sly: has("ambush") };
 }
 
 function hurt(e, amount, now, foe, through) {
@@ -72,6 +73,13 @@ function cool(e, seconds, now) {
 function land(p, o, now, shots) {
   const e = p.from, main = p.main;
   let amount = p.damage;
+  if (p.shard) {
+    const k = partList.icicles.flurry;
+    hurt(o, amount, now, e);
+    burn(o, amount * k.part, k.time, now);
+    cool(o, partList.frost.chill, now);
+    return;
+  }
   if (main && e.has("longshot")) { const [near, far] = partList.longshot.far; amount *= near + (far - near) * p.dist / p.range; }
   if (main && e.has("shatter") && now < o.coldTill && now - o.coldAt > 0.15) amount *= partList.shatter.crack;
   const through = main && e.has("pierce");
@@ -88,7 +96,11 @@ function land(p, o, now, shots) {
     if (o.frost >= 1) { o.frost = 0; o.heldTill = now + k.hold; o.thawTill = now + k.hold + k.rest; o.sx = o.sy = 0; cool(o, k.hold, now); o.numbTill = o.heldTill; }
   }
   if (e.has("frost")) cool(o, partList.frost.chill, now);
-  if (e.has("leech")) e.hp = Math.min(e.t.health, e.hp + amount * partList.leech.drink);
+  if (e.has("fang")) {
+    const { drink, drain } = partList.fang;
+    burn(o, amount * drain.part, drain.time, now);
+    e.hp = Math.min(e.t.health, e.hp + amount * (1 + drain.part) * drink);
+  } else if (e.has("leech")) e.hp = Math.min(e.t.health, e.hp + amount * partList.leech.drink);
   if (e.has("venom")) {
     const k = partList.venom.poison;
     for (let i = 1; i <= k.time / k.every; i++) o.venom.push({ at: now + i * k.every, damage: amount * k.part * k.every / k.time });
@@ -155,6 +167,7 @@ function duel(buildA, buildB, skill) {
           shoot(e, middle, { damage: g.damage * e.gain, speed: g.pellet, range: g.range, splash: g.splash }, g.start);
         }
         e.shotAt = now;
+        e.x -= dx / d * e.c.push; e.y -= dy / d * e.c.push; // recoil
         // Wind carries whoever moves away from where they aim. The pieces of a rock never hit the same tank, so
         // they are not simulated
         const away = -(mx * dx + my * dy) / d;
@@ -174,6 +187,15 @@ function duel(buildA, buildB, skill) {
       if (e.has("quake") && now > e.quakeAt && d - o.c.radius < partList.quake.blast.size * 0.8) {
         e.quakeAt = now + partList.quake.blast.wait;
         blast(e, o, "quake", e.x, e.y, now);
+      }
+      if (e.has("icicles") && now > e.iceAt && d - o.c.radius < partList.icicles.flurry.near) {
+        const k = partList.icicles.flurry, first = Math.atan2(dy, dx);
+        e.iceAt = now + k.wait;
+        for (let i = 0; i < k.count; i++) shoot(e, first + i * Math.PI * 2 / k.count, { damage: k.damage * e.gain, speed: k.speed, range: k.range, shard: true }, 20);
+      }
+      if (e.has("saw") && now - e.sawAt > partList.saw.blade.every && d < partList.saw.blade.reach + o.c.radius) {
+        e.sawAt = now;
+        hurt(o, partList.saw.blade.damage * e.gain, now, e);
       }
       if (e.has("coldfield") && d < partList.coldfield.field) { cool(o, 0.25, now); o.numbTill = now + 0.25; }
       if (e.has("repair")) e.hp = Math.min(e.t.health, e.hp + partList.repair.mend * e.t.health * DT);
@@ -197,6 +219,13 @@ function duel(buildA, buildB, skill) {
         const g = partList.turret.gun;
         if (now > e.gunAt && d - o.c.radius < g.range - 10) {
           e.gunAt = now + g.rate;
+          shoot(e, lead(g.pellet, 0.07), { damage: g.damage * e.gain, speed: g.pellet, range: g.range }, g.start);
+        }
+      }
+      if (e.has("twin")) {
+        const g = partList.turret.gun;
+        if (now > e.gunAt2 && d - o.c.radius < g.range - 10) {
+          e.gunAt2 = now + g.rate;
           shoot(e, lead(g.pellet, 0.07), { damage: g.damage * e.gain, speed: g.pellet, range: g.range }, g.start);
         }
       }
@@ -231,10 +260,20 @@ function duel(buildA, buildB, skill) {
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const p = shots[i], o = p.from === a ? b : a, step = Math.min(p.speed * DT, p.range - p.dist);
+      if (p.main && p.from.has("mark")) { // the shot bends toward its target, as steer in aim.js
+        const k = partList.mark.seek, x = o.x - p.x, y = o.y - p.y, ahead = x * p.dx + y * p.dy, aside = p.dx * y - p.dy * x;
+        if (ahead > 0 && Math.abs(aside) < k.near + o.c.radius) {
+          const turn = clamp(Math.atan2(aside, ahead), -k.turn * DT, k.turn * DT), cos = Math.cos(turn), sin = Math.sin(turn);
+          [p.dx, p.dy] = [p.dx * cos - p.dy * sin, p.dx * sin + p.dy * cos];
+        }
+      }
       const t = clamp((o.x - p.x) * p.dx + (o.y - p.y) * p.dy, 0, step);
       const hit = Math.hypot(p.x + p.dx * t - o.x, p.y + p.dy * t - o.y) < o.c.radius + PELLET;
       p.x += p.dx * step; p.y += p.dy * step; p.dist += step;
       const over = p.dist >= p.range;
+      // The great bubble also stops what would have missed, and only the bubble pays for it
+      const caught = !hit && o.has("bigdome") && o.guard > 0.02 && !p.from.has("pierce") && Math.hypot(p.x - o.x, p.y - o.y) < partList.bigdome.dome && Math.abs((o.x - p.x) * p.dy - (o.y - p.y) * p.dx) > o.c.radius + PELLET;
+      if (caught) { const before = o.hp; hurt(o, p.damage, now, p.from); o.hp = before; shots.splice(i, 1); continue; }
       if (hit) land(p, o, now, shots);
       else if (over && p.splash) {
         const far = Math.hypot(o.x - p.x, o.y - p.y) - o.c.radius;
@@ -262,15 +301,20 @@ classList.forEach((c, cls) => {
   // The four elements, each on the same middling build of its class
   const last = [0, 1, 2, 3].map((k) => [0, 1, k]);
   groups.push({ title: `${c.name}, level 40`, plain: make([0, 1], even(5)), builds: last.map((e) => make(e, even(5))), rivals: others(last, even(5)) });
+  // Final forms: each side against the other, and against itself without the last step
+  const grown = [[0, 1, 2, 0], [1, 1, 2, 0]];
+  groups.push({ title: `${c.name}, level 65`, plain: null, builds: grown.map((e) => ({ ...make(e, even(5)), plain: make(e.slice(0, 3), even(5)) })), rivals: others(grown, even(5)) });
   groups.push({ title: `${c.name}, six points in one stat`, plain: make([], {}),
     builds: statList.map((s) => ({ cls, evo: [], ranks: { [s.id]: 6 }, name: s.name })),
     rivals: classList.flatMap((_, k) => (k === cls ? [] : [{ cls: k, evo: [], ranks: { power: 2, tempo: 2, armor: 1, speed: 1 } }])) });
 });
+if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));
 
 const rate = (a, list, skill, count) => {
   let won = 0;
-  for (const b of list) for (let n = 0; n < count; n++) won += duel(a, b, skill);
+  // Every second duel with the sides swapped: whoever moves first in a frame has a small advantage
+  for (const b of list) for (let n = 0; n < count; n++) won += n % 2 ? 1 - duel(b, a, skill) : duel(a, b, skill);
   return 100 * won / (list.length * count);
 };
 
@@ -278,13 +322,13 @@ if (!isMainThread) {
   RETREAT = workerData.retreat;
   parentPort.postMessage(groups.map(({ builds, plain, rivals }) => builds.map((b) => [
     rate(b, builds.filter((o) => o !== b), workerData.skill, DUELS),
-    rate(b, [plain], workerData.skill, DUELS),
+    rate(b, [b.plain || plain], workerData.skill, DUELS),
     rate(b, rivals, workerData.skill, Math.ceil(DUELS / 4)),
   ])));
 } else {
   // One worker for each kind of player: three skill levels, and two ways of backing away
   Promise.all(conditions.map((workerData) => new Promise((done, fail) =>
-    new Worker(__filename, { workerData, argv: [String(DUELS)] }).on("message", done).on("error", fail)))).then((results) => {
+    new Worker(__filename, { workerData, argv: [String(DUELS), ONLY] }).on("message", done).on("error", fail)))).then((results) => {
     const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
     console.log("Percent of duels won, averaged over " + conditions.length + " kinds of players (lowest to highest in brackets)");
     console.log("siblings: the other choices of that group. plain: the same class without it. field: the other classes");

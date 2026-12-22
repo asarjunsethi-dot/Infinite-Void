@@ -128,6 +128,7 @@ function updatePlayer(dt) {
   player.y += player.vy * dt;
   applyMagnets(dt);
   moveWithWind(dt);
+  moveWithRecoil(dt);
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
@@ -343,13 +344,9 @@ function drawPrism(b, colors) {
     g.addColorStop(0, shade(colors.side, light * 1.08));
     g.addColorStop(1, shade(colors.side, light * 0.72));
     fillPoly([low[k], low[n], top[n], top[k]], g, round);
-    const wide = Math.hypot(eu, ev), high = b.z1 - b.z0;
-    if (b.alloy) dressFace(b.alloy.side, top[k], top[n], low[k]);
-    if (b.stamp) stampFace(b.stamp, top[k], top[n], low[k], wide, high);
     rims.push([top[k], top[n]]);
   }
   fillPoly(top, colors.top, round);
-  if (b.alloy) dressFace(b.alloy.roof, top[3], top[0], top[2]); // only boxes have an alloy
   // Bright bevel where the top meets the sides you can see
   ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
   ctx.lineWidth = 1.2;
@@ -431,6 +428,7 @@ function drawRemote(r) {
 function drawStanding(e, colors, alpha) {
   if (!wading(e)) { drawBlock(e, colors, alpha); return; }
   drawRipples(e.x, e.y, (e.radius || combat.radius) + 8);
+  if (hasPart(e, "hydro")) { drawBlock(e, colors, alpha); return; } // rides on top
   ctx.translate(0, 5);
   drawBlock(e, colors, alpha);
   ctx.translate(0, -5);
@@ -467,6 +465,7 @@ function frame(now) {
   updateNet(dt);
   updateBots(dt);
   gather(); // bots may have come and gone
+  growUp();
   const movers = everyone();
   updateBushes(dt, movers);
   updateCamera(dt);
@@ -513,6 +512,7 @@ function frame(now) {
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();
+  drawMark();
   drawLabels();
   drawPopups();
 

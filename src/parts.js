@@ -1,13 +1,14 @@
 // Evolution parts: what a tank can bolt onto its body, what each part does to its numbers, and how
 // it looks. How the parts act in a fight is in evolve.js.
 //
-// A tank evolves three times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
+// A tank evolves four times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
 // part belongs to one class only, and the second choice depends on the first, so all 24 are different.
 // The third time it picks one of four elements (elements.js), which are the same for every class.
-// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3] and so on. Every part costs something,
-// so no build is simply better.
+// The fourth time nothing is left to pick: the first part grows into its final form by itself (`finals`).
+// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0]. Every part of the first
+// two stages costs something, so no build is simply better.
 
-const EVOLVE_AT = [10, 25, 40];
+const EVOLVE_AT = [10, 25, 40, 65];
 
 // line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them.
 // blast: { damage, size, wait } an explosion around a point
@@ -77,7 +78,27 @@ const partList = {
     change: { damage: 1.1 }, split: { count: 6, few: 2, part: 0.35, speed: 520, range: 150 } }, // few: for guns with many pellets
   air: { name: "Air", line: "Shots that carry you away from your aim", cost: "",
     change: { pellet: 1.2, damage: 1.06 }, wind: { speed: 180, fade: 3.5, most: 460 } }, // extra speed while you shoot and move away from your aim
+
+  // Final forms at level 65. The first part stays and gains this
+  twin: { name: "Twin turrets", line: "A second turret with a target of its own", cost: "" },
+  hydro: { name: "Hydro boost", line: "Full speed on water, and faster on land", cost: "",
+    change: { speed: 1.04 } },
+  saw: { name: "Spinning saw", line: "A blade in your hull cuts whatever is near", cost: "",
+    change: { health: 1.08 }, blade: { damage: 12, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
+  bigdome: { name: "Great bubble", line: "A wider and much stronger dome", cost: "",
+    add: { guard: 0.14 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
+  mark: { name: "Mark", line: "Point at a target, and close shots turn to hit it", cost: "",
+    seek: { near: 45, turn: 1.1, hold: 4 } }, // how close a shot must pass, radians per second, seconds a mark stays after you look away
+  stealth: { name: "Stealth", line: "Never on the map of anyone, and faster and deadlier", cost: "",
+    change: { damage: 1.1, speed: 1.05 } },
+  icicles: { name: "Icicle blast", line: "Bursts of shards that stay stuck in tanks", cost: "",
+    flurry: { count: 24, damage: 7, speed: 620, range: 190, near: 150, wait: 3, part: 0.6, time: 3 } }, // part: of the damage, that follows over `time`
+  fang: { name: "Fang", line: "Drains what you hit, a fifth of it heals you", cost: "",
+    drink: 0.2, drain: { part: 0.2, time: 2 } },
 };
+// What each first part becomes, and the parts whose model it takes the place of
+const finals = { turret: "twin", boost: "hydro", spikes: "saw", shield: "bigdome", scope: "mark", cloak: "stealth", frost: "icicles", leech: "fang" };
+const replaced = { twin: "turret", saw: "spikes" };
 const elementIds = ["flame", "water", "earth", "air"];
 
 // For each class: the two first choices, and the two that each of them leads to
@@ -88,7 +109,7 @@ const evolutions = {
   shotgun: [["frost", "leech"], [["shatter", "coldfield"], ["venom", "echo"]]],
 };
 // What there is to choose from after the choices in `evo`, or undefined once all are made
-const nextParts = (id, evo) => [evolutions[id][0], evolutions[id][1][evo[0]], elementIds][evo.length];
+const nextParts = (id, evo) => [evolutions[id][0], evolutions[id][1][evo[0]], elementIds, [finals[evolutions[id][0][evo[0]]]]][evo.length];
 
 // A class with its parts on: the same kind of object as in classList, with the numbers changed
 const forms = new Map();
@@ -103,6 +124,7 @@ function formOf(c, evo) {
       for (const k in part.add) form[k] = (form[k] || 0) + part.add[k];
     }
     form.health = Math.round(form.health);
+    form.shown = form.parts.filter((id) => !form.parts.some((other) => replaced[other] === id)); // the parts you can see
     form.element = form.parts.find((id) => elementIds.includes(id));
     forms.set(key, form);
   }
@@ -128,6 +150,12 @@ const night = { top: "#4a3f63", side: "#2b2440" };
 const both = (list) => list.flatMap(([u, v, ...rest]) => [[u, -v, ...rest], [u, v, ...rest]]); // the same on both sides
 const looks = {
   turret: { top: [[0, 0, 17, 17, 20, 22, gunmetal, "disc"]] },
+  twin: { top: both([[-1, 13.5, 14, 14, 18, 22, gunmetal, "disc"]]) },
+  hydro: { body: [...both([[4, 30, 42, 7, 0, 6, charged, "wedge"], [-17, 30, 6, 8, 0, 8, pale], [0, 26, 5, 10, 3, 6, gunmetal]])] },
+  bigdome: { deck: both([[0, 17, 9, 6, 13, 19, pale, "hex"]]), top: [[-8, 0, 7, 7, 20, 28, charged, "hex"]], tops: [[-8, 0, 30, 14, "#8fd3ff"]] },
+  mark: { top: [[-1, 7.5, 13, 4, 20, 24, crimson], [6, 7.5, 3, 5, 20, 25.5, steel]], tops: [[8, 7.5, 23, 10, "#ff6b6b"]] },
+  stealth: { body: both([[0, 17, 22, 4, 1, 9, night], [-13, 19, 12, 3, 2, 11, violet, "wedge"]]), glows: both([[-6, 18, 8, 9, "#c7a8ff"]]) },
+  fang: { top: both([[23, 18, 24, 8, 11, 18, pale, "wedge"], [11, 18, 4, 10, 9, 20, steel]]) },
   drones: { deck: both([[-12, 12, 9, 9, 10, 12, gunmetal, "disc"], [-12, 12, 5, 5, 12, 13, charged, "disc"]]), top: [[-7, 0, 5, 9, 20, 23, gunmetal]] },
   repair: { body: [[-21, 0, 9, 20, 1, 11, pale]], deck: [...both([[12, 13, 6, 5, 10, 13, pale]]), [-21, 0, 3, 11, 11, 12, { top: "#35b27d", side: "#248a5f" }], [-21, 0, 8, 3.5, 11, 12.2, { top: "#35b27d", side: "#248a5f" }]], glows: [[-21, 0, 12, 13, "#7fe0b5"]] },
   boost: { body: both([[-4, 21, 22, 8, 1, 9, gunmetal], [10, 21, 8, 8, 2, 8, steel, "wedge"], [-16, 21, 4, 10, 0, 10, steel]]), deck: [...both([[-15, 12, 3, 3, 10, 15, gunmetal]]), [-16, 0, 6, 32, 15, 17, steel]] },
@@ -195,7 +223,7 @@ function drawJet(x, y, angle, len, wide, colors) {
 // t: { x, y, lx, ly, around } from tanks.js
 function paintLowParts(c, t, a, far) {
   const s = c.size, list = [];
-  for (const id of c.parts || []) {
+  for (const id of c.shown || []) {
     for (const box of looks[id]?.body || []) list.push(partBox(t, a, box));
     if (id === "spikes") {
       // A ram plate on every side, with a long spike between two short ones
@@ -207,7 +235,7 @@ function paintLowParts(c, t, a, far) {
     }
   }
   for (const it of list.filter((it) => it.y < t.y === far).sort((q, r) => q.y - r.y)) it.draw();
-  if (!far) for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.deck || []).map((shape) => partBox(t, a, shape))))) it.draw();
+  if (!far) for (const it of stacked((c.shown || []).flatMap((id) => (looks[id]?.deck || []).map((shape) => partBox(t, a, shape))))) it.draw();
 }
 
 // The flames of the engines, before or after the body like the engines themselves
@@ -225,26 +253,126 @@ function paintJets(p, c, t, far) {
 // The lights on parts: `glows` around the body, `tops` on the turret, which leans further
 function paintGlows(c, t, angle, kind) {
   const lean = kind === "tops" ? 1 : 0;
-  for (const id of c.parts || []) for (const [u, v, z, size, color] of looks[id]?.[kind] || []) {
+  for (const id of c.shown || []) for (const [u, v, z, size, color] of looks[id]?.[kind] || []) {
     const at = t.around(angle, u, v);
     drawGlow(at[0] + t.lx * lean, Y(at[1], z) + t.ly * lean, size, color, 0.8);
   }
 }
 
-// Parts fixed to the turret, painted last
-function paintHighParts(c, t, a) {
-  for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.top || []).map((shape) => partBox(t, a, shape))))) it.draw();
+// Parts fixed to the turret, painted last. Those out on the barrel slide back with it
+function paintHighParts(c, t, a, slide = 0) {
+  const moved = (shape) => (slide && shape[0] >= 12 ? [shape[0] - slide, ...shape.slice(1)] : shape);
+  for (const it of stacked((c.shown || []).flatMap((id) => (looks[id]?.top || []).map((shape) => partBox(t, a, moved(shape)))))) it.draw();
 }
 
-// The auto turret: a small gun house of its own, with two barrels and an eye that lights up when it has a target
-function paintGunHouse(p, c, t, colors) {
-  if (!c.parts?.includes("turret")) return;
-  const h = player.height, g = p.gunAngle ?? p.angle;
+// Where the auto turrets stand on the turret of the tank: one in the middle, two on the shoulders
+const gunSpots = (c) => (!c.parts?.includes("turret") ? [] : c.parts.includes("twin") ? [[-1, -13.5], [-1, 13.5]] : [[0, 0]]);
+// Each is a small gun house of its own, with two barrels and an eye that lights up when it has a target
+function paintGunHouses(p, c, tank, colors) {
+  gunSpots(c).map(([u, v], i) => ({ i, at: tank.around(p.angle, u, v) })).sort((q, r) => q.at[1] - r.at[1])
+    .forEach(({ i, at }) => paintGunHouse(p.guns?.[i] || p, { ...tank, around: pointAt(at[0], at[1]) }, colors));
+}
+function paintGunHouse(gun, t, colors) {
+  const h = player.height, g = gun.angle;
   const pieces = [[0, 0, 13, 12, h + 2, h + 8, { top: shade(colors.top, 1.1), side: colors.side }], [-7.5, 0, 4, 8, h + 2, h + 6, gunmetal],
     ...both([[11, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
   for (const it of pieces.sort((q, r) => q.y - r.y)) it.draw();
   const eye = t.around(g, 4, 0);
-  drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, p.gunBusy ? 9 : 5, p.gunBusy ? "#ff6b6b" : "#8fd3ff", 0.9);
+  drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, gun.busy ? 9 : 5, gun.busy ? "#ff6b6b" : "#8fd3ff", 0.9);
+}
+
+// The saw is the lower half of the hull: a round base, the blade turning in a slot above it, and a collar in the
+// color of the body on top, which carries the rest of the tank (paintLower starts at SAW_DECK then).
+// The blade is painted flat once, then turned and laid down; everything else is round and needs no turning
+const SAW_DECK = 6, SAW_COLLAR = 34;
+const sawArt = () => artOf("saw", 116, 116, (g) => {
+  const teeth = 16, R = partList.saw.blade.reach, root = R - 9, step = Math.PI * 2 / teeth;
+  const at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+  const steelish = g.createRadialGradient(0, 0, SAW_COLLAR - 4, 0, 0, R);
+  steelish.addColorStop(0, "#7e8696"); steelish.addColorStop(0.45, "#b9c0ce"); steelish.addColorStop(1, "#e6eaf2");
+  // Hooked teeth: a long curved back and a short straight face, all leaning the way it turns
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    g.lineTo(...at(root, a));
+    g.quadraticCurveTo(...at(root + 3, a + step * 0.55), ...at(R, a + step * 0.86));
+    g.lineTo(...at(root, a + step));
+  }
+  g.closePath();
+  g.fillStyle = steelish; g.fill();
+  g.lineWidth = 1.2; g.strokeStyle = "#5b6271"; g.stroke();
+  // The sharpened faces
+  g.strokeStyle = "#ffffff"; g.lineWidth = 1.6;
+  g.beginPath();
+  for (let i = 1; i <= teeth; i++) { g.moveTo(...at(R - 1, i * step - step * 0.14)); g.lineTo(...at(root + 1, i * step - step * 0.01)); }
+  g.stroke();
+  // Slots, so that the turning can be seen
+  g.strokeStyle = "#565d6c"; g.lineWidth = 2.6;
+  for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(0, 0, root - 4, i * step * 2, i * step * 2 + 0.34); g.stroke(); }
+});
+// A round slab standing on the floor plane, lit from the left like everything else
+function paintDrum(x, y, r, z0, z1, top, side) {
+  const light = ctx.createLinearGradient(x - r, 0, x + r, 0);
+  light.addColorStop(0, shade(side, 1.08)); light.addColorStop(1, shade(side, 0.66));
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.ellipse(x, Y(y, z1), r, r * TILT, 0, Math.PI, 0);
+  ctx.ellipse(x, Y(y, z0), r, r * TILT, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillStyle = top;
+  ctx.beginPath();
+  ctx.ellipse(x, Y(y, z1), r, r * TILT, 0, 0, 7);
+  ctx.fill();
+}
+function paintSaw(p, c, x, y, colors) {
+  if (!c.parts?.includes("saw")) return;
+  const picture = sawArt(), side = 116, body = p.flash > 0.4 ? { top: "#ffffff", side: "#d5d9e2" } : colors;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+  ctx.beginPath();
+  ctx.ellipse(x + 6, Y(y) + 5, 50, 50 * TILT, 0, 0, 7);
+  ctx.fill();
+  paintDrum(x, y, SAW_COLLAR - 1, 0, 2, gunmetal.side, gunmetal.side);
+  ctx.save();
+  ctx.translate(x, Y(y, 3));
+  ctx.scale(1, TILT);
+  ctx.rotate(calmMotion.matches ? 0 : time * 11);
+  ctx.drawImage(picture, -side / 2, -side / 2, side, side);
+  ctx.restore();
+  paintDrum(x, y, SAW_COLLAR + 1.5, 3, 4, gunmetal.top, gunmetal.side);
+  paintDrum(x, y, SAW_COLLAR, 3, SAW_DECK, shade(body.top, 0.8), shade(body.side, 0.92));
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(x, Y(y, SAW_DECK), SAW_COLLAR, SAW_COLLAR * TILT, 0, 0.1, Math.PI - 0.1);
+  ctx.stroke();
+}
+
+// One icicle on the side of something: r from its middle, z high, pointing outward
+function paintIcicle(x, y, r, z, a, size) {
+  const dx = Math.cos(a), dy = Math.sin(a) * TILT, flat = Math.hypot(dx, dy) || 1, nx = -dy / flat * size, ny = dx / flat * size;
+  const sx = x + dx * r, sy = Y(y, z) + dy * r, at = (u, v) => [sx + dx * u * size + nx * v, sy + dy * u * size + ny * v];
+  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 3.6)], "#5aaeea");
+  blob(ctx, [at(-3, -3.6), at(17, 0), at(-3, 0.4)], "#e6f6ff");
+}
+function paintShards(e, x, y, r, back) {
+  // The tank that throws them wears a crown of its own, which is gone right after a blast
+  if (hasPart(e, "icicles")) {
+    const grown = Math.min(1, 0.2 + (time - (e.flurryAt ?? -9)) / partList.icicles.flurry.wait);
+    for (let i = 0; i < 9; i++) {
+      const a = (e.bodyAngle || 0) + i * 0.698 + 0.2;
+      if (Math.sin(a) < 0 === back) paintIcicle(x, y, r + 2, 6, a, (i % 2 ? 1 : 1.35) * grown);
+    }
+  }
+  if (!e.shards?.length) return;
+  e.shards = e.shards.filter((s) => time < s.until);
+  const before = ctx.globalAlpha;
+  for (const s of e.shards) {
+    const a = s.angle + (e.bodyAngle || 0);
+    if (Math.sin(a) < 0 !== back) continue;
+    ctx.globalAlpha = before * Math.min(1, (s.until - time) * 3);
+    paintIcicle(x, y, r, s.z, a, 1);
+  }
+  ctx.globalAlpha = before;
 }
 
 // The bubble: a clear dome over the whole tank. Seen from above at a slant, a dome is a round top
@@ -280,11 +408,12 @@ function domeOf(color) {
   }
   return picture;
 }
+const domeSize = (e) => (hasPart(e, "bigdome") ? partList.bigdome : partList.shield).dome;
 const bubbleUp = (e) => hasPart(e, "shield") && (e.guard ?? 1) > 0.02;
 function paintBubble(p, c, x, y) {
   if (!bubbleUp(p)) return;
   const guard = p.guard ?? 1;
-  const r = partList.shield.dome * Math.min(1, 0.7 + guard * 1.5) * 128 / 120; // swells back when it returns
+  const r = domeSize(p) * Math.min(1, 0.7 + guard * 1.5) * 128 / 120; // swells back when it returns
   const alpha = ctx.globalAlpha;
   // Faint while it fills, and solid only once it is full again
   ctx.globalAlpha = alpha * Math.min(1, (guard > 0.995 ? 1 : 0.12 + 0.5 * guard) + 0.4 * (p.flash || 0));

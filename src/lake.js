@@ -14,7 +14,7 @@ const inLake = (x, y, pad = 0) => {
   return d < lake.radius + 52 + pad && d < shoreAt(Math.atan2(y, x)) + pad;
 };
 const wading = (e) => !e.flying && inLake(e.x, e.y, -10);
-const wade = (e) => (wading(e) ? lake.slow : 1);
+const wade = (e) => (wading(e) && !hasPart(e, "hydro") ? lake.slow : 1);
 
 const shore = Array.from({ length: 96 }, (_, i) => {
   const a = i * Math.PI * 2 / 96, r = shoreAt(a);
