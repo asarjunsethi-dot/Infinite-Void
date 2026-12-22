@@ -52,7 +52,7 @@ function showKeys() {
     keyButtons[id].classList.toggle("waiting", waiting === id);
     keyButtons[id].setAttribute("aria-label", `${name}: ${text}`);
   }
-  // The small key labels on the tiles, the cards and the boost button
+  // The small key labels on the tiles, the cards and the element button
   for (const label of document.querySelectorAll("[data-key]")) label.textContent = nameOfKey(binds[label.dataset.key]);
 }
 

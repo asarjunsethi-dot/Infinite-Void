@@ -1,31 +1,33 @@
-// The skill tree (Tab, or the settings on a touch screen): everything your class can become, as plain names joined
-// by lines, under one picture of your tank. Your path is gold, what you can pick now is lit, what you
-// passed over fades away. Pointing at a part you can pick shows it on the tank.
+// The skill tree (Tab, or the settings on a touch screen): everything your class can become, as names joined
+// by thin lines, under one picture of your tank. Your path is gold, what you can pick now is white, the rest is dim.
+// Pointing at any part shows it on the tank and says what it does in the one line below the tree.
 // The fight goes on behind it, and you can still move and shoot.
 
-const treeNodes = []; // { path, button, name, line, cost } or { path, wire }
+const treeNodes = []; // { path, button } or { path, wire }
 let treePicture = null, treePreview = null; // the picture on top, and the path pointed at
 {
   const tree = el("tree").firstElementChild;
   const row = (paths, size) => paths.forEach((path) => {
     const button = document.createElement("button");
     button.type = "button";
+    button.tabIndex = -1; // Tab is a game key
     button.style.gridColumn = `span ${size}`;
-    button.innerHTML = (path.length ? "" : "<canvas></canvas>") + "<strong></strong><span></span><em></em>";
     // Picks this part, when it is the next step of your path
-    button.addEventListener("click", () => { if (nodeState(path) !== "now" && !net.alone) return; if (net.alone) testBuild(player.cls, path); else evolve(path.at(-1)); button.blur(); });
-    button.addEventListener("pointerenter", () => { treePreview = path; });
-    button.addEventListener("pointerleave", () => { treePreview = null; });
+    button.addEventListener("click", () => {
+      button.blur();
+      path = pathOf(path);
+      if (net.alone) testBuild(player.cls, path);
+      else if (nodeState(path) === "now" && (!input.touch || treeTapped === path.join())) evolve(path.at(-1));
+      treeTapped = path.join(); // a thumb cannot point, so its first tap only reads
+    });
     tree.append(button);
-    treePicture ||= button.querySelector("canvas");
-    const [name, line, cost] = ["strong", "span", "em"].map((tag) => button.querySelector(tag));
-    treeNodes.push({ path, button, name, line, cost });
+    treeNodes.push({ get path() { return pathOf(path); }, button });
   });
   // Lines from each parent to its two children, with the level they need
   const wires = (parents, level) => {
     const box = document.createElement("div");
     box.className = "wires";
-    box.innerHTML = `<b>Level ${level}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+    box.innerHTML = `<b aria-label="Level ${level}">${level}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"></svg>`;
     parents.forEach((path, i) => {
       const from = 80 / parents.length * (i + 0.5), step = 20 / parents.length;
       for (const side of [0, 1]) {
@@ -37,12 +39,40 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     });
     tree.append(box);
   };
+  treePicture = document.createElement("canvas");
+  tree.append(treePicture);
   row([[]], 4);
   wires([[]], EVOLVE_AT[0]);
   row([[0], [1]], 2);
   wires([[0], [1]], EVOLVE_AT[1]);
   row([[0, 0], [0, 1], [1, 0], [1, 1]], 1);
+  // The four elements are open to every path, so all four ends run into one line. The gold wire is drawn by updateTree
+  const box = document.createElement("div");
+  box.className = "wires";
+  box.innerHTML = `<b aria-label="Level ${EVOLVE_AT[2]}">${EVOLVE_AT[2]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="elementWire"/></svg>`;
+  tree.append(box);
+  row(elementIds.map((_, i) => ["element", i]), 1);
+  const note = document.createElement("p");
+  note.id = "treeNote";
+  note.innerHTML = "<span></span><em></em><b></b>";
+  tree.append(note);
 }
+let treeTapped = "";
+// An element stands below whatever was chosen before it. In test mode missing choices are filled in
+function pathOf(path) {
+  if (path[0] !== "element") return path;
+  const evo = player.evo;
+  return [evo[0] ?? 0, evo[1] ?? 0, path[1]];
+}
+// Names you cannot pick let clicks through to the fight, so pointing is worked out here and not by the names
+for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) => {
+  if (!input.help) return;
+  const over = treeNodes.find(({ button }) => {
+    const box = button?.getBoundingClientRect();
+    return box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+  });
+  if (over || e.pointerType !== "touch") treePreview = over?.path || null;
+});
 
 // "on" chosen, "now" can be picked, "later" still possible, "lost" passed over
 function nodeState(path) {
@@ -62,22 +92,29 @@ function updateTree() {
   setClass("tree", "open", input.help);
   setClass("gear", "close", input.help);
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
-  if (!input.help) return;
+  if (!input.help) { treePreview = null; treeTapped = ""; return; }
   const id = classOf(player).id;
+  const partAt = (path) => partList[nextParts(id, path.slice(0, -1))[path.at(-1)]];
   set("treeState", [id, player.evo, net.alone, !!pendingEvolution()].join("/"), () => {
-    for (const { path, button, wire, name, line, cost } of treeNodes) {
+    for (const { path, button, wire } of treeNodes) {
       const state = nodeState(path);
       if (wire) { wire.setAttribute("class", state); continue; }
       button.className = state;
-      const part = path.length ? partList[evolutions[id][path.length - 1][path.at(-1)]] : { name: classOf(player).name, line: "", cost: "" };
-      name.textContent = part.name;
-      line.textContent = part.line;
-      cost.textContent = part.cost;
-      button.tabIndex = -1; // Tab is a game key
+      button.textContent = path.length ? partAt(path).name : classOf(player).name;
     }
+    const [a, b, element] = player.evo;
+    el("elementWire").setAttribute("d", element === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
+    el("elementWire").setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
+  const shownPath = treePreview || player.evo;
+  const again = input.touch && !net.alone && treePreview && nodeState(treePreview) === "now";
+  set("treeNote", [id, shownPath, again].join("/"), () => {
+    const [line, cost, more] = el("treeNote").children;
+    line.textContent = shownPath.length ? partAt(shownPath).line : classOf(player).line;
+    cost.textContent = shownPath.length ? partAt(shownPath).cost : "";
+    more.textContent = again ? "Tap again to choose" : "";
+  });
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-  const evo = treePreview && (net.alone || nodeState(treePreview) === "now") ? treePreview : player.evo;
-  paintTankOn(treePicture, { cls: player.cls, evo, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / 72, 10, 1);
+  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 2 ? 96 : 84), 5, 1);
 }

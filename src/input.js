@@ -13,13 +13,15 @@ const actions = [
   { id: "shoot", name: "Shoot", key: "Mouse0" },
   { id: "focus", name: "Focus", key: "Mouse2" },
   { id: "auto", name: "Auto fire", key: "KeyE" },
-  { id: "boost", name: "Boost", key: "Space" },
+  { id: "element", name: "Element attack", key: "Space" },
   { id: "stat0", name: "Power", key: "Digit1" },
   { id: "stat1", name: "Tempo", key: "Digit2" },
   { id: "stat2", name: "Armor", key: "Digit3" },
   { id: "stat3", name: "Speed", key: "Digit4" },
-  { id: "evolve0", name: "First evolution", key: "KeyQ" },
-  { id: "evolve1", name: "Second evolution", key: "KeyR" },
+  { id: "evolve0", name: "Evolution 1", key: "KeyQ" },
+  { id: "evolve1", name: "Evolution 2", key: "KeyR" },
+  { id: "evolve2", name: "Evolution 3", key: "KeyF" },
+  { id: "evolve3", name: "Evolution 4", key: "KeyC" },
   { id: "upgrades", name: "Show upgrades", key: "KeyU" },
   { id: "tree", name: "Skill tree", key: "Tab" },
   { id: "sound", name: "Sound", key: "KeyM" },
@@ -34,6 +36,7 @@ const KEYS_KEY = "infinite-void-keys";
 const binds = Object.fromEntries(actions.map((a) => [a.id, a.key])); // action -> key code or "Mouse0" to "Mouse2"
 try {
   const saved = JSON.parse(localStorage.getItem(KEYS_KEY)) || {};
+  if (saved.boost && !saved.element) saved.element = saved.boost; // the boost needs no key since 0.28.0
   // An action added since the keys were saved gets its own key, or a free one if that is taken
   for (const a of actions) {
     if (a.id in saved) continue;
@@ -95,7 +98,7 @@ function press(code) {
   const action = actionOf(code);
   if (action === "shoot") mouse.clicked = true;
   if (action === "auto") input.auto = !input.auto;
-  if (action === "boost") boost();
+  if (action === "element") castElement();
   if (action === "tree") toggleTree();
   if (action === "upgrades") toggleUpgrades();
   // A part is for the whole life, so it is never chosen while the cards are out of sight

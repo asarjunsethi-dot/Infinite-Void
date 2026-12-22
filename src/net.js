@@ -19,7 +19,7 @@ const playerColors = [
 ];
 const glowOf = (colors) => colors.glow || colors.top;
 // The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
-const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret] });
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], pattern: e.pattern, alloy: e.alloy });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;
@@ -29,6 +29,7 @@ const net = {
   id: Math.random().toString(36).slice(2, 10),
   name: "Player " + Math.floor(1000 + Math.random() * 9000),
   color: Math.floor(Math.random() * playerColors.length),
+  pattern: 0, alloy: 0, // the skin (skins.js)
   turret: 0,            // color of the turret, set with the body color in screens.js
   remotes: new Map(),   // id -> remote player
   mode: "starting",     // starting, online, local, error
@@ -82,15 +83,17 @@ function receive(type, d) {
     r.name = cleanName(d.n) || "Player";
     r.cls = classList[d.cl] ? d.cl : 0;
     r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
-    // Evolutions: 0 or 1 for each, and only as many as the level allows
+    // Evolutions: the number of each choice, and only as many as the level allows
     const evo = (Array.isArray(d.e) ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
     const grown = r.evo && evo.length > r.evo.length;
-    r.evo = evo.every((v) => v === 0 || v === 1) ? evo : [];
+    r.evo = evo.every((v, i) => isCount(v) && v < [2, 2, 4][i]) ? evo : [];
     r.guard = typeof d.g === "number" ? Math.max(0, Math.min(1, d.g)) : 1;
-    r.dashing = !!d.j;
+    r.rush = typeof d.j === "number" ? Math.max(0, Math.min(1, d.j)) : 0;
     r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
     r.turret = playerColors[d.ct] ? d.ct : r.color;
+    r.pattern = patternList[d.pt] ? d.pt : 0;
+    r.alloy = alloyList[d.al] ? d.al : 0;
     r.tx = d.x; r.ty = d.y; r.ta = d.a;
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
@@ -109,6 +112,9 @@ function receive(type, d) {
     if (!d.d) r.dead = false;
   }
   if (type === "drone") receiveDrone(r, d);
+  if (type === "burst") receiveBurst(r, d);
+  if (type === "mine") receiveMine(r, d);
+  if (type === "cast") receiveCast(r, d);
   if (type === "shot") {
     r.hidden = false;
     const c = classOf(r);
@@ -120,7 +126,7 @@ function receive(type, d) {
     kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
     r.muzzle = 1;
     playShot(r);
-    const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
+    const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")) * volleyGain(r, d.k), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
     for (const a of angles) projectiles.push(makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])));
   }
@@ -141,10 +147,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-5", {
+  const ch = client.channel("infinite-void-arena-7", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "hello"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -179,10 +185,11 @@ addEventListener("pagehide", () => net.send("bye", { id: net.id }));
 function sendStateNow() { net.sendTimer = 0; }
 
 // One message for a whole shot, however many pellets it has
-function sendShot(angles) {
+function sendShot(angles, kind) {
   net.send("shot", {
     id: net.id, x: +player.x.toFixed(1), y: +player.y.toFixed(1),
     a: angles.map((a) => +a.toFixed(4)), m: +tune.damage.toFixed(2), v: Math.round(tune.pellet),
+    ...(kind && { k: kind }),
   });
 }
 
@@ -196,7 +203,7 @@ function updateNet(dt) {
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
       s: time < player.shieldUntil ? 1 : 0,
-      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.dashing && { j: 1 }),
+      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.rush > 0 && { j: +player.rush.toFixed(1) }), ...(net.pattern && { pt: net.pattern }), ...(net.alloy && { al: net.alloy }),
       lv: build.level, mh: tune.health, b: tune.body,
       // Shape damage and shards picked up since the last message, only when there are any
       ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),

@@ -40,12 +40,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, bushes, projectiles, minimap, effects, evolve, progress, shapes, hud, screens, tree, settings, test). Game scripts carry `data-game`; their number is `boot.files` |
+| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, skins, bushes, projectiles, minimap, effects, evolve, elements, progress, shapes, hud, screens, tree, settings, test). Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` (choices of each class), `formOf`, how each part looks |
-| `src/evolve.js` | Evolution in a fight: `evolve(choice)`, auto turret, drones, rockets, shield, boost, their messages |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
+| `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
+| `src/elements.js` | The four elements of level 40: `castElement`, what each attack does, auras, their drawing and the `cast` message. Numbers are in `partList` |
+| `src/skins.js` | Patterns and alloys: small pictures laid over the faces of a tank (`skin` on a solid in `drawPrism`) |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: sound, one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
 | `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
@@ -75,13 +77,13 @@ Current version: see the top entry of `CHANGELOG.md`.
   that ends early if you shoot
 - Range is measured from the shooter's center; clicking is never faster than holding
 - Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
-- Points: one every second level (15 by level 30), six ranks per stat
+- Points: one every second level (20 by level 40), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (13920 in total to level 30). A bot that never misses needs 6.1 minutes
+- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30). A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
 ## Skill tree plan (chosen by the user on 2026-12-21)
@@ -89,11 +91,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
 - Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title only. This replaces the evolution at level 5.
 - Stage two (done, 0.23.0): the user moved the evolutions to levels 10 and 25 and asked for parts on the body and a skill
-  tree on Tab. Two choices each time, 16 builds. `player.evo` holds the choices (0 or 1); `classOf` returns the class
+  tree on Tab. Two choices each time, 16 builds. Since 0.27.0 every part belongs to one class and one branch (24 parts, none twice). `player.evo` holds the choices (0 or 1); `classOf` returns the class
   with its parts on, so every number, limit and picture follows by itself.
-- Not built, only if the user asks: named combo bonuses, named final forms, a third evolution.
+- Elements (done, 0.28.0): at level 40, fire, water, earth or air, the same four for every class (asked by the user as one set).
+  `evo` holds 0 to 3 for the third choice.
+- Not built, only if the user asks: named combo bonuses, named final forms.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 30, 6 ranks per stat, and each path carries a built in weakness.
+- Limits: level cap 40, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
@@ -130,16 +134,22 @@ Current version: see the top entry of `CHANGELOG.md`.
   from 14 to 66 percent for Sniper with how people are assumed to move. Class numbers were left alone in 0.24.0.
 - Class balance was set by simulated duels (0.22.0), not by feel. Averages near 50 percent for good players; Shotgun wins
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
-- Automatic parts hold fire while you are hidden, and attack shapes only while you shoot yourself.
+- Automatic parts hold fire while you are hidden. Turret and drones work on shapes alone (asked by the user in 0.28.0), players first;
+  Quake still attacks shapes only while you shoot. Risk accepted: an idle player with a turret slowly gains levels.
+- Rocket boost is passive (asked by the user in 0.28.0), which leaves Space for the element attack.
+- The bubble is faint while it refills and solid only when full (asked by the user).
 - Upgrades (0.26.0): points are saved up; tiles and cards leave after 8 seconds unused, `#points` stays, U brings them back.
-- Skill tree (0.26.0): names and lines with one picture of the tank, no picture for each part.
+- Skill tree (0.27.0, the user asked twice for less): names, thin lines, one picture, one line of text for the part pointed at.
+- Parts must stay unique to a class and a branch (asked by the user in 0.27.0). Never share one between classes.
+- The bubble shield is a dome over the tank (asked by the user). It changes the picture only: the hitbox stays that of the tank.
+- Whose game decides: the victim's for damage, slowing and being pulled; the owner's for when a quake, nova or mine goes off.
 - Evolution starts on Q and R, never 1 to 4, so spending points quickly cannot choose a part by accident.
 - No training dummy (removed at the user's request in 0.24.0). Every life starts at a random clear spot (`clearSpot`). The title
   sends `hello`, and the arena answers with the shapes, so that the spot is right.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-5`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-7`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -193,8 +203,20 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-21 (0.26.0): local mode: test mode (24 builds, stats, crash, nobody sees the tester, shapes put back, normal play after), saving and
   hiding upgrades, keys saved by older versions, all earlier key and layout scripts, emulated phone both ways up.
 
+- 2026-12-21 (0.27.0): all 24 parts between two players in local mode, trails and dome seen by both, false claims refused, tree
+  by mouse, key and emulated phone, tree layout at five sizes, all 24 builds in test mode with everything put back.
+  Real server in a test channel, two browsers: quake, mines and fire trail. Balance by simulation only.
+
+- 2026-12-22 (0.28.0): local mode and the real server (test channels, two browsers): all 24 parts and four elements between two players.
+  Local mode only: turret and drones without shooting, false cast claims, 40 builds in test mode, tree, cards and touch, layouts at five
+  sizes, skins seen by a second player, old profiles, knock out at level 40. Balance by simulation only. Eight fully evolved tanks
+  cost about 3 ms more per frame than 0.27.0 without a graphics card (7 to 10); plain tanks cost the same.
+
 ## Open items
 
+- Balance to watch (simulated duels): Scope beats Cloak, and Mirror beats the other three Tank builds. Duels cannot
+  show what Cloak and Piercing are good at, so real play decides.
+- Elements by simulation: Water and Earth suit Normal and Tank best, Fire suits Shotgun, Air is weakest (36 to 46 percent).
 - Server side checks against cheating.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights

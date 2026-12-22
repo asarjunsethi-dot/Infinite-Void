@@ -1,37 +1,94 @@
 // Evolution parts: what a tank can bolt onto its body, what each part does to its numbers, and how
 // it looks. How the parts act in a fight is in evolve.js.
 //
-// A tank evolves twice, at the levels in EVOLVE_AT, and each time picks one of two parts of its
-// class. A choice is stored as 0 or 1, so `evo` is [], [0], [1, 0] and so on. Every part costs
-// something, so no build is simply better.
+// A tank evolves three times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
+// part belongs to one class only, and the second choice depends on the first, so all 24 are different.
+// The third time it picks one of four elements (elements.js), which are the same for every class.
+// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3] and so on. Every part costs something,
+// so no build is simply better.
 
-const EVOLVE_AT = [10, 25];
+const EVOLVE_AT = [10, 25, 40];
 
-// line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them
+// line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them.
+// blast: { damage, size, wait } an explosion around a point
 const partList = {
+  // Normal: gadgets
   turret: { name: "Auto turret", line: "Shoots on its own", cost: "Slower",
     change: { speed: 0.94 }, gun: { damage: 4, rate: 0.6, pellet: 800, range: 340, start: 14, streak: 35, bore: 3.5 } },
   drones: { name: "Drones", line: "Two drones hunt for you", cost: "Less health",
     change: { health: 0.9 }, drone: { damage: 8, wait: 2.6, range: 360, speed: 470, life: 1.2 } },
+  repair: { name: "Repair kit", line: "Mends you, even in a fight", cost: "Slower",
+    change: { speed: 0.96 }, mend: 0.03 },
+  boost: { name: "Rocket boost", line: "The longer you move, the faster", cost: "Less health",
+    change: { health: 0.97 }, rush: { gain: 0.42, spool: 0.7, fade: 0.3 } }, // most extra speed, seconds to reach and to lose it
+  fire: { name: "Fire trail", line: "Leaves burning blue fire", cost: "Less health",
+    change: { health: 0.97 }, burn: { damage: 12, time: 2, every: 0.6, last: 3, reach: 14 } }, // damage over `time` for each touch; the floor burns for `last`
   rockets: { name: "Rockets", line: "Rockets join your fire", cost: "Slower",
     change: { speed: 0.97 }, gun: { damage: 32, rate: 2.3, pellet: 640, range: 440, start: 20, streak: 0, bore: 6, splash: 80 } },
+
+  // Tank: owns the ground around it
   spikes: { name: "Spiked body", line: "Ram for heavy damage", cost: "Shorter range",
     change: { range: 0.94, speed: 1.08, health: 1.08 }, add: { body: 34 }, crash: 0.25 },
-  shield: { name: "Shield", line: "Soaks up damage, recharges", cost: "Slower",
-    change: { speed: 0.93 }, guard: 0.12, guardWait: 5 },
-  boost: { name: "Rocket boost", line: "Bursts of speed", cost: "Less health",
-    change: { health: 0.97 }, dash: { speed: 3, time: 0.22, wait: 3 } },
+  magnet: { name: "Magnet", line: "Pulls tanks toward you", cost: "Shorter range",
+    change: { range: 0.97 }, pull: { reach: 280, speed: 120 } },
+  quake: { name: "Quake", line: "Hurts everyone near you", cost: "Slower",
+    change: { speed: 0.97 }, blast: { damage: 28, size: 140, wait: 3 } },
+  shield: { name: "Bubble shield", line: "A dome soaks up damage", cost: "Slower",
+    change: { speed: 0.93 }, add: { guard: 0.12 }, guardWait: 5, fill: 2.5, dome: 38 },
+  mirror: { name: "Mirror", line: "Throws shots back", cost: "Slower",
+    change: { speed: 0.97 }, add: { guard: 0.02 }, back: 0.4 },
+  nova: { name: "Nova", line: "Explodes when it breaks", cost: "Less health",
+    change: { health: 0.96 }, blast: { damage: 50, size: 170, wait: 4 } },
+
+  // Sniper: one perfect shot, seen or unseen
   scope: { name: "Scope", line: "See further, hit harder", cost: "Slower shots",
     change: { damage: 1.25, range: 1.05, zoom: 0.86, rate: 1.24 } },
-};
+  pierce: { name: "Piercing", line: "Shots fly through targets", cost: "Slower",
+    change: { damage: 1.12, speed: 0.96 } },
+  longshot: { name: "Long shot", line: "Hits harder from far away", cost: "Weak up close",
+    far: [0.8, 1.45] }, // damage at the barrel, and at the end of the range
+  cloak: { name: "Cloak", line: "Stand still to vanish", cost: "Shorter range",
+    change: { speed: 1.1, range: 0.98 }, vanish: 1.2 },
+  ambush: { name: "Ambush", line: "Strike harder from hiding", cost: "Less health",
+    change: { health: 0.96 }, vanish: 0.7, sly: 1.6 },
+  mines: { name: "Mines", line: "Leaves mines behind you", cost: "Slower",
+    change: { speed: 0.97 }, blast: { damage: 34, size: 85, wait: 0.3 }, mine: { wait: 3, apart: 90, most: 3, life: 18, arm: 0.7, near: 30 } },
 
-// The two choices of each class at each evolution
-const evolutions = {
-  normal: [["turret", "boost"], ["drones", "rockets"]],
-  tank: [["spikes", "shield"], ["turret", "rockets"]],
-  sniper: [["scope", "boost"], ["drones", "shield"]],
-  shotgun: [["spikes", "boost"], ["rockets", "shield"]],
+  // Shotgun: once it has you, you stay
+  frost: { name: "Frost", line: "Hits slow your target", cost: "Slower shots",
+    change: { rate: 1.02 }, chill: 1.3 },
+  shatter: { name: "Shatter", line: "Hits slowed tanks harder", cost: "Less health",
+    change: { health: 0.96 }, crack: 1.35 },
+  coldfield: { name: "Cold field", line: "Slows everyone near you", cost: "Slower",
+    change: { speed: 0.96 }, field: 200 },
+  leech: { name: "Leech", line: "Hits heal you", cost: "Less health",
+    change: { health: 0.94 }, drink: 0.13 },
+  venom: { name: "Venom", line: "Hits keep hurting", cost: "Slower",
+    change: { speed: 0.97 }, poison: { part: 0.3, time: 2, every: 0.5 } },
+  echo: { name: "Second volley", line: "A weaker second shot", cost: "Slower shots",
+    change: { rate: 1.1 }, echo: { part: 0.3, wait: 0.14 } },
+
+  // Elements, for every class. cast: the attack
+  flame: { name: "Fire", line: "A ring of fire that keeps burning", cost: "Every 8 seconds",
+    cast: { damage: 30, wait: 8, life: 0.45, size: 230, speed: 0, burn: 22, time: 2 } },
+  water: { name: "Water", line: "A wave that sweeps tanks away", cost: "Every 8 seconds",
+    cast: { damage: 30, wait: 8, range: 560, speed: 620, wide: 190, deep: 22, push: 560 } },
+  earth: { name: "Earth", line: "Stone spikes that hold tanks", cost: "Every 9 seconds",
+    cast: { damage: 30, wait: 9, range: 440, speed: 900, wide: 64, deep: 26, hold: 0.9 } },
+  air: { name: "Air", line: "A whirlwind that pulls tanks in", cost: "Every 9 seconds",
+    cast: { damage: 15, wait: 9, life: 2.6, speed: 200, core: 76, reach: 220, pull: 150, every: 0.4, most: 4 } },
 };
+const elementIds = ["flame", "water", "earth", "air"];
+
+// For each class: the two first choices, and the two that each of them leads to
+const evolutions = {
+  normal: [["turret", "boost"], [["drones", "repair"], ["fire", "rockets"]]],
+  tank: [["spikes", "shield"], [["magnet", "quake"], ["mirror", "nova"]]],
+  sniper: [["scope", "cloak"], [["pierce", "longshot"], ["ambush", "mines"]]],
+  shotgun: [["frost", "leech"], [["shatter", "coldfield"], ["venom", "echo"]]],
+};
+// What there is to choose from after the choices in `evo`, or undefined once all are made
+const nextParts = (id, evo) => [evolutions[id][0], evolutions[id][1][evo[0]], elementIds][evo.length];
 
 // A class with its parts on: the same kind of object as in classList, with the numbers changed
 const forms = new Map();
@@ -39,11 +96,11 @@ function formOf(c, evo) {
   const key = c.id + evo.join("");
   let form = forms.get(key);
   if (!form) {
-    form = { ...c, parts: evo.map((choice, i) => evolutions[c.id][i][choice]) };
+    form = { ...c, parts: evo.map((choice, i) => nextParts(c.id, evo.slice(0, i))[choice]) };
     for (const id of form.parts) {
       const part = partList[id];
       for (const k in part.change) form[k] *= part.change[k];
-      for (const k in part.add) form[k] += part.add[k];
+      for (const k in part.add) form[k] = (form[k] || 0) + part.add[k];
     }
     form.health = Math.round(form.health);
     forms.set(key, form);
@@ -56,79 +113,192 @@ const hasPart = (e, id) => !!classOf(e).parts?.includes(id);
 const steel = { top: "#cdd3df", side: "#8a92a3" };
 const gunmetal = { top: "#59606f", side: "#3a3f4b" };
 const charged = { top: "#a9dcff", side: "#4f94c4" };
+const ember = { top: "#ff9f5a", side: "#c9692b" };
+const crimson = { top: "#e2566a", side: "#96303f" };
+const toxic = { top: "#a6e36a", side: "#5f9636" };
+const violet = { top: "#c7a8ff", side: "#8a6bd1" };
+
+const pale = { top: "#eef1f7", side: "#a2aabb" };
+const night = { top: "#4a3f63", side: "#2b2440" };
+
+// Models: [along, across, length, width, bottom, top, colors, kind], where kind is a box unless it says
+// "disc", "hex" or "wedge" (a point facing forward). `body` pieces sit around the body, `deck` ones on top of
+// it, `top` ones on the turret. glows: [along, across, height, size, color], around the body or (tops) the turret.
+const both = (list) => list.flatMap(([u, v, ...rest]) => [[u, -v, ...rest], [u, v, ...rest]]); // the same on both sides
+const looks = {
+  turret: { top: [[0, 0, 17, 17, 20, 22, gunmetal, "disc"]] },
+  drones: { deck: both([[-12, 12, 9, 9, 10, 12, gunmetal, "disc"], [-12, 12, 5, 5, 12, 13, charged, "disc"]]), top: [[-7, 0, 5, 9, 20, 23, gunmetal]] },
+  repair: { body: [[-21, 0, 9, 20, 1, 11, pale]], deck: [...both([[12, 13, 6, 5, 10, 13, pale]]), [-21, 0, 3, 11, 11, 12, { top: "#35b27d", side: "#248a5f" }], [-21, 0, 8, 3.5, 11, 12.2, { top: "#35b27d", side: "#248a5f" }]], glows: [[-21, 0, 12, 13, "#7fe0b5"]] },
+  boost: { body: both([[-4, 21, 22, 8, 1, 9, gunmetal], [10, 21, 8, 8, 2, 8, steel, "wedge"], [-16, 21, 4, 10, 0, 10, steel]]), deck: [...both([[-15, 12, 3, 3, 10, 15, gunmetal]]), [-16, 0, 6, 32, 15, 17, steel]] },
+  fire: { body: both([[-1, 21, 3, 10, 0, 10, charged], [-9, 21, 3, 10, 0, 10, charged]]), top: [[-7, 0, 5, 13, 20, 24, charged]] },
+  rockets: { top: both([[-2, 16, 19, 11, 10, 20, gunmetal], [-11, 16, 3, 13, 9, 21, steel], [8, 16, 3, 13, 9, 21, steel], [11, 13.5, 7, 4, 12, 17, ember, "wedge"], [11, 18.5, 7, 4, 12, 17, ember, "wedge"]]) },
+  spikes: { deck: both([[0, 17, 10, 5, 10, 13, steel]]) },
+  magnet: { top: [[-6, 0, 16, 16, 20, 21.5, gunmetal, "disc"], [-7, 0, 7, 22, 21, 28, crimson], ...both([[4, 8, 16, 6, 21, 28, crimson], [2, 8, 3, 7.5, 20.5, 29, ember], [13, 8, 5, 6, 21, 28, steel]])] },
+  quake: { top: [[-2, 0, 21, 21, 20, 22, gunmetal, "disc"], [-2, 0, 16, 16, 22, 25, ember, "disc"], [-2, 0, 9, 9, 25, 32, steel, "disc"], [-2, 0, 13, 13, 32, 35, gunmetal, "hex"]] },
+  shield: { deck: [...both([[17, 17, 6, 6, 13, 17, charged, "hex"], [-17, 17, 6, 6, 13, 17, charged, "hex"]])] },
+  mirror: { top: [[-2, 0, 17, 17, 20, 22, gunmetal, "disc"], [-2, 0, 13, 13, 22, 26, steel, "hex"], [-2, 0, 8, 8, 26, 28, pale, "hex"]] },
+  nova: { top: [[-2, 0, 17, 17, 20, 22, gunmetal, "disc"], [-2, 0, 10, 10, 22, 29, violet, "disc"], ...both([[4, 6, 4, 4, 22, 27, steel], [-8, 6, 4, 4, 22, 27, steel]])], tops: [[-2, 0, 27, 15, "#c7a8ff"]] },
+  scope: { top: [[-5, 0, 3, 5, 20, 23, steel], [4, 0, 3, 5, 20, 23, steel], [-1, 0, 20, 5, 22, 27, gunmetal], [10, 0, 6, 8, 21, 28.5, gunmetal], [-11, 0, 3, 7, 21.5, 28, steel]], tops: [[13.5, 0, 25, 9, "#8fd3ff"]] },
+  pierce: { top: [[17, 0, 2.5, 9, 10, 18, steel], [25, 0, 2.5, 9, 10, 18, steel], [33, 0, 2.5, 9, 10, 18, steel], [50, 0, 15, 7, 11, 17, steel, "wedge"]] },
+  longshot: { top: [...both([[28, 5.5, 32, 2.5, 11, 17, charged]]), [16, 0, 3, 14, 10, 18, gunmetal], [28, 0, 3, 14, 10, 18, gunmetal], [41, 0, 4, 15, 9, 19, gunmetal]], tops: [[45, 0, 14, 12, "#8fd3ff"]] },
+  cloak: { deck: both([[10, 10, 6, 6, 10, 12, night, "hex"], [-10, 10, 6, 6, 10, 12, night, "hex"]]), top: both([[-2, 9.5, 18, 3, 9, 21, night], [-3, 11.5, 10, 2, 11, 18, violet]]), tops: [[-9, 0, 16, 10, "#c7a8ff"]] },
+  ambush: { top: [[-3, 0, 14, 16, 20, 22, night], [5, 0, 5, 15, 20, 25, crimson], [7.5, 0, 2, 9, 21, 24, { top: "#ffd0d0", side: "#ff6b6b" }]], tops: [[8, 0, 22, 9, "#ff6b6b"]] },
+  mines: { body: [[-19, 0, 10, 23, 1, 7, gunmetal]], deck: both([[-19, 5.8, 9, 9, 7, 10, steel, "disc"], [-19, 5.8, 4, 4, 10, 11.5, crimson, "disc"]]), glows: [[-19, -5.8, 11, 7, "#ff6b6b"], [-19, 5.8, 11, 7, "#ff6b6b"]] },
+  frost: { top: [[-10, 0, 8, 15, 11, 22, charged, "disc"], ...both([[20, 6.5, 7, 11, 9, 18, charged], [24.5, 6.5, 2.5, 12.5, 8, 19, pale]])], tops: [[26, 0, 13, 13, "#8fd3ff"]] },
+  shatter: { top: [[-3, -9, 7, 7, 20, 31, charged, "hex"], [-4, -2, 7, 7, 20, 27, pale, "hex"], [-2, 5, 6, 6, 20, 33, charged, "hex"], [-5, 11, 5, 5, 20, 26, pale, "hex"]] },
+  coldfield: { top: [[-1, 0, 16, 16, 20, 22, gunmetal, "disc"], [-1, 0, 3, 22, 22, 24, pale], [-1, 0, 16, 3, 22, 24, pale], [-1, 0, 9, 9, 22, 28, charged, "disc"]], tops: [[-1, 0, 26, 14, "#8fd3ff"]] },
+  leech: { top: both([[-1, 18, 13, 8, 10, 19, crimson], [7, 18, 3.5, 9.5, 9, 20, steel], [-9, 18, 3.5, 9.5, 9, 20, steel], [14, 13, 11, 3, 13, 17, crimson]]) },
+  venom: { top: [[-2, 0, 14, 14, 20, 22, gunmetal, "disc"], [-2, 0, 11, 11, 22, 28, toxic, "disc"], [-2, 0, 7, 7, 28, 30, steel, "disc"], ...both([[28, 6.5, 8, 6, 11, 15, toxic, "wedge"]])], tops: [[-2, 0, 27, 13, "#a6e36a"]] },
+  echo: { top: [[-3, 0, 10, 22, 20, 25, gunmetal], ...both([[12, 6.5, 18, 6, 19, 24, gunmetal], [21, 6.5, 4, 8.5, 18, 25, steel]])] },
+};
+const roundOutline = (n, len, wide) => Array.from({ length: n }, (_, k) => [Math.cos((k + 0.5) * Math.PI * 2 / n) * len / 2, Math.sin((k + 0.5) * Math.PI * 2 / n) * wide / 2]);
+const outlineOf = {
+  disc: (len, wide) => roundOutline(10, len, wide),
+  hex: (len, wide) => roundOutline(6, len, wide),
+  wedge: (len, wide) => [[len / 2, 0], [-len / 2, wide / 2], [-len / 2, -wide / 2]],
+};
+const partBox = (t, angle, [u, v, len, wide, z0, z1, colors, kind]) => {
+  const at = t.around(angle, u, v), solid = { x: at[0], y: at[1], angle, z0, z1, lx: t.lx, ly: t.ly };
+  return { y: at[1], z: z0, draw: () => (kind ? drawPrism({ ...solid, outline: outlineOf[kind](len, wide), round: 1 }, colors) : drawBox({ ...solid, len, wide, round: 2 }, colors)) };
+};
+const stacked = (list) => list.sort((q, r) => q.z - r.z || q.y - r.y);
+const jetColors = (c) => (c.parts.includes("fire") ? ["#3f7bff", "#8fd0ff", "#f2fbff"] : ["#ff7a3a", "#ffb36b", "#fff3cf"]);
+
+// The flame of an engine at (x, y), blowing along the angle
+function drawJet(x, y, angle, len, wide, colors) {
+  const dx = Math.cos(angle), dy = Math.sin(angle) * TILT, before = ctx.globalAlpha;
+  const flat = Math.hypot(dx, dy) || 1, nx = -dy / flat, ny = dx / flat;
+  ctx.globalCompositeOperation = "lighter";
+  [[1, 1, 0.45], [0.72, 0.66, 0.6], [0.42, 0.34, 0.9]].forEach(([l, w, a], i) => {
+    ctx.globalAlpha = before * a;
+    ctx.fillStyle = colors[i];
+    ctx.beginPath();
+    ctx.moveTo(x + nx * wide * w / 2, y + ny * wide * w / 2);
+    ctx.quadraticCurveTo(x + dx * len * l * 0.4 + nx * wide * w * 0.6, y + dy * len * l * 0.4 + ny * wide * w * 0.6, x + dx * len * l, y + dy * len * l);
+    ctx.quadraticCurveTo(x + dx * len * l * 0.4 - nx * wide * w * 0.6, y + dy * len * l * 0.4 - ny * wide * w * 0.6, x - nx * wide * w / 2, y - ny * wide * w / 2);
+    ctx.fill();
+  });
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = before;
+}
 
 // Parts fixed around the body. `far` ones are painted before the body, the others after it.
 // t: { x, y, lx, ly, around } from paintBlock
 function paintLowParts(p, c, t, far) {
   const a = p.bodyAngle || 0, s = c.size;
   const list = [];
-  const box = (at, len, wide, z0, z1, colors, angle = a) =>
-    list.push({ y: at[1], draw: () => drawBox({ x: at[0], y: at[1], angle, len, wide, z0, z1, lx: t.lx, ly: t.ly, round: 2 }, colors) });
   for (const id of c.parts || []) {
+    for (const box of looks[id]?.body || []) list.push(partBox(t, a, box));
     if (id === "spikes") {
-      // Two steel wedges on every side
-      for (let k = 0; k < 4; k++) for (const v of [-s * 0.2, s * 0.2]) {
-        const angle = a + k * Math.PI / 2, at = t.around(angle, s / 2 + 1, v);
-        list.push({ y: at[1], draw: () => drawPrism({ x: at[0], y: at[1], angle, outline: [[-1, -4.5], [13, 0], [-1, 4.5]], z0: 2, z1: 8, lx: t.lx, ly: t.ly, round: 1.5 }, steel) });
-      }
-    }
-    if (id === "shield") {
-      // A plate on every side: blue while it holds, dark once broken
-      const colors = (p.guard ?? 1) > 0.02 ? charged : gunmetal;
+      // A ram plate on every side, with a long spike between two short ones
       for (let k = 0; k < 4; k++) {
         const angle = a + k * Math.PI / 2;
-        box(t.around(angle, s / 2 + (c.posts ? 9 : 6), 0), 4, s * 0.62, 1, 12, colors, angle);
+        list.push(partBox(t, angle, [s / 2 + 2, 0, 5, s * 0.72, 1, 9, gunmetal]));
+        for (const [v, len] of [[-s * 0.27, 13], [0, 18], [s * 0.27, 13]]) list.push(partBox(t, angle, [s / 2 + 4 + len / 2, v, len, 9, 2, 8, steel, "wedge"]));
       }
     }
     if (id === "boost") {
-      for (const v of [-s * 0.24, s * 0.24]) {
-        const at = t.around(a, -s / 2 - 4, v);
-        box(at, 9, 9, 2, 10, gunmetal);
-        const out = t.around(a, -s / 2 - 11, v), power = p.dashing ? 1 : 0.28;
-        list.push({ y: out[1], draw: () => drawGlow(out[0], Y(out[1], 6), 9 + 15 * power, "#ff9f5a", 0.35 + 0.6 * power) });
+      const rush = p.rush ?? 0.5, flicker = calmMotion.matches ? 1 : 0.88 + 0.12 * Math.sin(time * 40);
+      for (const v of [-21, 21]) {
+        const out = t.around(a, -18, v);
+        list.push({ y: out[1], draw: () => {
+          drawGlow(out[0], Y(out[1], 5), 12 + 16 * rush, jetColors(c)[0], 0.35 + 0.5 * rush);
+          drawJet(out[0], Y(out[1], 5), a + Math.PI, (9 + 30 * rush) * flicker, 9 + 3 * rush, jetColors(c));
+        } });
       }
     }
   }
   for (const it of list.filter((it) => it.y < t.y === far).sort((q, r) => q.y - r.y)) it.draw();
+  if (far) return;
+  for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.deck || []).map((shape) => partBox(t, a, shape))))) it.draw();
+  for (const id of c.parts || []) for (const [u, v, z, size, color] of looks[id]?.glows || []) {
+    const at = t.around(a, u, v);
+    drawGlow(at[0], Y(at[1], z), size, color, 0.8);
+  }
 }
 
 // Parts fixed to the turret, painted last
 function paintHighParts(p, c, t, colors) {
-  const h = player.height, deck = player.deck;
-  const [tl, tw] = c.turret;
-  const box = (angle, u, v, len, wide, z0, z1, paint) => {
-    const at = t.around(angle, u, v);
-    drawBox({ x: at[0], y: at[1], angle, len, wide, z0, z1, lx: t.lx, ly: t.ly, round: 2 }, paint);
-  };
-  for (const id of c.parts || []) {
-    if (id === "rockets") {
-      const sides = [-1, 1].sort((a, b) => a * Math.cos(p.angle) - b * Math.cos(p.angle));
-      for (const side of sides) {
-        box(p.angle, 8, side * (tw / 2 + 4), 5, 6, deck + 1, deck + 7, { top: "#ff9f5a", side: "#c9692b" });
-        box(p.angle, -1, side * (tw / 2 + 4), 18, 8, deck, deck + 9, gunmetal);
-      }
-    }
-    if (id === "scope") {
-      box(p.angle, 0, 0, tl * 0.9, 6, h, h + 5, gunmetal);
-      const lens = t.around(p.angle, tl * 0.5, 0);
-      drawGlow(lens[0] + t.lx, Y(lens[1], h + 3) + t.ly, 7, "#8fd3ff", 0.9);
+  const h = player.height, all = c.parts || [];
+  for (const it of stacked(all.flatMap((id) => (looks[id]?.top || []).map((shape) => partBox(t, p.angle, shape))))) it.draw();
+  for (const id of all) {
+    for (const [u, v, z, size, color] of looks[id]?.tops || []) {
+      const at = t.around(p.angle, u, v);
+      drawGlow(at[0] + t.lx, Y(at[1], z) + t.ly, size, color, 0.8);
     }
     if (id === "turret") {
+      // A small gun house of its own, with two barrels and an eye that lights up when it has a target
       const g = p.gunAngle ?? p.angle;
-      const barrel = () => box(g, 8, 0, 11, 4, h + 2, h + 5, gunmetal);
-      if (Math.sin(g) < 0) barrel();
-      box(g, 0, 0, 11, 11, h, h + 7, { top: shade(colors.top, 1.1), side: colors.side });
-      if (Math.sin(g) >= 0) barrel();
+      const pieces = [[0, 0, 13, 12, h + 2, h + 8, { top: shade(colors.top, 1.1), side: colors.side }], [-7.5, 0, 4, 8, h + 2, h + 6, gunmetal],
+        ...both([[11, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
+      for (const it of pieces.sort((q, r) => q.y - r.y)) it.draw();
+      const eye = t.around(g, 4, 0);
+      drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, p.gunBusy ? 9 : 5, p.gunBusy ? "#ff6b6b" : "#8fd3ff", 0.9);
     }
   }
 }
 
-// One drone, floating beside its tank
+// The bubble: a clear dome over the whole tank. Seen from above at a slant, a dome is a round top
+// standing on the front half of its floor ring. Painted once for each color, then reused.
+const domes = new Map();
+const domeColor = (c) => (c.parts.includes("mirror") ? "#eef1f7" : c.parts.includes("nova") ? "#c7a8ff" : "#8fd3ff");
+function domeOf(color) {
+  let picture = domes.get(color);
+  if (!picture) {
+    picture = document.createElement("canvas");
+    picture.width = picture.height = 256;
+    const g = picture.getContext("2d"), R = 120;
+    g.translate(128, 128);
+    const outline = () => { g.beginPath(); g.arc(0, 0, R, Math.PI, 0); g.ellipse(0, 0, R, R * TILT, 0, 0, Math.PI); g.closePath(); };
+    const fill = g.createRadialGradient(0, -8, R * 0.35, 0, -8, R * 1.04);
+    fill.addColorStop(0, color + "0c");
+    fill.addColorStop(0.7, color + "26");
+    fill.addColorStop(1, color + "77");
+    outline();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = color;
+    g.lineWidth = 5;
+    g.stroke();
+    // One shine on the side the light comes from
+    g.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    g.lineWidth = 7;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(0, 0, R * 0.8, Math.PI * 1.14, Math.PI * 1.36);
+    g.stroke();
+    domes.set(color, picture);
+  }
+  return picture;
+}
+const bubbleUp = (e) => hasPart(e, "shield") && (e.guard ?? 1) > 0.02;
+function paintBubble(p, c, x, y) {
+  if (!bubbleUp(p)) return;
+  const guard = p.guard ?? 1;
+  const r = partList.shield.dome * Math.min(1, 0.7 + guard * 1.5) * 128 / 120; // swells back when it returns
+  const alpha = ctx.globalAlpha;
+  // Faint while it fills, and solid only once it is full again
+  ctx.globalAlpha = alpha * Math.min(1, (guard > 0.995 ? 1 : 0.12 + 0.5 * guard) + 0.4 * (p.flash || 0));
+  ctx.drawImage(domeOf(domeColor(c)), x - r, Y(y) - r, r * 2, r * 2);
+  ctx.globalAlpha = alpha;
+}
+
+// One drone, floating beside its tank: a small hull on a cross of arms with four spinning rotors
 function drawDrone(d, colors) {
-  drawFootprint(d.x, d.y, d.angle, [[6, -6], [6, 6], [-6, 6], [-6, -6]]);
-  const at = { x: d.x, y: d.y, angle: d.angle, lx: 0, ly: 0, round: 2 };
-  const z = 15 + Math.sin(time * 5 + d.i * 3) * 1.5;
-  drawBox({ ...at, len: 6, wide: 20, z0: z + 1, z1: z + 4 }, gunmetal);
-  drawBox({ ...at, len: 13, wide: 10, z0: z, z1: z + 7 }, colors);
-  if (d.target) drawGlow(d.x, Y(d.y, z + 3), 20, glowOf(colors), 0.6);
+  drawFootprint(d.x, d.y, d.angle, [[8, -8], [8, 8], [-8, 8], [-8, -8]]);
+  const z = 16 + Math.sin(time * 5 + d.i * 3) * 1.5, solid = { x: d.x, y: d.y, lx: 0, ly: 0 };
+  for (const turn of [0.785, 2.356]) drawBox({ ...solid, angle: d.angle + turn, len: 24, wide: 3, z0: z + 1, z1: z + 3, round: 1 }, gunmetal);
+  drawPrism({ ...solid, angle: d.angle, outline: [[9, 0], [3, 5.5], [-7, 4.5], [-7, -4.5], [3, -5.5]], z0: z - 1, z1: z + 6, round: 2 }, colors);
+  for (let k = 0; k < 4; k++) {
+    const a = d.angle + 0.785 + k * Math.PI / 2, x = d.x + Math.cos(a) * 12, y = Y(d.y + Math.sin(a) * 12, z + 5), spin = time * 38 + k;
+    ctx.fillStyle = "rgba(205, 211, 223, 0.22)";
+    ctx.beginPath(); ctx.ellipse(x, y, 6, 6 * TILT, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(238, 241, 247, 0.8)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(spin) * 6, y - Math.sin(spin) * 6 * TILT);
+    ctx.lineTo(x + Math.cos(spin) * 6, y + Math.sin(spin) * 6 * TILT);
+    ctx.stroke();
+  }
+  drawGlow(d.x + Math.cos(d.angle) * 7, Y(d.y + Math.sin(d.angle) * 7, z + 3), d.target ? 12 : 6, d.target ? "#ff6b6b" : glowOf(colors), 0.9);
 }

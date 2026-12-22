@@ -24,16 +24,16 @@ const tiles = statList.map((s, i) => {
   return { s, tile, pips: [...tile.querySelectorAll("b")], note: tile.querySelector("small") };
 });
 
-// Evolution: two cards with your own tank wearing each part. They take the place of the stat tiles,
+// Evolution: two cards (four for the elements) with your own tank wearing each part. They take the place of the stat tiles,
 // with keys of their own so a quick upgrade can never choose one by accident.
-const cards = [0, 1].map((i) => {
+const cards = [0, 1, 2, 3].map((i) => {
   const card = document.createElement("button");
   card.type = "button";
   card.innerHTML = `<kbd data-key="evolve${i}"></kbd><canvas></canvas><strong></strong><span></span><em></em>`;
   card.addEventListener("click", () => { evolve(i); card.blur(); });
   el("evolve").append(card);
   const [name, line, cost] = ["strong", "span", "em"].map((tag) => card.querySelector(tag));
-  return { picture: card.querySelector("canvas"), name, line, cost };
+  return { card, picture: card.querySelector("canvas"), name, line, cost };
 });
 // Points can be saved up for as long as you like. The tiles and cards show when there is something new
 // to choose, leave again when you do not use them, and come back with U or a tap on the line that stays.
@@ -53,28 +53,34 @@ function watchUpgrades() {
 function updateEvolution() {
   const options = player.dead ? null : pendingEvolution();
   setClass("evolve", "open", !!options && !input.help && upgradesOpen()); // the open tree offers the same choice
-  set("options", options ? options.join() : "", () => options?.forEach((id, i) => {
+  set("options", options ? options.join() : "", () => options && cards.forEach(({ card }, i) => {
+    const id = options[i];
+    card.hidden = !id;
+    if (!id) return;
     cards[i].name.textContent = partList[id].name;
     cards[i].line.textContent = partList[id].line;
     cards[i].cost.textContent = partList[id].cost;
   }));
-  if (options && !input.help) cards.forEach(({ picture }, i) => {
+  setClass("evolve", "four", options?.length === 4);
+  if (options && !input.help) cards.slice(0, options.length).forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / 72, 10, 1);
+    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length > 2 ? 96 : 84), 5, 1);
   });
 
-  // The boost button, filling while it recharges
-  const canBoost = !player.dead && hasPart(player, "boost");
-  setClass("boost", "open", canBoost);
-  if (canBoost) {
-    const wait = boostWait();
-    setClass("boost", "wait", wait > 0);
-    set("boosted", (100 * (1 - wait)).toFixed(0), (v) => el("boost").style.setProperty("--done", v + "%"));
+  // The button of the element, filling while it recharges
+  const id = !player.dead && elementOf(player);
+  setClass("element", "open", !!id);
+  if (id) {
+    const wait = castWait(player);
+    setText("elementName", partList[id].name);
+    set("elementColor", id, () => el("element").style.setProperty("--glow", elementGlow[id]));
+    setClass("element", "wait", wait > 0);
+    set("elementDone", (100 * (1 - wait)).toFixed(0), (v) => el("element").style.setProperty("--done", v + "%"));
   }
   return !!options;
 }
-// pointerdown and not click: a boost has to happen at once, also while a thumb steers
-el("boost").addEventListener("pointerdown", (e) => { e.preventDefault(); boost(); });
+// pointerdown and not click: an attack has to happen at once, also while a thumb steers
+el("element").addEventListener("pointerdown", (e) => { e.preventDefault(); castElement(); });
 
 const banner = { text: "", until: 0 };
 function showBanner(text, seconds = 2.5) {
@@ -144,7 +150,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : input.auto ? "Auto fire" : player.hidden ? "Hidden" : heldNow(player) ? "Held" : time < player.chillUntil ? "Slowed" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;

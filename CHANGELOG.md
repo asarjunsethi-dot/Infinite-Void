@@ -2,6 +2,42 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.28.0 (2026-12-22)
+
+- Auto turret and drones attack the nearest shape on their own, also while you do nothing. An enemy in range always comes first.
+- Bubble shield: faint while it refills (2.5 seconds), fully visible only once it is full again.
+- Rocket boost, rebuilt: no key any more. The engines spool up while you move, to 42 percent more speed after 0.7 seconds,
+  with growing flames and a light trail.
+- Fire trail: the engines leave blue fire that burns on the ground for 3 seconds. Crossing it costs 12 health over 2 seconds.
+- New models for all 24 parts, with round, six sided and pointed pieces, spinning rotors, and a turret eye that turns red on a target.
+- Elements at level 40 (the new highest level), the same four for every class: Fire, Water, Earth, Air. Each has an aura and an attack
+  on Space: a burning ring, a wave that sweeps tanks away, stone spikes that hold, a whirlwind that pulls in.
+- Customize: eight patterns and six alloys, seen by everyone.
+- Fixed while testing: four cards no longer cover the tank on a phone.
+
+## 0.27.0 (2026-12-21): 24 different parts, a bubble shield, a boost trail, a plainer skill tree
+Parts: every part now belongs to one class only, and the second choice depends on the first. No part appears twice.
+- Normal. Auto turret leads to Drones or Repair kit (mends you, even in a fight). Rocket boost leads to Fire trail
+  (boosting leaves fire) or Rockets.
+- Tank. Spiked body leads to Magnet (pulls tanks toward you) or Quake (hurts everyone near you). Bubble shield leads to
+  Mirror (throws shots back) or Nova (explodes when it breaks).
+- Sniper. Scope leads to Piercing (shots fly through targets, and through a bubble) or Long shot (harder from far
+  away, weak up close). Cloak (stand still to vanish, also outside grass) leads to Ambush (harder from hiding) or Mines.
+- Shotgun. Frost (hits slow) leads to Shatter (hits slowed tanks harder) or Cold field (slows everyone near you, and
+  their guns). Leech (hits heal you) leads to Venom (hits keep hurting) or Second volley.
+- Gone from classes that used to share them: boost for Sniper and Shotgun, shield for Sniper and Shotgun, spikes for
+  Shotgun, turret and rockets for Tank, drones for Sniper, rockets for Shotgun.
+Looks
+- Bubble shield: a clear dome over the whole tank instead of four plates. It fades as it weakens, is gone when broken and
+  swells back when it returns. White with Mirror, violet with Nova.
+- Rocket boost leaves a trail of light that everyone sees. With Fire trail it stays on the floor for 2.5 seconds and burns.
+Skill tree
+- Only names, thin lines and your tank. One line below says what the part you point at does. Any part can be looked at.
+  On a phone the first tap reads and the second one picks.
+Inside
+- New messages (burst, mine) are checked like the others. Server channel raised to 6, so old tabs cannot mix with new ones.
+- `tools/balance.js` knows every new part.
+
 ## 0.26.0 (2026-12-21): test mode, saved up upgrades, plainer skill tree
 - Test mode, on the title: every class, part and stat to try freely at level 30. The skill tree picks the tank, the stat tiles never
   run out (after the sixth rank a stat starts over), and a crash costs nothing. You are alone and cut off from the
