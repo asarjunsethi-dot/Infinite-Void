@@ -101,10 +101,13 @@ const choiceList = [
   { key: "counter", name: "Show frame rate" },
   { key: "shake", name: "Screen shake" },
   { key: "numbers", name: "Damage numbers" },
+  { key: "aimHelp", name: "Aim help", mobile: true },
+  ...(navigator.vibrate ? [{ key: "vibrate", name: "Vibration", mobile: true }] : []),
+  { key: "swap", name: "Left handed", mobile: true, use: () => setSides() },
 ];
-const choiceInputs = choiceList.flatMap(({ key, name, options, use }) => {
+const choiceInputs = choiceList.flatMap(({ key, name, options, use, mobile }) => {
   const row = document.createElement(options ? "div" : "label");
-  row.className = "row";
+  row.className = mobile ? "row mobileOnly" : "row";
   row.append(name);
   el("choices").append(row);
   const make = (type, set, isOn) => {
@@ -144,7 +147,8 @@ async function setFull(on) {
   // Escape keeps opening the settings where the browser allows it; holding it down still leaves full screen
   navigator.keyboard?.lock?.(["Escape"]).catch(() => { /* Escape then leaves full screen */ });
 }
-if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+if (canFull) {
   const row = document.createElement("label"), box = document.createElement("input");
   row.className = "row";
   box.id = "full";
@@ -153,6 +157,7 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
   box.setAttribute("role", "switch");
   row.append("Full screen", box);
   el("choices").prepend(row);
+  box.addEventListener("change", () => { if (input.touch) setPref("full", box.checked); });
   box.addEventListener("change", () => setFull(box.checked).catch(() => { box.checked = fullNow(); row.firstChild.data = "Full screen is blocked here"; }));
   for (const type of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(type, () => {
     box.checked = fullNow();
@@ -178,8 +183,6 @@ function openSettings() {
   showPage(false);
   showVolume();
   choiceInputs.forEach((c) => c.show());
-  el("settings").classList.toggle("touch", input.touch);
-  el("openTree").hidden = !(input.touch && phase === "play" && !player.dead);
   openWindow("settings");
 }
 const closeSettings = () => el("settings").close();
@@ -189,7 +192,6 @@ el("settingsDone").addEventListener("click", () => (el("keyPage").hidden ? close
 el("openKeys").addEventListener("click", () => showPage(true));
 el("settings").addEventListener("click", (e) => { if (isOutside(e)) closeSettings(); });
 el("settings").addEventListener("close", () => { stopWaiting(); document.activeElement?.blur(); });
-el("openTree").addEventListener("click", () => { closeSettings(); toggleTree(true); });
 el("resetKeys").addEventListener("click", () => {
   for (const a of actions) binds[a.id] = a.key;
   note("All keys are back");

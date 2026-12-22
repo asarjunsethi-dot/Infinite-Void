@@ -1,0 +1,9 @@
+{
+  "name": "VOID",
+  "short_name": "VOID",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "icons": [{ "src": "src/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}

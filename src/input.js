@@ -2,8 +2,7 @@
 // The rest of the game reads `input` and never needs to know which device was used.
 //
 // Every action has one key or mouse button, listed below with the one it starts with. Players change
-// them in the settings (settings.js). On touch the left thumb moves, the right thumb aims and shoots
-// once it leaves a small inner ring, and everything else has a button to tap.
+// them in the settings (settings.js). Touch screens are in mobile.js.
 
 const actions = [
   { id: "up", name: "Move up", key: "KeyW" },
@@ -51,15 +50,14 @@ const actionOf = (code) => actions.find((a) => binds[a.id] === code)?.id || spar
 
 const keys = new Set(); // codes held down, mouse buttons included
 const mouse = { x: innerWidth / 2 + 120, y: innerHeight / 2, clicked: false }; // clicked: a shot was asked for and not fired yet
-const sticks = { move: null, aim: null }; // each: { id, x0, y0, dx, dy } with dx and dy from -1 to 1
-const STICK = 52;        // pixels a thumb travels for full tilt
-const STICK_FIRE = 0.4;  // tilt at which the aiming thumb starts to shoot
+const sticks = { move: null, aim: null }; // thumbs on the screen (mobile.js), each: { id, x0, y0, dx, dy } with dx and dy from -1 to 1
 
 const input = {
   x: 0, y: 0,            // movement, length 0 to 1
   fire: false,           // wants to keep shooting
   focus: false,          // steady, narrow aim
   auto: false,           // auto fire is switched on
+  steady: false,         // focus is switched on by its button (touch)
   touch: matchMedia("(pointer: coarse)").matches, // a touch screen is in use
   help: false,           // the skill tree is open
 };
@@ -74,15 +72,15 @@ function readInput() {
   if (len > 1) { x /= len; y /= len; }
   input.x = len < 0.15 ? 0 : x;
   input.y = len < 0.15 ? 0 : y;
-  const aim = sticks.aim;
-  input.fire = held("shoot") || input.auto || !!(aim && Math.hypot(aim.dx, aim.dy) > STICK_FIRE);
-  input.focus = held("focus");
+  // By touch auto fire also aims, so it rests while there is nothing to shoot at
+  input.fire = held("shoot") || (input.auto && (!input.touch || thumbs.busy)) || tiltOf(sticks.aim) > STICK_FIRE;
+  input.focus = held("focus") || (input.touch && input.steady);
 }
 
 // Forget the trigger and focus, so they do not carry over into a new life
 function releaseInput() {
   for (const code of keys) if (["shoot", "focus"].includes(actionOf(code))) keys.delete(code);
-  mouse.clicked = input.auto = false;
+  mouse.clicked = input.auto = input.steady = false;
   sticks.aim = null;
 }
 // Forget everything held down: the window lost focus, or the settings opened
@@ -129,7 +127,7 @@ const buttonBits = [1, 4, 2]; // of left, middle and right in e.buttons
 addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch") return;
   mouse.x = e.clientX; mouse.y = e.clientY;
-  input.touch = false;
+  setTouch(false);
   buttonBits.forEach((bit, b) => { if (!(e.buttons & bit)) keys.delete("Mouse" + b); });
 });
 canvas.addEventListener("mousedown", (e) => {
@@ -138,38 +136,3 @@ canvas.addEventListener("mousedown", (e) => {
   press("Mouse" + e.button);
 });
 addEventListener("mouseup", (e) => keys.delete("Mouse" + e.button));
-
-// Touch: a stick appears wherever a thumb lands. Left half moves, right half aims and shoots.
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.pointerType !== "touch") return;
-  e.preventDefault();
-  input.touch = true;
-  const side = e.clientX < innerWidth / 2 ? "move" : "aim";
-  if (!sticks[side]) sticks[side] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 };
-});
-addEventListener("pointermove", (e) => {
-  for (const s of Object.values(sticks)) {
-    if (!s || s.id !== e.pointerId) continue;
-    const dx = (e.clientX - s.x0) / STICK, dy = (e.clientY - s.y0) / STICK;
-    const over = Math.max(1, Math.hypot(dx, dy));
-    s.dx = dx / over; s.dy = dy / over;
-  }
-});
-for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
-  for (const side of ["move", "aim"]) if (sticks[side]?.id === e.pointerId) sticks[side] = null;
-});
-
-function drawSticks() {
-  for (const s of Object.values(sticks)) {
-    if (!s) continue;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-    ctx.beginPath();
-    ctx.arc(s.x0, s.y0, STICK, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.beginPath();
-    ctx.arc(s.x0 + s.dx * STICK, s.y0 + s.dy * STICK, 20, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}

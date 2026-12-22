@@ -9,6 +9,11 @@ const prefs = {
   counter: false,   // show the frame rate
   shake: true,      // screen shake
   numbers: true,    // damage numbers
+  // Phones only (mobile.js)
+  aimHelp: true,    // aim drawn toward an enemy it nearly hits
+  vibrate: true,
+  swap: false,      // left handed: aim on the left, move on the right
+  full: true,       // full screen on Play
 };
 try {
   const saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {};

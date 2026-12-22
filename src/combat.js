@@ -123,6 +123,7 @@ function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = fals
     effects.from = Math.atan2(-dy, -dx);
     effects.fromAge = 0;
     playSound("hurt");
+    buzz(18);
     kick(player, dx, dy, 3);
   }
   if (left < amount) popup(player, Math.round(amount - left), "#8fd3ff");
@@ -137,6 +138,7 @@ function knockOut(byId) {
   effects.shake = 9;
   effects.fromAge = 9;
   playSound("down");
+  buzz([60, 40, 90]);
   input.auto = false;
   wreck(player, paintOf(net));
   player.respawnAt = time + combat.respawn;

@@ -17,8 +17,7 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
       button.blur();
       const to = pathOf(path);
       if (isTester()) testBuild(player.cls, to);
-      else if (nodeState(to) === "now" && (!input.touch || treeTapped === to.join())) evolve(to.at(-1));
-      treeTapped = to.join(); // a thumb cannot point, so its first tap only reads
+      else if (nodeState(to) === "now" && !input.touch) evolve(to.at(-1));
     });
     tree.append(button);
     treeNodes.push({ get path() { return pathOf(path); }, button });
@@ -40,7 +39,11 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     tree.append(box);
   };
   treePicture = document.createElement("canvas");
-  tree.append(treePicture);
+  // On a computer the picture is above the tree and the line below it; on a phone they stand beside it (mobile.css)
+  const info = document.createElement("div");
+  info.id = "treeInfo";
+  info.append(treePicture);
+  tree.append(info);
   row([[]], 4);
   wires([[]], EVOLVE_AT[0]);
   row([[0], [1]], 2);
@@ -60,10 +63,15 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   row([["final", 0], ["final", 1]], 2);
   const note = document.createElement("p");
   note.id = "treeNote";
-  note.innerHTML = "<span></span><em></em><b></b>";
-  tree.append(note);
+  note.innerHTML = "<span></span><em></em>";
+  // A thumb cannot point, so a tap on a name only shows it, and this button picks it
+  const pick = document.createElement("button");
+  pick.id = "treePick";
+  pick.type = "button";
+  pick.className = "go idle";
+  pick.addEventListener("click", () => { if (treePreview && nodeState(treePreview) === "now") evolve(treePreview.at(-1)); });
+  info.append(note, pick);
 }
-let treeTapped = "";
 // An element stands below whatever was chosen before it, and a final form below its first part. For the tester missing
 // choices are filled in
 function pathOf(path) {
@@ -99,7 +107,7 @@ function updateTree() {
   setClass("tree", "open", input.help);
   setClass("gear", "close", input.help);
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
-  if (!input.help) { treePreview = null; treeTapped = ""; return; }
+  if (!input.help) { treePreview = null; return; }
   const id = classOf(player).id;
   const partAt = (path) => partList[nextParts(id, path.slice(0, -1))[path.at(-1)]];
   set("treeState", [id, player.evo, isTester(), !!pendingEvolution()].join("/"), () => {
@@ -116,12 +124,14 @@ function updateTree() {
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
-  const again = input.touch && !isTester() && treePreview && nodeState(treePreview) === "now";
-  set("treeNote", [id, shownPath, again].join("/"), () => {
-    const [line, cost, more] = el("treeNote").children;
+  const canPick = !!(input.touch && !isTester() && treePreview && nodeState(treePreview) === "now");
+  set("treeNote", [id, shownPath, canPick, !!treePreview].join("/"), () => {
+    const [line, cost] = el("treeNote").children;
     line.textContent = shownPath.length ? partAt(shownPath).line : classOf(player).line;
     cost.textContent = shownPath.length ? partAt(shownPath).cost : "";
-    more.textContent = again ? "Tap again to choose" : "";
+    el("treePick").classList.toggle("idle", !canPick);
+    if (canPick) el("treePick").textContent = "Choose " + partAt(shownPath).name;
+    for (const { path, button } of treeNodes) button?.classList.toggle("look", input.touch && !!treePreview && path.join() === treePreview.join());
   });
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
   paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);

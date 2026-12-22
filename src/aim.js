@@ -28,10 +28,7 @@ function updateAim(dt) {
   if (player.dead) { aim.target = aim.mark = null; return; }
 
   if (input.touch) {
-    // On touch screens the turret follows the thumb, or the way you walk when it is lifted
-    const s = sticks.aim;
-    if (s && Math.hypot(s.dx, s.dy) > 0.15) player.angle = Math.atan2(s.dy / TILT, s.dx);
-    else if (input.x || input.y) player.angle = Math.atan2(input.y, input.x);
+    thumbAim();
     aim.distance = tune.range;
   } else {
     // Aim at pellet height, so pellets fly exactly through the cursor

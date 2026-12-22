@@ -9,6 +9,7 @@ A browser game prototype built with plain HTML5 Canvas and JavaScript.
 - Mouse: aim, left click shoots, right click focuses
 - Tab: skill tree
 - Escape or the gear: settings, where every key can be changed
+- Phones: left thumb moves, right thumb aims and shoots, a tap shoots at the nearest target
 
 ## Run locally
 Open `index.html` in a browser, or run `npx serve .`

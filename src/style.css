@@ -109,12 +109,7 @@ body:not(.playing) :is(#board, #banner, #dock, #tree) { display: none; }
 #evolve em { font-size: 12px; font-style: normal; color: var(--red); }
 
 
-@media (pointer: coarse) {
-  #online { left: 50px; top: 8px; }
-  #fps { top: 17px; }
-  #gear { top: 4px; left: 4px; width: 44px; height: 44px; padding: 12px; }
-  #dock kbd { display: none; }
-}
+#upgrades, #treeInfo { display: contents; }
 /* The skill tree: names, thin lines, one picture and one line of text. Only what you can pick takes clicks */
 #tree {
   position: fixed; inset: 0; box-sizing: border-box; padding: 48px 16px 104px; display: grid; place-items: center; pointer-events: none;
@@ -133,9 +128,8 @@ body:not(.playing) :is(#board, #banner, #dock, #tree) { display: none; }
 #tree button.now, .testing #tree button { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #tree button.now:hover { color: var(--gold); }
 .testing #tree button:not(.on):hover { color: #fff; }
-#treeNote { grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
-#treeNote :is(em, b):not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
-#treeNote b:not(:empty) { font-weight: 600; color: #fff; }
+#treeNote { order: 1; grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
+#treeNote em:not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
 /* A row of classes, for the tester only (test.js) */
 body:not(.testing) #testClasses { display: none; }
 #testClasses { grid-column: span 4; justify-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
@@ -247,8 +241,6 @@ button.row, label.row { cursor: pointer; }
 #keyList button:hover { background: #383e4c; }
 #keyList button.waiting { color: #1b1503; background: var(--gold); }
 #settings p { margin: 8px 0; min-height: 16px; }
-#touchNote, #settings.touch #openKeys { display: none; }
-#settings.touch #touchNote { display: block; }
 #settingsDone, #historyDone { margin-top: 12px; }
 #resetKeys { display: block; margin: 0 auto; }
 #volume { appearance: none; width: 148px; height: 20px; margin: 0; background: none; cursor: pointer; }

@@ -60,7 +60,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
-| `src/input.js` | Mouse, keyboard and touch turned into one `input` object. The `actions` list and the keys in use (`binds`). Add new controls here |
+| `src/mobile.js` | Phones and tablets: sticks, tap to shoot, `thumbAim`, aim help, camera lean (`thumbLook`), taps of a second finger, vibration, full screen on Play. `setTouch` switches `input.touch` and `body.mobile` |
+| `src/mobile.css` | The whole layout for touch, only under `.mobile`. Computers never see it |
+| `manifest.json`, `src/icon.png` | For adding the game to a Home Screen |
+| `src/input.js` | Mouse and keyboard turned into one `input` object (touch fills it from `mobile.js`). The `actions` list and the keys in use (`binds`). Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle, Mark (`updateMark`, `steer`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
 | `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick` is only seen, `pushBack` moves the tank), the great bubble (`coverOf`), health bars |
@@ -189,6 +192,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Mark bends shots by 1.1 radians per second at most. This number decides its strength: at 1.5 it won 82 percent in simulation, at 1 about 55.
 - Stealth also hides from the revenge arrow at the edge of the screen ("cannot be seen in the radar at all"). The sign above the tank stays.
 
+- 0.34.0 (the user asked for a separate version for phones): one game, two layouts. Not a second page, because players share one arena and every
+  later change would have to be made twice. A change to the interface must be checked in both: `body.mobile` and without it.
+- Phones: lower corners belong to the thumbs, choices at the top, everything to tap at least 44 pixels (34 on very small phones in the tree).
+- Browsers send no click for a second finger, so `mobile.js` makes one. Any new button in a fight works by itself if it is a `<button>` with a click.
+- Aim help pulls 60 percent toward an enemy within 8 degrees. Tap and Auto aim without leading, so they are weak against moving players. Not balanced
+  against mouse players yet: the numbers are `aimHelp` in `mobile.js`.
+
 ## Multiplayer setup
 
 - Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-10`.
@@ -277,7 +287,13 @@ Current version: see the top entry of `CHANGELOG.md`.
   bubble, both sides agree on health within 5. Not over the real server: Stealth and Hydro boost. Frame time of eight tanks unchanged at level 40 (about 14 ms
   without a graphics card), 20 with final forms. Balance by simulation only.
 
+- 2026-12-22 (0.34.0): emulated touch in Chromium with up to three fingers at once: sticks, tap, tile and Focus while both thumbs are down, Auto, aim help, tree,
+  left handed, leaving the page. Every screen at 844 by 390, 390 by 844, 568 by 320, 320 by 568 and 1024 by 768. Desktop scripts again, and the real server
+  (test channel). Not tried on a real phone, in Safari, or for vibration and the Home Screen.
+
 ## Open items
+
+- Phones against mice: whether aim help is too weak or too strong is not measured.
 
 - Final forms by simulation, against the same tank without the last step: Spinning saw 66, Fang 60, Twin turrets 59, Icicle blast 59, Mark 59, Great bubble 58,
   Hydro boost 55, Stealth 49 percent (water and hiding are not simulated). The two forms of one class win 40 to 59 percent against each other, Mark and Stealth are even.

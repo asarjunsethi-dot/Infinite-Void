@@ -149,7 +149,13 @@ function updatePlayer(dt) {
 function updateCamera(dt) {
   if (player.away) return; // the title screen moves the camera itself
   const follow = 1 - Math.exp(-9 * dt);
-  const look = player.dead || input.touch ? 0 : 0.12 + (classOf(player).look / 530) * aim.focus;
+  if (input.touch) {
+    thumbLook(dt);
+    camera.x += (player.x + thumbs.lookX - camera.x) * follow;
+    camera.y += (player.y + thumbs.lookY - camera.y) * follow;
+    return;
+  }
+  const look = player.dead ? 0 : 0.12 + (classOf(player).look / 530) * aim.focus;
   const most = 90 + classOf(player).look * aim.focus;
   const lean = (v) => Math.max(-most, Math.min(most, v * look));
   camera.x += (player.x + lean((mouse.x - innerWidth / 2) / view.scale) - camera.x) * follow;
@@ -524,7 +530,6 @@ function frame(now) {
   if (phase === "play" && !player.dead) {
     drawHitFrom();
     drawMarks();
-    drawSticks();
     drawReticle();
   }
   requestAnimationFrame(frame);

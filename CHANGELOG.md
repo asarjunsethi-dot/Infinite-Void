@@ -2,6 +2,20 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.34.0 (2026-12-22)
+
+- **Phones and tablets have a layout and controls of their own.** The arena, the numbers and the other players are the same.
+  - **Two visible sticks.** The moving one follows your thumb. The aiming one turns gold when it shoots.
+  - **Tap to shoot** at the nearest target, without aiming.
+  - **Focus and Auto buttons**, which phones did not have before. Auto aims at the nearest target and rests when there is none.
+  - **Aim help**: aim is drawn part of the way to an enemy you nearly hit. It can be switched off.
+  - **The camera leans the way you aim**, so a phone held upright also shows how far your shots go.
+  - **Upgrades and evolution cards sit at the top**, away from your thumbs. Buttons now work while both thumbs are busy.
+  - **The skill tree** has a button of its own, names large enough to tap, and a button to choose.
+  - Title, customize, settings and knocked out screens are laid out for both ways of holding a phone, clear of the notch.
+  - New settings: aim help, vibration (where the phone allows it) and left handed.
+  - Play opens full screen. An iPhone does not allow that, but the game can be added to the Home Screen with an icon of its own.
+
 ## 0.33.0 (2026-12-22)
 
 - **Final forms at level 65**, the new highest level. The part chosen at level 10 grows by itself, with a new model:
