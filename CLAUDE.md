@@ -239,6 +239,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Making a song blocks for up to 260 ms at once, so it runs in a worker; `askForSongs` has a slower way in small pieces for pages that forbid workers.
   All songs are brought to the same loudness, so a change to a part never needs a change of volume.
 
+- 0.40.1: the user asked for a new melody for Undertow and named no change for Adrift and Charcoal.
+
 ## Multiplayer setup
 
 - Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-13`.

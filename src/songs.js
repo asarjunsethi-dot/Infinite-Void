@@ -108,11 +108,13 @@ const songs = {
         { with: "dark", chords },
         { with: "bass", v: 0.9, notes: over(roots.slice(0, 16), "0 - - - - . 0 - - 0 - .") + " | " + over(roots.slice(16), "0 - 0 . 0 . 0 - 0 . 1 .") },
         { with: "thumb", pan: -0.3, notes: over(chords.slice(0, 16), "4 . 6 4 . 7 4 . 6 . 5 .") + " | " + over(chords.slice(16), "4 6 7 4 6 7 8 7 6 5 6 7") },
-        { with: "glass", pan: 0.4, v: 1.1, notes: ". | . . . . . . b5 - - c6 - - | . | . . . . . . b5 - - g5 - - | . | . . . . . . b5 - - c6 - - | . | . . . . . . f#5 - - d#5 - - | " + again(".", 16) },
-        { with: "horn", pan: 0.08, notes: again(".", 8) + ` | b4 - - - - - g4 - - a4 - - | b4 - - - - - - - - - . . | c5 - - - - - a4 - - f4 - - | g4 - - - - - e4 - - - - - |
-          e5 - - - - - d5 - - b4 - - | g4 - - - - - a4 - - b4 - - | c5 - - - - - g4 - - e5 - - | d#5 - - - - - b4 - - - - - |
-          e5 - - c5 - - a4 - - b4 - - | c5 - - - - - f5 - - e5 - - | g5 - - - - - e5 - - c5 - - | f#5 - - - - - d#5 - - b4 - - |
-          e5 - - - - - c5 - - e5 - - | a5 - - - - - f5 - - c5 - - | b4 - - d#5 - - f#5 - - a5 - - | f#5 - - - - - d#5 - - - . .` },
+        // The bells hint at the tune before the horn plays it, then answer in its pauses
+        { with: "glass", pan: 0.4, v: 1.1, notes: `. | . . . . . . e5 - f5 g5 - - | . | . . . . . . b5 - a5 g5 - - | . | . . . . . . e5 - g5 b5 - - | . | . . . . . . f#5 - e5 d#5 - - |
+          . | . . . . . . . . . b5 - g5 | . | . . . . . . . . . g5 - b5 | . | . . . . . . . . . e6 - b5 | ` + again(".", 10) },
+        { with: "horn", pan: 0.08, notes: again(".", 8) + ` | e4 - f4 g4 - - b4 - - - - - | a4 - g4 f4 - - e4 - - - . . | f4 - g4 a4 - - c5 - - - - - | b4 - a4 g4 - - e4 - - - . . |
+          e4 - g4 b4 - - e5 - - - - - | d5 - b4 g4 - - b4 - - - . . | c5 - b4 g4 - - e4 - - g4 - - | f#4 - g4 f#4 - - d#4 - - f#4 - - |
+          e5 - - - - d5 c5 - - a4 - - | c5 - - - - b4 a4 - - f4 - - | g4 - a4 c5 - - e5 - - g5 - - | f#5 - - - - e5 d#5 - - - . . |
+          e5 - f5 e5 - - c5 - - a4 - - | a4 - c5 f5 - - e5 - - c5 - - | d#5 - e5 f#5 - - d#5 - - b4 - - | b4 - - a4 - - f#4 - - d#4 - -` },
         { with: "low", hits: again("x . . . . o x . . . . .", 8) + " | " + again("x . . o . . x . o . . .", 8) + " | " + again("x . o . . o x . o x . .", 7) + " | x . x x . x x . x x x x" },
         { with: "high", pan: -0.25, hits: again(". . . x . . . . . x . o", 8) + " | " + again(". . o x . o . . . x . o", 15) + " | . x . . x . . x . . o x" },
         { with: "tick", pan: 0.35, hits: again("x . o x . o x . o x . o", 16) + " | " + again("x o o x o o x o o x o o", 8) },

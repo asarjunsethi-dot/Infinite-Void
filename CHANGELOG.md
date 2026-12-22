@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.40.1 (2026-12-22)
+
+- **Undertow**, the song of the lake, has a new tune: a short climbing figure that the bells hint at and the horn takes over. Chords, drums and mood are the same.
+
 ## 0.40.0 (2026-12-22)
 
 - **Music**: three songs that loop without a gap. Adrift, slow and weightless, on the title. Charcoal, a steady pulse, in the arena. Undertow, dark and heavy, near the lake.
