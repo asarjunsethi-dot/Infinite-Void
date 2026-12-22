@@ -1,4 +1,5 @@
-// The settings window (the corner button, or Escape in a fight): sound, and a key for every action.
+// The settings window (the corner button, or Escape in a fight): volume, picture and comfort (kept in
+// prefs.js) on the first page, a key for every action on the second.
 // The fight goes on behind it. The actions and the keys in use are in input.js.
 
 const keyNames = {
@@ -92,33 +93,82 @@ addEventListener("keydown", (e) => {
 let bound = null;
 addEventListener("keyup", (e) => { if (bound === e.code) { e.preventDefault(); bound = null; } }, true);
 
+// ---------- The first page ----------
+// Choices side by side, or a switch when there is only yes and no
+const choiceList = [
+  { key: "quality", name: "Quality", options: [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]], use: applyQuality },
+  { key: "fps", name: "Frame limit", options: [[30, "30"], [60, "60"], [120, "120"], [0, "Off"]] },
+  { key: "counter", name: "Show frame rate" },
+  { key: "shake", name: "Screen shake" },
+  { key: "numbers", name: "Damage numbers" },
+];
+const choiceInputs = choiceList.flatMap(({ key, name, options, use }) => {
+  const row = document.createElement(options ? "div" : "label");
+  row.className = "row";
+  row.append(name);
+  el("choices").append(row);
+  const make = (type, set, isOn) => {
+    const box = document.createElement("input");
+    box.type = type;
+    box.addEventListener("change", () => { setPref(key, set(box)); use?.(); });
+    return { box, show: () => { box.checked = isOn(); } };
+  };
+  if (!options) {
+    const it = make("checkbox", (box) => box.checked, () => prefs[key]);
+    it.box.className = "switch";
+    it.box.setAttribute("role", "switch");
+    row.append(it.box);
+    return [it];
+  }
+  const group = document.createElement("span");
+  group.className = "choice";
+  group.setAttribute("role", "radiogroup");
+  group.setAttribute("aria-label", name);
+  row.append(group);
+  return options.map(([value, text]) => {
+    const it = make("radio", () => value, () => prefs[key] === value), label = document.createElement("label");
+    it.box.name = "pref-" + key;
+    label.append(it.box, text);
+    group.append(label);
+    return it;
+  });
+});
+const showVolume = () => { el("volume").value = prefs.volume; el("volume").style.setProperty("--done", prefs.volume + "%"); };
+el("volume").addEventListener("input", (e) => { setVolume(+e.target.value); showVolume(); });
+el("volume").addEventListener("change", () => playSound("pick"));
+
+function showPage(keyPage) {
+  stopWaiting();
+  note("");
+  el("keyPage").hidden = !keyPage;
+  el("mainPage").hidden = keyPage;
+  el("settingsDone").textContent = keyPage ? "Back" : "Done";
+}
+
 function openSettings() {
   dropInput();
-  note("");
-  el("soundOn").checked = !sound.muted;
+  showPage(false);
+  showVolume();
+  choiceInputs.forEach((c) => c.show());
   el("settings").classList.toggle("touch", input.touch);
   el("openTree").hidden = !(input.touch && phase === "play" && !player.dead);
-  el("settings").showModal();
+  openWindow("settings");
 }
 const closeSettings = () => el("settings").close();
 
 el("gear").addEventListener("click", (e) => { e.currentTarget.blur(); if (input.help) toggleTree(false); else openSettings(); });
-el("settingsDone").addEventListener("click", closeSettings);
+el("settingsDone").addEventListener("click", () => (el("keyPage").hidden ? closeSettings() : showPage(false)));
+el("openKeys").addEventListener("click", () => showPage(true));
 el("settings").addEventListener("click", (e) => { if (isOutside(e)) closeSettings(); });
 el("settings").addEventListener("close", () => { stopWaiting(); document.activeElement?.blur(); });
-el("soundOn").addEventListener("change", toggleSound);
 el("openTree").addEventListener("click", () => { closeSettings(); toggleTree(true); });
 el("resetKeys").addEventListener("click", () => {
   for (const a of actions) binds[a.id] = a.key;
-  note("All keys are back to how they started");
+  note("All keys are back");
   saveKeys();
 });
 // A click anywhere else gives up waiting
 el("settings").addEventListener("mousedown", (e) => { if (waiting && e.target !== keyButtons[waiting]) stopWaiting(); });
-
-function updateSettings() {
-  if (el("settings").open) setText("net", netStatus());
-}
 
 showKeys();
 navigator.keyboard?.getLayoutMap?.().then((map) => { layout = map; showKeys(); }).catch(() => { /* the names above are used */ });

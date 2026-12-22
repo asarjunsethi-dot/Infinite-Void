@@ -20,37 +20,37 @@ const partList = {
   repair: { name: "Repair kit", line: "Mends you, even in a fight", cost: "Slower",
     change: { speed: 0.96 }, mend: 0.03 },
   boost: { name: "Rocket boost", line: "The longer you move, the faster", cost: "Less health",
-    change: { health: 0.97 }, rush: { gain: 0.42, spool: 0.7, fade: 0.3 } }, // most extra speed, seconds to reach and to lose it
+    change: { health: 0.97 }, rush: { gain: 0.46, spool: 0.7, fade: 0.3 } }, // most extra speed, seconds to reach and to lose it
   fire: { name: "Fire trail", line: "Leaves burning blue fire", cost: "Less health",
-    change: { health: 0.97 }, burn: { damage: 12, time: 2, every: 0.6, last: 3, reach: 14 } }, // damage over `time` for each touch; the floor burns for `last`
+    change: { health: 0.97 }, burn: { damage: 15, time: 2, every: 0.6, last: 3, reach: 14 } }, // damage over `time` for each touch; the floor burns for `last`
   rockets: { name: "Rockets", line: "Rockets join your fire", cost: "Slower",
     change: { speed: 0.97 }, gun: { damage: 32, rate: 2.3, pellet: 640, range: 440, start: 20, streak: 0, bore: 6, splash: 80 } },
 
   // Tank: owns the ground around it
   spikes: { name: "Spiked body", line: "Ram for heavy damage", cost: "Shorter range",
-    change: { range: 0.94, speed: 1.08, health: 1.08 }, add: { body: 34 }, crash: 0.25 },
+    change: { range: 0.94, speed: 1.1, health: 1.16 }, add: { body: 34 }, crash: 0.25 },
   magnet: { name: "Magnet", line: "Pulls tanks toward you", cost: "Shorter range",
     change: { range: 0.97 }, pull: { reach: 280, speed: 120 } },
   quake: { name: "Quake", line: "Hurts everyone near you", cost: "Slower",
-    change: { speed: 0.97 }, blast: { damage: 28, size: 140, wait: 3 } },
+    change: { speed: 0.97 }, blast: { damage: 38, size: 150, wait: 2.7 } },
   shield: { name: "Bubble shield", line: "A dome soaks up damage", cost: "Slower",
-    change: { speed: 0.93 }, add: { guard: 0.12 }, guardWait: 5, fill: 2.5, dome: 38 },
+    change: { speed: 0.93 }, add: { guard: 0.1 }, guardWait: 5, fill: 2.5, dome: 38 },
   mirror: { name: "Mirror", line: "Throws shots back", cost: "Slower",
-    change: { speed: 0.97 }, add: { guard: 0.02 }, back: 0.4 },
+    change: { speed: 0.97 }, back: 0.32 },
   nova: { name: "Nova", line: "Explodes when it breaks", cost: "Less health",
     change: { health: 0.96 }, blast: { damage: 50, size: 170, wait: 4 } },
 
   // Sniper: one perfect shot, seen or unseen
   scope: { name: "Scope", line: "See further, hit harder", cost: "Slower shots",
-    change: { damage: 1.25, range: 1.05, zoom: 0.86, rate: 1.24 } },
+    change: { damage: 1.19, range: 1.05, zoom: 0.86, rate: 1.24 } },
   pierce: { name: "Piercing", line: "Shots fly through targets", cost: "Slower",
     change: { damage: 1.12, speed: 0.96 } },
   longshot: { name: "Long shot", line: "Hits harder from far away", cost: "Weak up close",
     far: [0.8, 1.45] }, // damage at the barrel, and at the end of the range
   cloak: { name: "Cloak", line: "Stand still to vanish", cost: "Shorter range",
-    change: { speed: 1.1, range: 0.98 }, vanish: 1.2 },
+    change: { speed: 1.13, range: 0.98, health: 1.12 }, vanish: 1.2 },
   ambush: { name: "Ambush", line: "Strike harder from hiding", cost: "Less health",
-    change: { health: 0.96 }, vanish: 0.7, sly: 1.6 },
+    change: { health: 0.98 }, vanish: 0.7, sly: 1.6 },
   mines: { name: "Mines", line: "Leaves mines behind you", cost: "Slower",
     change: { speed: 0.97 }, blast: { damage: 34, size: 85, wait: 0.3 }, mine: { wait: 3, apart: 90, most: 3, life: 18, arm: 0.7, near: 30 } },
 
@@ -69,14 +69,14 @@ const partList = {
     change: { rate: 1.1 }, echo: { part: 0.3, wait: 0.14 } },
 
   // Elements, for every class. cast: the attack
-  flame: { name: "Fire", line: "A ring of fire that keeps burning", cost: "Every 8 seconds",
-    cast: { damage: 30, wait: 8, life: 0.45, size: 230, speed: 0, burn: 22, time: 2 } },
-  water: { name: "Water", line: "A wave that sweeps tanks away", cost: "Every 8 seconds",
-    cast: { damage: 30, wait: 8, range: 560, speed: 620, wide: 190, deep: 22, push: 560 } },
-  earth: { name: "Earth", line: "Stone spikes that hold tanks", cost: "Every 9 seconds",
-    cast: { damage: 30, wait: 9, range: 440, speed: 900, wide: 64, deep: 26, hold: 0.9 } },
-  air: { name: "Air", line: "A whirlwind that pulls tanks in", cost: "Every 9 seconds",
-    cast: { damage: 15, wait: 9, life: 2.6, speed: 200, core: 76, reach: 220, pull: 150, every: 0.4, most: 4 } },
+  flame: { name: "Fire", line: "Sets everything around you ablaze", cost: "Every 8 seconds",
+    cast: { damage: 26, wait: 8, life: 0.45, size: 220, speed: 0, burn: 18, time: 2, floor: { last: 2.4, every: 0.5, damage: 5 } } },
+  water: { name: "Water", line: "A tidal wave that sweeps tanks away", cost: "Every 8 seconds",
+    cast: { damage: 27, wait: 8, range: 560, speed: 620, wide: 200, deep: 22, push: 560, chill: 1.6 } },
+  earth: { name: "Earth", line: "The ground splits, holds and bursts", cost: "Every 9 seconds",
+    cast: { damage: 26, wait: 9, range: 440, speed: 900, wide: 64, deep: 26, hold: 0.9, burst: 85 } },
+  air: { name: "Air", line: "A tornado pulls them in, wind carries you", cost: "Every 9 seconds",
+    cast: { damage: 17, wait: 8, life: 2.8, speed: 200, core: 80, reach: 240, pull: 185, every: 0.35, most: 5, gust: 1.3, gustTime: 3 } },
 };
 const elementIds = ["flame", "water", "earth", "air"];
 
@@ -162,7 +162,7 @@ const partBox = (t, angle, [u, v, len, wide, z0, z1, colors, kind]) => {
   return { y: at[1], z: z0, draw: () => (kind ? drawPrism({ ...solid, outline: outlineOf[kind](len, wide), round: 1 }, colors) : drawBox({ ...solid, len, wide, round: 2 }, colors)) };
 };
 const stacked = (list) => list.sort((q, r) => q.z - r.z || q.y - r.y);
-const jetColors = (c) => (c.parts.includes("fire") ? ["#3f7bff", "#8fd0ff", "#f2fbff"] : ["#ff7a3a", "#ffb36b", "#fff3cf"]);
+const jetColors = (c) => (c.parts?.includes("fire") ? ["#3f7bff", "#8fd0ff", "#f2fbff"] : ["#ff7a3a", "#ffb36b", "#fff3cf"]);
 
 // The flame of an engine at (x, y), blowing along the angle
 function drawJet(x, y, angle, len, wide, colors) {

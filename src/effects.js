@@ -31,22 +31,85 @@ function ring(x, y, color, size, life = 0.5) {
 }
 
 // A tank enters the arena
-function arrive(e, colors) {
+function arrive(e, colors, quiet) {
   e.bornAt = time;
   ring(e.x, e.y, glowOf(colors), 70);
-  playSound("arrive", e.x, e.y);
+  if (!quiet) playSound("arrive", e.x, e.y);
 }
 
-// A knocked out block breaks into small cubes of its own colors
+// A shape breaks into small cubes of its own color, more of them the bigger it was
 function shatter(e, colors) {
-  ring(e.x, e.y, glowOf(colors), (e.radius || combat.radius) * 2.4, 0.4);
-  for (let i = 0; i < 22; i++) {
-    const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 170;
+  const size = e.radius || combat.radius;
+  ring(e.x, e.y, glowOf(colors), size * 2.4, 0.4);
+  if (inLake(e.x, e.y)) splash(e.x, e.y, size);
+  for (let i = 0; i < 8 + size * 0.5; i++) {
+    const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * (110 + size * 2);
     addParticle({
-      x: e.x + spread(12), y: e.y + spread(12), z: Math.random() * 20,
-      color: i % 3 ? glowOf(colors) : colors.side, size: 5 + Math.random() * 6, life: 0.6 + Math.random() * 0.5,
+      x: e.x + spread(size * 0.6), y: e.y + spread(size * 0.6), z: Math.random() * 20,
+      color: i % 3 ? glowOf(colors) : colors.side, size: 4 + Math.random() * (3 + size * 0.12), life: 0.6 + Math.random() * 0.5,
       vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 150,
     });
+  }
+}
+function splash(x, y, size) {
+  ring(x, y, "#cfeaff", size * 3, 0.9);
+  for (let i = 0; i < 10; i++) addParticle({ x: x + spread(size), y: y + spread(size), z: 2, vx: spread(70), vy: spread(70), vz: 110 + Math.random() * 90, color: "#bfe4ff", size: 4, life: 0.6, alpha: 0.85 });
+}
+
+// ---------- A tank blows up ----------
+// A flash and a wave of light, then its own body in pieces: four corners of the hull, the turret and the
+// barrel. They tumble, lie on the scorched floor for a moment and sink away.
+const wrecks = [];    // one entry for each piece
+const scorches = [];  // { x, y, size, at }
+const WRECK_TIME = 1.9, SCORCH_TIME = 7;
+
+function wreck(e, colors) {
+  const { x, y } = e, wet = inLake(x, y), glow = glowOf(colors), upper = colors.turret || colors, c = classOf(e), small = e.flying ? 0.5 : 1;
+  if (!nearCamera(x, y, 200)) return;
+  ring(x, y, "#ffffff", 60 * small, 0.28);
+  ring(x, y, glow, 150 * small, 0.6);
+  impacts.push({ x, y, age: -0.12, big: 5 * small });
+  if (wet) splash(x, y, 30);
+  else scorches.push({ x, y, size: 48 * small, at: time });
+  if (e !== player) effects.shake = Math.max(effects.shake, 5 * small * Math.max(0, 1 - Math.hypot(x - player.x, y - player.y) / 600));
+  const throwPiece = (angle, far, piece) => wrecks.push({ x: x + Math.cos(angle) * far, y: y + Math.sin(angle) * far, z: 4, at: time, angle: Math.random() * 6, spin: spread(9), vx: Math.cos(angle) * (90 + Math.random() * 110), vy: Math.sin(angle) * (90 + Math.random() * 110), vz: 130 + Math.random() * 120, ...piece });
+  const half = (c.size || 32) * 0.46 * small, base = (e.bodyAngle || 0) + Math.PI / 4;
+  for (let i = 0; i < 4; i++) throwPiece(base + i * Math.PI / 2 + spread(0.3), half * 0.6, { len: half * (0.8 + Math.random() * 0.4), wide: half * 0.9, high: 9 * small, colors });
+  throwPiece(Math.random() * 7, 2, { len: half * 1.05, wide: half * 1.05, high: 9 * small, vz: 300, z: 12, colors: upper });
+  if (!e.flying) throwPiece(e.angle || 0, 12, { len: half * 1.5, wide: 6, high: 5, vz: 210, z: 12, colors: gunmetal });
+  for (let i = 0; i < 26 * small; i++) {
+    const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 240;
+    addParticle({ x, y, z: 10, color: i % 3 ? glow : "#ffe4a8", size: 3 + Math.random() * 5, life: 0.4 + Math.random() * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 200 });
+  }
+  if (!wet) for (let i = 0; i < 9 * small; i++) addParticle({ x: x + spread(18), y: y + spread(18), z: 8, vx: spread(26), vy: spread(26), vz: 30 + Math.random() * 40, color: i % 2 ? "#4a4e58" : "#6b707c", size: 12 + Math.random() * 8, life: 1 + Math.random() * 0.8, gravity: -14, alpha: 0.4 });
+}
+
+function updateWrecks(dt) {
+  for (let i = wrecks.length - 1; i >= 0; i--) {
+    const w = wrecks[i];
+    if (time - w.at > WRECK_TIME) { wrecks.splice(i, 1); continue; }
+    w.vz -= 640 * dt;
+    w.x += w.vx * dt; w.y += w.vy * dt; w.z += w.vz * dt;
+    w.angle += w.spin * dt;
+    if (w.z < 0) { w.z = 0; w.vz *= -0.3; w.vx *= 0.5; w.vy *= 0.5; w.spin *= 0.4; }
+  }
+  while (scorches.length && time - scorches[0].at > SCORCH_TIME) scorches.shift();
+}
+function drawWreck(w) {
+  const left = Math.min(1, (WRECK_TIME - (time - w.at)) * 2.2), high = Math.max(1, w.high * left);
+  drawBox({ x: w.x, y: w.y, angle: w.angle, len: w.len * (0.5 + 0.5 * left), wide: w.wide * (0.5 + 0.5 * left), z0: w.z, z1: w.z + high, lx: 0, ly: 0, round: 2 }, w.colors);
+}
+function drawScorches() {
+  for (const s of scorches) {
+    if (!nearCamera(s.x, s.y, s.size)) continue;
+    const age = time - s.at, left = Math.min(1, (SCORCH_TIME - age) / 3);
+    ctx.fillStyle = "#0b0c0f";
+    for (const [r, a] of [[1, 0.28], [0.62, 0.4]]) {
+      ctx.globalAlpha = a * left;
+      ctx.beginPath(); ctx.ellipse(s.x, Y(s.y), s.size * r, s.size * r * TILT, 0, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (age < 1.6) drawGlow(s.x, Y(s.y), s.size * 1.1, "#ff7a3a", 0.6 * (1 - age / 1.6) ** 2);
   }
 }
 
@@ -66,6 +129,7 @@ function footsteps(e, dt) {
   if (e.stride < 26) return;
   e.stride = 0;
   if (isInBush(e.x, e.y)) { leaf(e.x, e.y); return; }
+  if (wading(e)) { ring(e.x, e.y, "#9fd0ee", 34, 0.7); return; }
   addParticle({
     x: e.x - e.vx / speed * 14 + spread(8), y: e.y - e.vy / speed * 14 + spread(8),
     color: "#8b8f99", size: 3 + Math.random() * 3, life: 0.4, alpha: 0.35, gravity: 0, vz: 10,
@@ -80,7 +144,8 @@ function updateEffects(dt) {
   effects.hitMarker = Math.max(0, effects.hitMarker - dt / 0.16);
 
   if (!player.dead) footsteps(player, dt);
-  for (const r of net.remotes.values()) if (!r.dead && canSee(r)) footsteps(r, dt);
+  for (const r of foes()) if (!r.dead && !r.flying && canSee(r)) footsteps(r, dt);
+  updateWrecks(dt);
 
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -136,7 +201,7 @@ function drawHitFrom() {
 }
 
 function shakeOffset() {
-  if (calmMotion.matches || effects.shake < 0.1) return { x: 0, y: 0 };
+  if (calmMotion.matches || !prefs.shake || effects.shake < 0.1) return { x: 0, y: 0 };
   return { x: Math.sin(time * 71) * effects.shake, y: Math.cos(time * 83) * effects.shake };
 }
 

@@ -40,15 +40,19 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page, heads up text, the screens, script order (boot, config, classes, parts, game, input, aim, net, sound, combat, skins, bushes, projectiles, minimap, effects, evolve, elements, progress, shapes, hud, screens, tree, settings, test). Game scripts carry `data-game`; their number is `boot.files` |
+| `index.html` | Page, heads up text, the screens, script order. Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/elements.js` | The four elements of level 40: `castElement`, what each attack does, auras, their drawing and the `cast` message. Numbers are in `partList` |
-| `src/skins.js` | Patterns and alloys: small pictures laid over the faces of a tank (`skin` on a solid in `drawPrism`) |
+| `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
+| `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
+| `src/bots.js` | Drones and tanks of the computer: `botKinds` (all numbers), the host that moves them, their messages, their aim |
+| `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
+| `src/skins.js` | Stamps (turret roof and body sides) and alloys (`alloy` and `stamp` on a solid in `drawPrism`) |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
-| `src/settings.js` | Settings window: sound, one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
+| `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`) |
 | `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
@@ -61,8 +65,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick`), health bars |
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
-| `src/minimap.js` | Small minimal minimap: arena outline, you, visible players |
-| `src/effects.js` | Show only: cube particles, rings, arrivals (`arrive`), hit direction, screen shake, glows (`drawGlow`), screen edges (`#shade`, `#hurt`) |
+| `src/minimap.js` | Minimap: the lake and dots, no directions. Marked players always show |
+| `src/effects.js` | Show only: cube particles, rings, tanks blowing up (`wreck`: pieces and scorch marks), arrivals (`arrive`), hit direction, screen shake, glows (`drawGlow`), screen edges (`#shade`, `#hurt`) |
 | `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
@@ -79,6 +83,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
 - Points: one every second level (20 by level 40), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
+- Lake: radius 540, speed times 0.62, 27 hexagons of four sizes (`lakeStock`), back within 5 to 40 seconds. Bots: up to 14
+- New player shield: 300 seconds (`combat.rookie`). Knock out: 60 + 40 per level + 1.5 per level squared, up to half more against higher levels, double for revenge
 - Network: state sent 15 times per second; players removed after 4 seconds of silence;
   hidden players are invisible to others beyond 150 pixels
 
@@ -147,9 +153,19 @@ Current version: see the top entry of `CHANGELOG.md`.
 - No training dummy (removed at the user's request in 0.24.0). Every life starts at a random clear spot (`clearSpot`). The title
   sends `hello`, and the arena answers with the shapes, so that the spot is right.
 
+- 0.29.0 (all asked by the user in one request, while away): the long shield stops damage between players in both directions,
+  or it would let someone attack for 5 minutes without risk. Bots leave shielded players alone until shot at. A click on the
+  shield timer drops it. It continues after a knock out and starts again only from Home.
+- Marks end when you get revenge, go Home or the other leaves. A marked player is on your map even while hidden in grass.
+- Bots have one host: the lowest id in the arena, or whoever already does it. It is kept while heard, handed over after 1.5 seconds.
+  No bots in test mode. Bots are not shown on the map.
+- Turrets and drones leave shapes alone after 30 seconds without a hand on the controls (`IDLE`), so nobody levels while away.
+- Patterns were removed for stamps at the user's request. The online count is a sign with a number, top left. The version is at the
+  bottom right and opens a short history (`updates` in `screens.js`: add a line for each larger update).
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-7`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-8`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -212,12 +228,18 @@ Current version: see the top entry of `CHANGELOG.md`.
   sizes, skins seen by a second player, old profiles, knock out at level 40. Balance by simulation only. Eight fully evolved tanks
   cost about 3 ms more per frame than 0.27.0 without a graphics card (7 to 10); plain tanks cost the same.
 
+- 2026-12-22 (0.29.0): local mode and the real server (test channel, two browsers): same bots for both, damage to bots, long shield in
+  every direction, bounty, marks, revenge, leaderboard, handing over the bots, slowing. Local mode only: all 24 parts and 4 elements
+  between two players, three players fighting by themselves at the lake with the host leaving, tree, cards, touch, test mode, false claims,
+  every setting, five screen sizes. Sound checked to run, not listened to. Balance by simulation only. The lake with bots adds about
+  5 ms to a frame without a graphics card.
+
 ## Open items
 
-- Balance to watch (simulated duels): Scope beats Cloak, and Mirror beats the other three Tank builds. Duels cannot
-  show what Cloak and Piercing are good at, so real play decides.
-- Elements by simulation: Water and Earth suit Normal and Tank best, Fire suits Shotgun, Air is weakest (36 to 46 percent).
-- Server side checks against cheating.
+- Balance to watch (simulated duels, 0.29.0): choices of one class now win 36 to 59 percent against each other. The Speed stat is still weakest.
+- Not simulated: how hard the lake bots are, and how fast the lake gives levels.
+- Elements by simulation: Fire and Air stay behind for Normal and Tank (36 to 40 percent).
+- Server side checks against cheating. A changed game could pose as the host of the bots.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
-- Ideas raised but not built: enemies or bots, scores, damage and fire rate tuning if fights
+- Ideas raised but not built: damage and fire rate tuning if fights
   feel too short (currently about 2 seconds to knock someone out).

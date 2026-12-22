@@ -12,13 +12,19 @@ const shapeKinds = {
   diamond:  { hp: 120, xp: 65,  radius: 25, height: 23, bump: 5, back: 35, colors: { top: "#58c2bb", side: "#2f827d" }, corners: 4, narrow: 0.66 },
   hexagon:  { hp: 320, xp: 200, radius: 40, height: 28, bump: 8, back: 60, colors: { top: "#7a80e6", side: "#474ca6" }, corners: 6 },
 };
-const GRID = 11;                        // 11 by 11 squares; the middle one stays empty
+// In the lake: more experience for the same work, and back within seconds
+Object.assign(shapeKinds, Object.fromEntries([
+  ["pebble", 70, 55, 20, 17, 2, 5], ["gem", 180, 150, 30, 23, 4, 9], ["crystal", 460, 420, 45, 32, 8, 16], ["heart", 1200, 1200, 66, 44, 12, 40],
+].map(([id, hp, xp, radius, height, bump, back]) => [id, { hp, xp, radius, height, bump, back, corners: 6, lake: true, colors: { top: "#b988f2", side: "#6b3fae" } }])));
+const lakeStock = [["heart", 1], ["crystal", 4], ["gem", 8], ["pebble", 14]]; // from the middle outward
+const GRID = 11;                        // 11 by 11 squares; the middle nine are the lake
 const PLOT = (HALF * 2 - 200) / GRID;
 const SHARD_SHARE = 0.3;                // a shard is worth this part of its shape, for whoever picks it up
 const SHARD_LIFE = 20;                  // seconds
 const BUMP_GAP = 0.5;                   // seconds between two crashes with the same thing
 
-for (const k of Object.values(shapeKinds)) {
+for (const [id, k] of Object.entries(shapeKinds)) {
+  k.id = id;
   // Drawn a little past the round hitbox at the corners, with the same area feel as the hitbox
   const reach = k.radius * (k.corners === 3 ? 1.3 : k.corners === 4 ? 1.2 : 1.06);
   k.outline = [];
@@ -36,16 +42,16 @@ const outbox = { hits: [], taken: [] }; // sent with the next state message
 function placeShape(s) {
   const kind = shapeKinds[s.kind];
   const rand = makeRandom(s.slot * 7919 + s.gen * 104729 + 17);
-  const room = PLOT / 2 - kind.radius - 12;
+  const room = kind.lake ? Math.max(0, 62 - kind.radius) : PLOT / 2 - kind.radius - 12;
   for (let tries = 0; tries < 40; tries++) {
     s.x = s.cx + (rand() * 2 - 1) * room;
     s.y = s.cy + (rand() * 2 - 1) * room;
     const r = kind.radius;
     const grassy = isInBush(s.x - r, s.y - r) || isInBush(s.x + r, s.y - r) || isInBush(s.x - r, s.y + r) || isInBush(s.x + r, s.y + r);
-    if (!grassy) break;
+    if (!grassy && !(!kind.lake && inLake(s.x, s.y, r + 24))) break;
   }
   s.angle = rand() * Math.PI * 2;
-  s.spin = (rand() < 0.5 ? -1 : 1) * (0.15 + rand() * 0.2);
+  s.spin = (rand() < 0.5 ? -1 : 1) * (0.15 + rand() * 0.2) * (kind.lake ? 0.5 : 1);
 }
 
 function resetShape(s, gen, hp, wait) {
@@ -60,7 +66,7 @@ function resetShape(s, gen, hp, wait) {
   const plots = [];
   const mid = (GRID - 1) / 2;
   for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
-    if (i === mid && j === mid) continue;
+    if (Math.max(Math.abs(i - mid), Math.abs(j - mid)) < 2) continue;
     plots.push({ cx: (i - mid) * PLOT, cy: (j - mid) * PLOT, ring: Math.max(Math.abs(i - mid), Math.abs(j - mid)), order: rand() });
   }
   plots.sort((a, b) => a.order - b.order);
@@ -75,6 +81,12 @@ function resetShape(s, gen, hp, wait) {
   };
   hexes.forEach((p) => add(p, "hexagon"));
   rest.forEach((p, n) => add(p, n < 16 ? "diamond" : n < 48 ? "triangle" : "square"));
+  // Each lake shape keeps to its own part of the water, spread like the seeds of a sunflower
+  const wet = lakeStock.flatMap(([kind, count]) => Array(count).fill(kind));
+  wet.forEach((kind, n) => {
+    const a = n * 2.39996, r = n && 155 + (lake.radius - 240) * Math.sqrt((n - 1) / (wet.length - 2));
+    add({ cx: Math.cos(a) * r, cy: Math.sin(a) * r }, kind);
+  });
 }
 
 const standing = (s) => s.wait <= 0;
@@ -94,7 +106,7 @@ function hurtShape(s, amount, mine) {
 
 function breakShape(s) {
   const k = shapeKinds[s.kind];
-  shatter(s, k.colors);
+  shatter(s, k.colors, k);
   playSound("break", s.x, s.y);
   // Experience is shared by damage dealt, so nobody can steal the last hit
   const earned = Math.round(k.xp * Math.min(1, s.mine / k.hp));
@@ -124,7 +136,7 @@ function receiveShapeNews(d) {
     if (!s || !isCount(gen) || !(amount > 0) || gen < s.gen) continue;
     if (gen > s.gen) resetShape(s, gen, s.maxHp, 0);
     s.wait = 0; // they can hit it, so it has already come back
-    hurtShape(s, Math.min(amount, 60), false);
+    hurtShape(s, Math.min(amount, 200), false);
   }
   if (Array.isArray(d.t)) for (const key of d.t.slice(0, 20)) takeShard(String(key).slice(0, 16));
 }
@@ -200,8 +212,9 @@ function updateShapes(dt) {
 function drawShape(s) {
   const k = shapeKinds[s.kind];
   if (s.grow < 1 || s.flash > 0.02) { drawSolid(s.x, s.y, s.angle, k, 1 - (1 - s.grow) ** 3, s.flash); return; }
-  const p = pictureOf(k, s.angle);
-  ctx.drawImage(p.canvas, s.x - p.left, Y(s.y) - p.up, p.w, p.h);
+  if (k.lake) drawRipples(s.x, s.y, s.radius + 4, 0.8);
+  const p = pictureOf(k, s.angle), bob = k.lake && !calmMotion.matches ? 1.5 * Math.sin(time * 1.6 + s.slot) : 0;
+  ctx.drawImage(p.canvas, s.x - p.left, Y(s.y) - p.up + bob, p.w, p.h);
 }
 
 // Resting shapes only turn, slowly. Each kind is painted once per step of its turn and reused, by
@@ -212,7 +225,7 @@ function pictureOf(k, angle) {
   const repeat = k.narrow ? Math.PI : Math.PI * 2 / k.corners;
   const step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP);
   const res = Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
-  const key = k.corners + (k.narrow ? "n" : "") + step + "/" + res;
+  const key = k.id + step + "/" + res;
   let p = pictures.all.get(key);
   if (p) return p;
   const reach = Math.max(...k.outline.map(([u, v]) => Math.hypot(u, v)));

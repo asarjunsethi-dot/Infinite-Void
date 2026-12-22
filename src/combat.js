@@ -10,6 +10,8 @@ const combat = {
   regenDelay: 3,     // seconds without shooting or being hit before health regenerates
   respawn: 3,        // seconds before you may come back
   shield: 1.5,       // seconds of protection after respawning, ends early if you shoot
+  rookie: 300,       // seconds of protection from other players for someone who starts at level 1. It works both
+                     // ways: under it you cannot hurt players either. Shapes and bots are not held back
 };
 
 Object.assign(player, { hp: combat.maxHp, respawnAt: 0, shieldUntil: 0, lastHurt: -10, lastShot: -10, flash: 0 });
@@ -22,8 +24,8 @@ const HEAL = "#7fe0b5";                 // the color of a number that was gained
 // Solid bodies the local player can bump into
 function solidBodies() {
   const list = [];
-  for (const r of net.remotes.values()) if (!r.dead) list.push(r);
-  for (const s of shapes) if (standing(s) && Math.abs(s.x - player.x) < 90 && Math.abs(s.y - player.y) < 90) list.push(s);
+  for (const r of foes()) if (!r.dead) list.push(r);
+  for (const s of shapes) if (standing(s) && Math.abs(s.x - player.x) < 110 && Math.abs(s.y - player.y) < 110) list.push(s);
   return list;
 }
 
@@ -67,6 +69,7 @@ function popup(target, amount, color) {
 
 // One of your pellets landed: tick marks at the cursor and a number, or "Blocked" on a shield
 function confirmHit(target, blocked, amount) {
+  blocked ||= player.rookie && !target.npc;
   if (blocked) {
     const recent = popups.find((p) => p.target === target && p.text);
     if (recent) recent.age = 0;
@@ -84,9 +87,11 @@ function kick(ent, dx, dy, amount) {
   ent.ky = (ent.ky || 0) + dy * amount;
 }
 
+// True when nothing this player or bot does can reach you
+const safeFrom = (id) => time < player.shieldUntil || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
 // quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false } = {}) {
-  if (player.dead || time < player.shieldUntil) return;
+  if (player.dead || safeFrom(byId)) return;
   const through = ignore ? amount : absorb(amount);
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
@@ -113,13 +118,14 @@ function knockOut(byId) {
   effects.fromAge = 9;
   playSound("down");
   input.auto = false;
-  shatter(player, playerColors[net.color]);
+  wreck(player, paintOf(net));
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
   net.send("down", { id: net.id, by: byId, lv: build.level });
   if (net.alone) { player.respawnAt = time + TEST_KEEP; return; } // test mode keeps the build
+  if (killer) marks.add(byId); // yours to hunt down
   loseProgress();
-  showKnockOut(killer, !byId);
+  showKnockOut(killer, !byId, String(byId).startsWith("b") && foeById(byId));
 }
 
 // A random clear spot anywhere in the arena. Grass, shapes and other tanks are never underneath, and
@@ -131,26 +137,29 @@ function clearSpot() {
   for (let i = 0; i < 400 || (!best && i < 5000); i++) {
     const x = (Math.random() * 2 - 1) * edge, y = (Math.random() * 2 - 1) * edge;
     // Grass is tall, so it also covers a tank that stands just behind it (further up the screen)
-    if (grassWithin(x - gap, y - gap, x + gap, y + gap + 40)) continue;
+    if (inLake(x, y, 160) || grassWithin(x - gap, y - gap, x + gap, y + gap + 40)) continue;
     // Broken shapes count too: they come back in a known place
     if (shapes.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius + gap)) continue;
     let near = Infinity;
     for (const r of net.remotes.values()) if (!r.dead) near = Math.min(near, Math.hypot((r.tx ?? r.x) - x, (r.ty ?? r.y) - y));
-    if (near < gap * 2) continue;
+    for (const b of bots.list) near = Math.min(near, Math.hypot(b.x - x, b.y - y) + 250); // out of their sight is enough
+    if (near < gap * 2 + 250) continue;
     if (near > SPAWN_FAR) return { x, y };
     if (!best || near > best.near) best = { x, y, near };
   }
-  return best || { x: 0, y: 0 };
+  return best || { x: HALF * 0.8, y: HALF * 0.8 };
 }
 
 // Enter the arena, for the first time or again
-function respawn() {
+function respawn(fresh) {
   const spot = clearSpot();
   player.vx = player.vy = 0;
   player.x = spot.x;
   player.y = spot.y;
   player.hp = tune.health;
   player.dead = false;
+  if (fresh) player.rookieUntil = net.alone ? 0 : time + combat.rookie;
+  player.rookie = time < player.rookieUntil;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
   releaseInput(); // a button still held must not break the new shield
@@ -187,21 +196,22 @@ function firstHit(p, x0, y0) {
   const reach = (e) => (e.radius || combat.radius) + combat.pelletRadius;
   const meets = (e) => !p.done?.has(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
   if (p.owner !== net.id && !player.dead && meets(player)) {
-    const safe = time < player.shieldUntil, amount = hitDamage(p, player);
+    const safe = safeFrom(p.owner), amount = hitDamage(p, player);
     touch(p, player);
     if (!safe) throwBack(p, player);
     hurtLocal(p.owner, p.dx, p.dy, amount, { through: p.parts?.includes("pierce") });
     if (!safe) landed(p, player, amount);
     return player;
   }
-  for (const r of net.remotes.values()) {
-    if (r.dead || r.id === p.owner || !meets(r)) continue;
+  for (const r of foes()) {
+    if (r.dead || r.id === p.owner || (p.npc && r.npc) || !meets(r)) continue;
     // The other player's own game applies the damage; show the hit here right away
     const amount = hitDamage(p, r);
     touch(p, r);
     if (!r.shield) { r.flash = 1; kick(r, p.dx, p.dy, 3); throwBack(p, r); }
     if (p.owner === net.id) confirmHit(r, r.shield, amount);
-    if (!r.shield) landed(p, r, amount);
+    if (!r.shield && !(p.owner === net.id && player.rookie && !r.npc)) landed(p, r, amount);
+    if (p.owner === net.id && r.npc) hurtBot(r, amount);
     return r;
   }
   const s = shapes.find((s) => standing(s) && Math.abs(s.x - p.x) < 120 && Math.abs(s.y - p.y) < 120 && meets(s));
@@ -233,6 +243,7 @@ function updateCrashes() {
     } else {
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
+      if (b.npc) hurtBot(b, tune.body);
       hurtLocal(b.id, -nx, -ny, (b.body || 4) * soft);
     }
   }
@@ -249,6 +260,10 @@ function turnBody(e, dt) {
 }
 
 function updateCombat(dt) {
+  if (player.rookie && time >= player.rookieUntil) {
+    player.rookie = false;
+    if (!player.dead) { showBanner("Shield gone"); ring(player.x, player.y, "#8fd3ff", 90, 0.6); }
+  }
   updateCrashes();
   // Regeneration after a quiet spell, like Brawl Stars
   const quiet = Math.min(time - player.lastHurt, time - player.lastShot);
@@ -259,7 +274,7 @@ function updateCombat(dt) {
   const fade = Math.exp(-8 * dt);
   const settle = Math.exp(-16 * dt);
   const spent = Math.exp(-30 * dt);
-  for (const e of [player, ...net.remotes.values()]) {
+  for (const e of everyone()) {
     e.flash = (e.flash || 0) * fade;
     e.muzzle = (e.muzzle || 0) * spent;
     e.kx = (e.kx || 0) * settle;
@@ -326,12 +341,15 @@ function drawLabels() {
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
     drawNameTag(e, (e.name || "Player") + (e.level ? ` · ${e.level}` : ""));
+    if (marks.has(e.id)) drawMarkSign(e);
   }
+  for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) drawHealthBar(b, BAR_DROP - combat.radius + b.radius);
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) drawHealthBar(s, s.radius + 14);
 }
 
 function drawShield(e) {
-  const a = 0.35 + 0.25 * Math.sin(time * 18);
+  // The short one flickers. The long one of a new player is calm, because it stays
+  const a = e.rookie ? 0.45 : 0.35 + 0.25 * Math.sin(time * 18);
   ctx.strokeStyle = `rgba(143, 211, 255, ${a.toFixed(3)})`;
   ctx.fillStyle = "rgba(143, 211, 255, 0.1)";
   ctx.lineWidth = 2;
@@ -343,6 +361,7 @@ function drawShield(e) {
 }
 
 function drawPopups() {
+  if (!prefs.numbers) return;
   ctx.font = "bold 13px system-ui, sans-serif";
   for (const p of popups) {
     // Right of the block, between the heights of the name and the bar

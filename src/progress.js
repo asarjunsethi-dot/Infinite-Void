@@ -9,7 +9,7 @@ const MAX_LEVEL = 40;
 const MAX_RANK = 6;
 const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
 const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level
-const knockOutXp = (level) => 60 + 40 * level;           // what a player of this level is worth
+const knockOutXp = (level) => Math.round(60 + 40 * level + 1.5 * level * level); // what a player of this level is worth (bounty in board.js adds to it)
 
 // effect: what n ranks do to the numbers of class c. note: the one line shown with the skill tree
 const statList = [
@@ -23,7 +23,7 @@ const statList = [
     effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.08 * n)), regen: c.regen * (1 + 0.15 * n) }),
     note: (t) => `${t.health} health` },
   { id: "speed", name: "Speed",
-    effect: (n, c) => ({ speed: c.speed * (1 + 0.06 * n), pellet: c.pellet * (1 + 0.08 * n) }),
+    effect: (n, c) => ({ speed: c.speed * (1 + 0.07 * n), pellet: c.pellet * (1 + 0.08 * n) }),
     note: (t) => `${Math.round(t.speed)}, faster shots` },
 ];
 
@@ -36,7 +36,7 @@ const mostGain = (key) => {
   return 1;
 };
 
-const build = { level: 1, xp: 0, points: 0, stats: {} };
+const build = { level: 1, xp: 0, points: 0, stats: {}, score: 0 }; // score: all experience of this run, for the leaderboard
 const tune = {};
 
 function applyBuild() {
@@ -75,7 +75,9 @@ function testRank(id, rank) {
 }
 
 function gainXp(amount) {
-  if (amount <= 0 || build.level >= MAX_LEVEL) return;
+  if (amount <= 0) return;
+  build.score += Math.round(amount);
+  if (build.level >= MAX_LEVEL) return;
   build.xp += amount;
   const from = build.level;
   while (build.level < MAX_LEVEL && build.xp >= levelCost(build.level)) build.xp -= levelCost(build.level++);
@@ -88,7 +90,10 @@ function gainXp(amount) {
 }
 
 // Knocked out: half the level, with every point free to spend again. Going home starts over at level 1.
-const loseProgress = () => setLevel(Math.max(1, Math.floor(build.level / 2)));
+function loseProgress() {
+  build.score = Math.floor(build.score / 2);
+  setLevel(Math.max(1, Math.floor(build.level / 2)));
+}
 function setLevel(level) {
   build.level = level;
   build.xp = 0;
