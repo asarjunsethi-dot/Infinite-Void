@@ -122,7 +122,6 @@ function knockOut(byId) {
   player.respawnAt = time + combat.respawn;
   const killer = net.remotes.get(byId);
   net.send("down", { id: net.id, by: byId, lv: build.level });
-  if (net.alone) { player.respawnAt = time + TEST_KEEP; return; } // test mode keeps the build
   if (killer) marks.add(byId); // yours to hunt down
   loseProgress();
   showKnockOut(killer, !byId, String(byId).startsWith("b") && foeById(byId));
@@ -158,7 +157,7 @@ function respawn(fresh) {
   player.y = spot.y;
   player.hp = tune.health;
   player.dead = false;
-  if (fresh) player.rookieUntil = net.alone ? 0 : time + combat.rookie;
+  if (fresh) player.rookieUntil = time + combat.rookie;
   player.rookie = time < player.rookieUntil;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
@@ -338,15 +337,39 @@ function drawNameTag(e, name) {
   ctx.textAlign = "start";
 }
 
+// How close someone is to freezing: a ring above the name that fills with every icicle, empties again when no
+// more arrive (frostOf), and runs down while they are frozen
+function drawFrostSign(e, y) {
+  const held = heldNow(e), part = held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
+  if (part < 0.03) return;
+  const r = 7;
+  ctx.globalAlpha = Math.min(1, part * 6);
+  ctx.beginPath();
+  ctx.arc(e.x, y, r + 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(12, 13, 16, 0.75)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(e.x, y, r - 1, -Math.PI / 2, (part * 2 - 0.5) * Math.PI);
+  ctx.lineCap = "butt";
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = held ? "#ffffff" : "#6fc3ff";
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 // Names and bars are drawn after the grass and blocks, so they are never cut in half
 function drawLabels() {
   const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r) && nearCamera(r.x, r.y, 80));
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
     drawNameTag(e, (e.name || "Player") + (e.level ? ` · ${e.level}` : ""));
+    drawFrostSign(e, Y(e.y, player.height + NAME_LIFT) - 22);
     if (marks.has(e.id)) drawMarkSign(e);
   }
-  for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) drawHealthBar(b, BAR_DROP - combat.radius + b.radius);
+  for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) {
+    drawHealthBar(b, BAR_DROP - combat.radius + b.radius);
+    drawFrostSign(b, Y(b.y, player.height + NAME_LIFT));
+  }
   for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) drawHealthBar(s, s.radius + 14);
 }
 
@@ -370,7 +393,7 @@ function drawPopups() {
   for (const p of popups) {
     // Right of the block, between the heights of the name and the bar
     const gained = p.color === HEAL; // on the left, so it never covers what was lost
-    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, (lingering.includes(p.color) ? -12 : 4) + p.age * 30);
+    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, (lingering.includes(p.color) ? -26 : 4) + p.age * 30);
     ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
     const text = p.text || (gained ? "+" : "-") + Math.round(p.amount);

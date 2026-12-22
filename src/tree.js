@@ -15,10 +15,10 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     // Picks this part, when it is the next step of your path
     button.addEventListener("click", () => {
       button.blur();
-      path = pathOf(path);
-      if (net.alone) testBuild(player.cls, path);
-      else if (nodeState(path) === "now" && (!input.touch || treeTapped === path.join())) evolve(path.at(-1));
-      treeTapped = path.join(); // a thumb cannot point, so its first tap only reads
+      const to = pathOf(path);
+      if (isTester()) testBuild(player.cls, to);
+      else if (nodeState(to) === "now" && (!input.touch || treeTapped === to.join())) evolve(to.at(-1));
+      treeTapped = to.join(); // a thumb cannot point, so its first tap only reads
     });
     tree.append(button);
     treeNodes.push({ get path() { return pathOf(path); }, button });
@@ -58,7 +58,7 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   tree.append(note);
 }
 let treeTapped = "";
-// An element stands below whatever was chosen before it. In test mode missing choices are filled in
+// An element stands below whatever was chosen before it. For the tester missing choices are filled in
 function pathOf(path) {
   if (path[0] !== "element") return path;
   const evo = player.evo;
@@ -77,9 +77,8 @@ for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) =>
 // "on" chosen, "now" can be picked, "later" still possible, "lost" passed over
 function nodeState(path) {
   const evo = player.evo;
-  if (path.some((choice, i) => i < evo.length && evo[i] !== choice)) return net.alone ? "later" : "lost";
+  if (path.some((choice, i) => i < evo.length && evo[i] !== choice)) return isTester() ? "later" : "lost";
   if (path.length <= evo.length) return "on";
-  if (net.alone) return "later";
   return path.length === evo.length + 1 && pendingEvolution() ? "now" : "later";
 }
 
@@ -95,7 +94,7 @@ function updateTree() {
   if (!input.help) { treePreview = null; treeTapped = ""; return; }
   const id = classOf(player).id;
   const partAt = (path) => partList[nextParts(id, path.slice(0, -1))[path.at(-1)]];
-  set("treeState", [id, player.evo, net.alone, !!pendingEvolution()].join("/"), () => {
+  set("treeState", [id, player.evo, isTester(), !!pendingEvolution()].join("/"), () => {
     for (const { path, button, wire } of treeNodes) {
       const state = nodeState(path);
       if (wire) { wire.setAttribute("class", state); continue; }
@@ -108,7 +107,7 @@ function updateTree() {
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
-  const again = input.touch && !net.alone && treePreview && nodeState(treePreview) === "now";
+  const again = input.touch && !isTester() && treePreview && nodeState(treePreview) === "now";
   set("treeNote", [id, shownPath, again].join("/"), () => {
     const [line, cost, more] = el("treeNote").children;
     line.textContent = shownPath.length ? partAt(shownPath).line : classOf(player).line;

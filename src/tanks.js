@@ -110,7 +110,7 @@ function tankPicture(key, far, up, paint, tint) {
 }
 
 // Paints one half at (x, y), height z in the middle of it. paint(angle, shadow) does the work when there is no picture yet
-const ICE_TINT = "#a0dcff", FLASH_TINT = "#ffffff";
+const ICE_TINT = "#a0dcff", HOT_TINT = "#ff5a1f", FLASH_TINT = "#ffffff";
 function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
   if (tankPictures.off) {
     ctx.save();
@@ -143,10 +143,13 @@ function paintBlock(p, colors) {
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
   const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "," + (colors.alloy || 0) + "|";
   const tints = [];
-  if (time < p.chillUntil) tints.push([ICE_TINT, 0.4]); // slowed by cold
+  const cold = time < p.chillUntil ? 0.4 : 0.35 * frostOf(p);
+  if (cold > 0.02) tints.push([ICE_TINT, cold]); // slowed by cold
+  if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);
 
   paintAura(p, x, y, true);
+  paintFrost(p, x, y, true);
   paintJets(p, c, mount, true);
   // The body is only ten high, so its lean needs few steps
   const sx = Math.round(lx / 2) * 2, sy = Math.round(ly / 2) * 2;
@@ -166,7 +169,7 @@ function paintBlock(p, colors) {
     drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, c.element ? elementLook[c.element].streak : "#ffe2a0", 0.9 * p.muzzle);
   }
   paintBurning(p, x, y, c.size / 2 + 3);
-  paintFrost(p, x, y);
+  paintFrost(p, x, y, false);
   paintAura(p, x, y, false);
   paintBubble(p, c, x, y);
 }

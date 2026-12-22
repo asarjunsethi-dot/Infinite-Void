@@ -161,12 +161,13 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.32", "Molten fire, icebergs"],
   ["0.31", "Full screen, and a calmer screen while you fight"],
   ["0.30", "Elements change every shot"],
   ["0.29", "The lake, bots, leaderboard, revenge"],
   ["0.28", "Four elements at level 40"],
   ["0.27", "Every part belongs to one class"],
-  ["0.26", "Test mode"],
+  ["0.26", "Points can be saved up"],
   ["0.23", "Evolutions and the skill tree"],
   ["0.16", "Four classes"],
   ["0.14", "Shapes, experience and levels"],
@@ -193,7 +194,6 @@ function showScreen(id) {
 // Home: leave the arena and start over, free to pick another tank
 function openTitle() {
   if (phase === "play") net.send("bye", { id: net.id });
-  stopTest();
   phase = "title";
   player.away = player.dead = true;
   setLevel(1);
@@ -214,7 +214,7 @@ function enterArena(firstLife) {
   respawn(firstLife);
   const target = [...marks].map((id) => net.remotes.get(id)?.name).filter(Boolean).at(-1);
   if (target && !firstLife) showBanner(`Revenge: ${target} is marked`, 4);
-  if (!net.alone) startHint();
+  startHint();
   showScreen(null);
 }
 
@@ -229,7 +229,7 @@ const isOutside = (e) => {
   return e.target === e.currentTarget && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
 };
 for (const id of ["custom", "history"]) el(id).addEventListener("click", (e) => { if (isOutside(e)) el(id).close(); });
-const canReturn = () => !net.alone && phase === "play" && player.dead && time >= player.respawnAt;
+const canReturn = () => phase === "play" && player.dead && time >= player.respawnAt;
 
 // Keys on the screens: 1 to 4 choose a class on the title, Enter or Space starts or respawns
 addEventListener("keydown", (e) => {
@@ -276,7 +276,7 @@ function updateScreens(dt) {
       paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), el("customTank").clientHeight / 80, 14);
     }
   }
-  if (phase === "play" && player.dead && !net.alone) {
+  if (phase === "play" && player.dead) {
     const left = player.respawnAt - time;
     set("respawnReady", left <= 0, (ready) => { el("respawn").disabled = !ready; });
     set("wait", (100 * Math.min(1, 1 - left / combat.respawn)).toFixed(0), (v) => el("respawn").style.setProperty("--done", v + "%"));

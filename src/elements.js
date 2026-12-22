@@ -27,8 +27,8 @@ function ignite(e, by, amount) {
 const aflame = (e) => time < e.aflameUntil;
 
 // ---------- Water ----------
-// Frost runs from 0 to 1. It slows a little on the way, melts when no more is added, and at 1 the target is
-// frozen: it cannot move for a moment and shoots slower. After that it cannot be frozen again at once.
+// Frost runs from 0 to 1. It slows a little on the way, melts when no more is added (the slowing goes with it), and at 1 the
+// target is frozen: it cannot move for a moment and shoots slower. After that it cannot be frozen again at once.
 // Players decide this for themselves and tell the others (net.js); bots are worked out by every game.
 const frostOf = (e) => (e.frost ? Math.max(0, e.frost - Math.max(0, time - e.frostAt - partList.water.freeze.keep) * partList.water.freeze.melt) : 0);
 const heldNow = (e) => time < e.heldUntil;
@@ -142,18 +142,26 @@ function artOf(key, w, h, draw) {
   return picture;
 }
 const blob = (g, points, color) => { g.fillStyle = color; g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.closePath(); g.fill(); };
-// A flame pointing up from the floor, with its foot in the middle of the picture's lower edge
-const flameArt = () => artOf("flame", 20, 28, (g) => {
-  for (const [w, h, color] of [[16, 26, "#ff5a1f"], [11, 18, "#ff9a3c"], [6.5, 11, "#ffe08a"]]) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(1, 13 - h);
-    g.quadraticCurveTo(w * 0.75, 13 - h * 0.3, w * 0.45, 11);
-    g.quadraticCurveTo(0, 15, -w * 0.45, 11);
-    g.quadraticCurveTo(-w * 0.75, 13 - h * 0.35, 1, 13 - h);
-    g.fill();
-  }
+// A soft cloud: smoke, and the cold mist around ice
+const puffArt = (color) => artOf("puff" + color, 24, 24, (g) => {
+  const soft = g.createRadialGradient(0, 0, 0, 0, 0, 12);
+  soft.addColorStop(0, color + "cc");
+  soft.addColorStop(0.5, color + "66");
+  soft.addColorStop(1, color + "00");
+  g.fillStyle = soft;
+  g.fillRect(-12, -12, 24, 24);
 });
+const SMOKE = "#8b8f9c", MIST = "#d5efff";
+// Clouds leaving a spot on the screen one after the other. rise: how far up they go, wide: how far apart
+function puffs(x, y, count, wide, rise, size, color, strength) {
+  const now = calmMotion.matches ? 0.4 : time, before = ctx.globalAlpha, picture = puffArt(color);
+  for (let i = 0; i < count; i++) {
+    const up = (now * 0.55 + i / count) % 1, s = size * (0.6 + up);
+    ctx.globalAlpha = before * strength * Math.sin(Math.PI * up);
+    ctx.drawImage(picture, x + Math.sin(i * 2.4 + 1) * wide * (0.6 + 0.4 * up) + 3 * Math.sin(up * 4 + i) - s / 2, y - rise * up - s / 2, s, s);
+  }
+  ctx.globalAlpha = before;
+}
 // Rocks are lit from the upper left whichever way they are turned, so each step of the turn has its own picture
 const ROCK_TURNS = 10;
 const rockArt = (turn) => artOf("rock" + turn, 20, 20, (g) => {
@@ -167,15 +175,15 @@ const rockArt = (turn) => artOf("rock" + turn, 20, 20, (g) => {
 });
 // Shots point to the right
 const shotArt = {
+  // A molten drop: round in front, drawn out to a point behind
   flame: () => artOf("fireShot", 40, 18, (g) => {
-    for (const [head, tail, wide, color] of [[11, -19, 7.5, "#ff5a1f"], [9, -10, 5.4, "#ff9a3c"], [7.5, -3, 3.3, "#fff0b8"]]) {
+    for (const [r, tail, color] of [[7.5, -19, "#ff5a1f"], [5.6, -10, "#ff9a3c"], [3.6, -2, "#fff3cf"]]) {
       g.fillStyle = color;
       g.beginPath();
       g.moveTo(tail, 0);
-      g.quadraticCurveTo(tail * 0.35, -wide * 0.55, head * 0.3, -wide);
-      g.quadraticCurveTo(head, -wide * 0.8, head, 0);
-      g.quadraticCurveTo(head, wide * 0.8, head * 0.3, wide);
-      g.quadraticCurveTo(tail * 0.35, wide * 0.55, tail, 0);
+      g.lineTo(6, -r);
+      g.arc(6, 0, r, -Math.PI / 2, Math.PI / 2);
+      g.closePath();
       g.fill();
     }
   }),
@@ -211,7 +219,7 @@ function drawElementShot(p, x, y, size) {
   ctx.restore();
 }
 
-// One flame, standing on the floor at (x, y): a pointed drop with a bright heart
+// One flame of the fire trail (evolve.js), standing on the floor at (x, y): a pointed drop with a bright heart
 function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
   const before = ctx.globalAlpha;
   for (const [w, h, color] of [[wide, high, outer], [wide * 0.5, high * 0.58, inner]]) {
@@ -225,10 +233,6 @@ function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
     ctx.fill();
   }
   ctx.globalAlpha = before;
-}
-function drawFlame(x, y, high) {
-  const wide = high * 20 / 28;
-  ctx.drawImage(flameArt(), x - wide / 2, y - high * 0.93, wide, high);
 }
 
 // ---------- Auras ----------
@@ -261,7 +265,10 @@ function ribbon(x, y, head, long, wide, color, height, back) {
 
 // The bits: how each element moves off its ribbon. up runs from 0 to 1 while a bit rises and fades
 const auraBits = {
-  flame: (x, y, i, up) => drawFlame(x, y + 2 - up * 12, (12 + 5 * (i % 2)) * (1 - 0.65 * up)),
+  flame: (x, y, i, up) => { // a glowing drop, with a breath of smoke above every other one
+    if (i % 2) puffs(x, y - 6, 1, 0, 16, 13, SMOKE, 0.4);
+    drawGlow(x, y - up * 8, 7 * (1 - up * 0.6), "#ffb347", 0.9 * ctx.globalAlpha);
+  },
   earth: (x, y, i, up, now) => {
     const s = 9 + 3 * (i % 3), turn = Math.floor((now * 0.6 + i * 0.3) * ROCK_TURNS) % ROCK_TURNS;
     ctx.drawImage(rockArt(turn), x - s / 2, y - s / 2 - 3 - 5 * Math.sin(Math.PI * up), s, s);
@@ -320,30 +327,59 @@ function paintAura(p, x, y, back) {
 }
 
 // ---------- What it looks like on whoever was hit ----------
-// Ice that grows around the foot of a tank as frost builds up, and stands high once it is frozen
-function paintFrost(p, x, y) {
-  const held = heldNow(p), frost = held ? 1 : frostOf(p);
-  if (frost < 0.05) return;
-  const r = (p.radius || combat.radius) + 4, high = held ? 30 * Math.min(1, (p.heldUntil - time) * 6) : 4 + 13 * frost;
-  for (let i = 0; i < 7; i++) {
-    const a = 0.1 + i * 0.49, tall = high * (i % 2 ? 1 : 0.72);
-    drawSpike(x + Math.cos(a) * r, y + Math.sin(a) * r, held ? 13 : 5 + 6 * frost, tall);
+// Frost on the way only tints a tank (tanks.js) and fills the ring above it (drawFrostSign in combat.js).
+// Frozen, it stands inside an iceberg: a dark back behind it, clear facets in front
+const bergArt = (back) => artOf("berg" + back, 84, 96, (g) => {
+  g.translate(0, 18);
+  if (back) { blob(g, [[-35, 8], [-31, -26], [-20, -34], [-9, -58], [6, -38], [18, -47], [33, -16], [36, 8], [14, 22], [-15, 22]], "#3f86c2"); return; }
+  blob(g, [[-36, 12], [-31, -26], [-19, -14], [-15, 25]], "#d8f2ff");
+  blob(g, [[-31, -26], [-20, -34], [-9, -58], [-1, -10], [-2, 29], [-15, 25], [-19, -14]], "#a5dafa");
+  blob(g, [[-9, -58], [6, -34], [13, -4], [14, 26], [-2, 29], [-1, -10]], "#69b3ea");
+  blob(g, [[6, -34], [18, -47], [21, -8], [13, -4]], "#c8eaff");
+  blob(g, [[18, -47], [33, -16], [36, 12], [14, 26], [13, -4], [21, -8]], "#4c9bd8");
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 1.4;
+  for (const line of [[[-9, -58], [-1, -10], [-2, 29]], [[18, -47], [21, -8], [13, -4], [6, -34]], [[-31, -26], [-19, -14], [-15, 25]]]) {
+    g.beginPath();
+    for (const [x, y] of line) g.lineTo(x, y);
+    g.stroke();
   }
-}
-// A spike of ice: a lit half and a dark half
-function drawSpike(x, y, wide, high) {
-  const low = Y(y), top = low - high, before = ctx.globalAlpha;
-  ctx.globalAlpha = before * 0.88;
-  blob(ctx, [[x - wide / 2, low], [x, low + wide * 0.22], [x + wide / 2, low], [x + wide * 0.08, top]], "#5aaeea");
-  blob(ctx, [[x - wide / 2, low], [x, low + wide * 0.22], [x + wide * 0.08, top]], "#d5f0ff");
+});
+function paintFrost(p, x, y, back) {
+  if (!heldNow(p)) {
+    // It breaks: once, and not for a tank that comes back later
+    if (p.iced && !p.dead && time - p.heldUntil < 0.3) { burstBits("water", p.x, p.y, 0, 0, 16); ring(p.x, p.y, "#d5efff", 60, 0.35); }
+    p.iced = false;
+    return;
+  }
+  p.iced = true;
+  // Shoots up from the floor at once
+  const size = (p.radius || combat.radius) / 22, grown = 0.45 + 0.55 * Math.min(1, (partList.water.freeze.hold - (p.heldUntil - time)) * 9);
+  const w = 84 * size, h = 88 * size, foot = Y(y) + 6, before = ctx.globalAlpha;
+  ctx.globalAlpha = before * (back ? 0.75 : 0.62);
+  ctx.drawImage(bergArt(back), x - w / 2, foot - h * 0.75 * grown, w, h * grown);
   ctx.globalAlpha = before;
+  if (!back) puffs(x, Y(y) + 14, 5, 34 * size, 12, 24, MIST, 0.5);
 }
-// Flames on something that burns
+// Molten: heat at the foot of what burns, a line of melting metal around it, and a little smoke.
+// Tanks also get a hot tint (tanks.js), light enough to still tell whose tank it is
 function paintBurning(e, x, y, r) {
   if (!aflame(e)) return;
-  const left = Math.min(1, (e.aflameUntil - time) * 2.5);
-  for (let i = 0; i < 5; i++) {
-    const a = 0.3 + i * 0.64, high = (17 + 5 * Math.sin(time * 13 + i * 2.1)) * left;
-    drawFlame(x + Math.cos(a) * r, Y(y + Math.sin(a) * r * 0.9, i % 2 ? 6 : 2), high);
+  const left = Math.min(1, (e.aflameUntil - time) * 2.5), now = calmMotion.matches ? 0.4 : time, before = ctx.globalAlpha;
+  drawGlow(x, Y(y) + 6, r * 1.6, "#ff5a1f", (0.42 + 0.1 * Math.sin(now * 9)) * left * before);
+  ctx.beginPath();
+  for (let i = 0; i <= 16; i++) {
+    const a = i / 16 * 3.5 - 0.18, far = r * 1.1 + 1.6 * Math.sin(a * 7 + now * 6);
+    ctx.lineTo(x + Math.cos(a) * far, Y(y + Math.sin(a) * far, 1));
   }
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [wide, color, strength] of [[7, "#ff4a14", 0.5], [3.4, "#ff9a2e", 1], [1.3, "#fff0b8", 1]]) {
+    ctx.globalAlpha = before * left * strength;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = wide;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = before * left;
+  puffs(x, Y(y, 16), 3, r * 0.6, 34, 24, SMOKE, 0.75);
+  ctx.globalAlpha = before;
 }

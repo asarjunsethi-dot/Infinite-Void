@@ -45,7 +45,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
-| `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, ice and flames on targets. Numbers are in `partList` |
+| `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
 | `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
@@ -54,7 +54,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/skins.js` | Stamps (turret roof and body sides) and alloys (`alloy` and `stamp` on a solid in `drawPrism`) |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
-| `src/test.js` | Test mode: `startTest`, `testBuild`, `stopTest`. `net.alone` cuts off all messages; shapes are put back on leaving |
+| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
@@ -124,7 +124,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   edges, icons, health number or control list. Controls live in the settings, behind the gear. One hint line shows in a
   player's first life only (`startHint` in `hud.js`, 0.25.0).
 - Title: four tanks, one tradeoff `line`, four plain bars (removed in 0.24.0, brought back at the user's request in 0.26.0: keep them),
-  name, Play, Customize and Test mode as plain words, version at the bottom. No cards or percentages. Colors live only in the
+  name, Play, Customize as a plain word, version at the bottom. No cards or percentages. Colors live only in the
   customize window (`<dialog id="custom">`), never on the title.
 - Knocked out: name, Respawn (same class, half the level), Home (level 1, choose everything again), and the
   level under each. Pictures and a life summary were tried twice and removed. No class choice there.
@@ -147,7 +147,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Rocket boost is passive (asked by the user in 0.28.0).
 - The bubble is faint while it refills and solid only when full (asked by the user).
 - Upgrades (0.26.0): points are saved up; stat tiles leave after 5 seconds unused (asked by the user in 0.31.0), evolution cards after 8, `#points` stays, U brings them back.
-  The open skill tree hides the tiles and their keys do nothing (0.31.0), in test mode too.
+  The open skill tree hides the tiles and their keys do nothing (0.31.0).
 - Full screen (0.31.0) is a switch in the settings and never saved, because browsers only allow it after a click.
 - Skill tree (0.27.0, the user asked twice for less): names, thin lines, one picture, one line of text for the part pointed at.
 - Parts must stay unique to a class and a branch (asked by the user in 0.27.0). Never share one between classes.
@@ -162,7 +162,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   shield timer drops it. It continues after a knock out and starts again only from Home.
 - Marks end when you get revenge, go Home or the other leaves. A marked player is on your map even while hidden in grass.
 - Bots have one host: the lowest id in the arena, or whoever already does it. It is kept while heard, handed over after 1.5 seconds.
-  No bots in test mode. Bots are not shown on the map.
+  Bots are not shown on the map.
 - Turrets and drones leave shapes alone after 30 seconds without a hand on the controls (`IDLE`), so nobody levels while away.
 - Patterns were removed for stamps at the user's request. The online count is a sign with a number, top left. The version is at the
   bottom right and opens a short history (`updates` in `screens.js`: add a line for each larger update).
@@ -173,6 +173,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Frozen tanks can still shoot, but slower, and are safe from ice for a moment after. The victim's game decides about frost (`f`, `z` in state).
 - Leaderboard: the best five only (asked by the user), so you may not be on it.
 - Pictures are stored at the size they are shown. Shrinking larger ones is slow in Safari, and copies that are turned cost more.
+
+- 0.32.0: no pictures of flames for Fire; the user chose Molten from three looks. The ring above enemies (`drawFrostSign` in `combat.js`) shows
+  frost, a full ring means an iceberg (asked by the user). Only enemies have the ring; you read "Slowed" and "Frozen" above your own bar.
+- 0.32.0: the user asked to replace test mode with tools for the name Arjun, inside the real arena. The name is public and no lock: others can copy it.
+  The user was told. A tester raises their level with the parts, because other players believe no more parts than a level allows.
 
 ## Multiplayer setup
 
@@ -253,12 +258,17 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-22 (0.31.0): local mode, Chromium: tiles after 5 seconds, tree hiding them, test mode, emulated phone both ways up, full screen on, off,
   refused and with the settings window open. Full screen was not tried in Firefox, Safari or on a real phone.
 
+- 2026-12-22 (0.32.0): local mode: ring filling, emptying and slowing with it, iceberg on players and both kinds of bots, burning, tester tools by mouse and
+  emulated phone and their absence for others, 72 builds. Real server (test channel, two browsers): all four elements, freezing agrees. Eight tanks
+  that all burn cost about 4 ms more per frame than in 0.31.0 without a graphics card, frozen ones 7 ms less (noisy).
+
 ## Open items
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
 - Not simulated: how hard the lake bots are, and how fast the lake gives levels.
 - Elements by simulation (0.30.0): 41 to 59 percent against each other, except Water on a Tank (30). How much easier a frozen tank is to hit is an
   assumption in `tools/balance.js`, and the pieces of rocks are not simulated.
+- Anyone who plays as Arjun has the tester tools. A real lock needs checks on a server.
 - Server side checks against cheating. A changed game could pose as the host of the bots.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: damage and fire rate tuning if fights
