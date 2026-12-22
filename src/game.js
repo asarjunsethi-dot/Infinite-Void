@@ -479,6 +479,7 @@ function frame(now) {
   updateView(dt);
   updateHud();
   updateScreens(dt);
+  updateMusic();
 
   // Behind the title the arena is dim and drifts slowly, so painting every second frame is enough
   if (phase === "title" && frames % 2) { requestAnimationFrame(frame); return; }

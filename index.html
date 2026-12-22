@@ -80,7 +80,10 @@
 
   <dialog tabindex="-1" id="settings" aria-label="Settings">
     <div id="mainPage">
-      <label class="row">Volume<input id="volume" type="range" min="0" max="100" step="5" /></label>
+      <div id="levels">
+        <label class="row">Volume<input id="volume" class="slider" type="range" min="0" max="100" step="5" /></label>
+        <label class="row">Music<input id="music" class="slider" type="range" min="0" max="100" step="5" /></label>
+      </div>
       <div id="choices"></div>
       <button id="openKeys" class="row link" type="button">Controls</button>
       <p id="touchNote">For full screen: Share, then Add to Home Screen.</p>
@@ -118,6 +121,7 @@
   <script data-game src="src/net.js"></script>
   <script data-game src="src/skins.js"></script>
   <script data-game src="src/sound.js"></script>
+  <script data-game src="src/music.js"></script>
   <script data-game src="src/combat.js"></script>
   <script data-game src="src/lake.js"></script>
   <script data-game src="src/bushes.js"></script>

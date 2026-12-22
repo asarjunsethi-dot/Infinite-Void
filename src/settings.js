@@ -167,8 +167,9 @@ if (canFull) {
   });
 }
 
-const showVolume = () => { el("volume").value = prefs.volume; el("volume").style.setProperty("--done", prefs.volume + "%"); };
+const showVolume = () => { for (const k of ["volume", "music"]) { el(k).value = prefs[k]; el(k).style.setProperty("--done", prefs[k] + "%"); } };
 el("volume").addEventListener("input", (e) => { setVolume(+e.target.value); showVolume(); });
+el("music").addEventListener("input", (e) => { setMusic(+e.target.value); showVolume(); });
 el("volume").addEventListener("change", () => playSound("pick"));
 
 function showPage(keyPage) {

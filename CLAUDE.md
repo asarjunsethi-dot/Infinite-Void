@@ -62,6 +62,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
+| `src/songs.js` | The three songs as notes (`songs`), the instruments and drums, and the synthesizer (`makeSong`). Runs as a worker; not in `index.html` on purpose. All its names are wrapped, only `songBook` is seen outside |
+| `src/music.js` | Which song is heard (`places`, `songFor`), the change between songs, `musicLoudness`, `setMusic` |
+| `tools/songs.js` | `node tools/songs.js folder`: writes the songs as sound files and reports a part whose bars do not add up |
 | `src/mobile.js` | Phones and tablets: sticks, tap to shoot, `thumbAim`, aim help, camera lean (`thumbLook`), taps of a second finger, vibration, full screen on Play. `setTouch` switches `input.touch` and `body.mobile` |
 | `src/mobile.css` | The whole layout for touch, only under `.mobile`. Computers never see it |
 | `manifest.json`, `src/icon.png` | For adding the game to a Home Screen |
@@ -231,6 +234,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 - `worthKeeping` in `tanks.js`: about 1800 pictures of tanks fit, a crowd needs 5000. Storing all of them makes the store repaint without end.
 - A part must not act before others know of it: `settleIn` in `evolve.js`.
 
+- 0.40.0 (the user asked for three unique songs that loop; which song plays where was my choice): title Adrift, arena Charcoal, lake Undertow. Written as notes,
+  no files, like all other sound. The lake song starts 160 units from the shore and ends at 420, so it never flips. Music goes past the compressor of the effects, or shots would pump it.
+  Making a song blocks for up to 260 ms at once, so it runs in a worker; `askForSongs` has a slower way in small pieces for pages that forbid workers.
+  All songs are brought to the same loudness, so a change to a part never needs a change of volume.
+
+- 0.40.1: the user asked for a new melody for Undertow and named no change for Adrift and Charcoal.
+
 ## Multiplayer setup
 
 - Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-13`.
@@ -350,7 +360,12 @@ Current version: see the top entry of `CHANGELOG.md`.
   fell from 163 to 12 per 100 frames, 46 on a phone. Pictures painted in a turning crowd: about 2000 to 600 in 200 frames; the slowest 5 percent of frames 16 to 13 ms (desktop), 22 to 18 (phone size),
   the average only 3 percent better, without a graphics card. All 16 master forms locally and on the real server (test channel), climbs, 104 builds, bots, touch, tester again. Chromium only, no real phone or Safari.
 
+- 2026-12-22 (0.40.0): local mode, Chromium: each song in its place, places kept, quick changes, knocked out, home, music off, mute, hidden tab, old saved choices, no workers and failing workers,
+  no gap across the join, equal loudness (within 0.5 LUFS). Settings at four phone sizes and two desktop sizes. Measured, never listened to: nobody but the user has judged how the songs sound. Not tried on a real phone or in Safari.
+
 ## Open items
+
+- Music: about 45 megabytes of memory once all three songs are made. Not measured on old phones.
 
 - Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight; the same at 10 and 30 seconds, because simulated duels end sooner), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
   Gravity well 53, Ring of fire 52 (how often a ring closes is a guess), Drone swarm 51, Stun quake 50, Blizzard 49, Adrenaline 47. Railgun and Ricochet need several enemies and are not measured.
