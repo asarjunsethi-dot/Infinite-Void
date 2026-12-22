@@ -43,8 +43,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order. Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65), `masters` (level 90) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
+| `src/masters.js` | Master forms at level 90: `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -86,7 +87,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   that ends early if you shoot
 - Range is measured from the shooter's center; clicking is never faster than holding
 - Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
-- Points: one every second level up to 40, then one every tenth (20 by level 40, 22 by level 65), six ranks per stat
+- Points: one every second level up to 40, then one every tenth up to 70 (20 by level 40, 23 at most), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
 - Lake: radius 540, speed times 0.62, 27 hexagons of four sizes (`lakeStock`), back within 5 to 40 seconds. Bots: up to 26
 - New player shield: 300 seconds (`combat.rookie`). Knock out: 60 + 40 per level + 1.5 per level squared, up to half more against higher levels, double for revenge
@@ -94,7 +95,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65).
+- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65, 122820 to level 90).
 - Recoil (class `push`, `kick`, `slide`, `settle`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
 - A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
@@ -111,9 +112,11 @@ Current version: see the top entry of `CHANGELOG.md`.
   `evo` holds 0 to 3 for the third choice.
 - Final forms (done, 0.33.0): at level 65 the part of level 10 grows by itself, because there is nothing to choose (`growUp`). `evo` gets a fourth
   entry, always 0. The first part stays in `parts` and the form is added, so `hasPart` is true for both. A tester picks it in the tree.
+- Master forms (done, 0.38.0): at level 90 the part of level 25 grows by itself. `evo` gets a fifth entry, always 0. `masterOf(e, secondPart)` gives
+  its numbers, `numberOf` the number that counts (blast, mine, pull, field).
 - Not built, only if the user asks: named combo bonuses.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 65, 6 ranks per stat, and each path carries a built in weakness.
+- Limits: level cap 90, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
@@ -210,13 +213,20 @@ Current version: see the top entry of `CHANGELOG.md`.
   Its turning speed stayed, so close shots gain nothing. The healing (`drawHealingFloor`, `drawHealingSigns` in `evolve.js`) is worked out from the clock, without particles.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
-- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 were found in the history, so these stayed and
+- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 came later) were found in the history, so these stayed and
   the tester tools, which skip them, became a switch that is off by default.
 - `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
 
+- 0.38.0 (all sixteen master forms were named by the user). My choices: a stun is followed by 7 seconds of safety, or the quake of 2.7 seconds would hold
+  a tank forever; it holds the tank, not the gun. One attack for the mirror is everything one player fires within 0.12 seconds. Blades of Boomerang spare
+  what they just struck. Adrenaline counts whole shots and only on players and bots. Drones follow the cursor only to enemies already hostile.
+- Energy core and Quad rockets open a fight with damage nobody can avoid, so their numbers are low on purpose (89 percent won before that). Shockwave got a
+  harder second shot, because throwing enemies away is bad for a Shotgun (26 percent before).
+- A part must not act before others know of it: `settleIn` in `evolve.js`.
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-12`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-13`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -320,13 +330,21 @@ Current version: see the top entry of `CHANGELOG.md`.
   healing seen by both, only with the kit, gone at full health; final forms, bots, touch, all builds. Real server (test channel, two browsers): a shot 80 units beside a marked tank hits and both agree on health, all other final forms but two, bots. Chromium only.
   Mark by simulation: 71 percent against the same tank without it (65 before).
 
+- 2026-12-22 (0.38.0): three players in local mode and on the real server (test channel, three browsers): all sixteen master forms, seen and felt by the others. On bots too (local). The climb to 90,
+  104 builds, a ring driven with real keys, tree at eight sizes, final forms, Mark, healing, bots, touch, tester again. Chromium only, no real phone or Safari. Eight tanks with master forms cost
+  about 1 to 3 ms more per frame than with final forms, without a graphics card. Sound checked to run, not listened to.
+
 ## Open items
+
+- Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
+  Gravity well 53, Ring of fire 52 (how often a ring closes is a guess), Drone swarm 51, Stun quake 50, Blizzard 49, Adrenaline 47. Railgun and Ricochet need several enemies and are not measured.
+- The way from 65 to 90 takes about as much experience as everything before it (58500). How long that is, is not measured.
 
 - Phones against mice: whether aim help is too weak or too strong is not measured.
 
 - Final forms by simulation (0.35.0), against the same tank without the last step: Great bubble 68, Mark 71 (0.37.0), Fang 61, Icicle blast 58, Spinning saw 56,
   Twin turrets 55, Hydro boost 53, Stealth 49 percent (water and hiding are not simulated).
-- How long the climb from 40 to 65 takes is not measured. A knock out at 65 leaves level 32, so the element and the final form are lost.
+- How long the climb from 40 to 65 takes is not measured. A knock out at 90 leaves level 45, at 65 level 32, so the element and the final form are lost.
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
 - 0.35.0 by simulation, at levels 40 and 65: choices of one class win 40 to 62 percent against each other. Speed is still the weakest stat for a Tank (24).

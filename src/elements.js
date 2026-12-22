@@ -32,10 +32,11 @@ const aflame = (e) => time < e.aflameUntil;
 // target is frozen: it cannot move for a moment and shoots slower. After that it cannot be frozen again at once.
 // Players decide this for themselves and tell the others (net.js); bots are worked out by every game.
 const frostOf = (e) => (e.frost ? Math.max(0, e.frost - Math.max(0, time - e.frostAt - partList.water.freeze.keep) * partList.water.freeze.melt) : 0);
-const heldNow = (e) => time < e.heldUntil;
+const icedNow = (e) => time < e.heldUntil;
+const heldNow = (e) => icedNow(e) || time < e.stunUntil; // in ice, or in the stone of a Stun quake (masters.js)
 function addFrost(e, amount) {
   const k = partList.water.freeze;
-  if (e.kind || (e !== player && !e.npc) || heldNow(e) || time < e.thawUntil) return;
+  if (e.kind || (e !== player && !e.npc) || icedNow(e) || time < e.thawUntil) return;
   e.frost = frostOf(e) + amount / (maxOf(e) * k.need);
   e.frostAt = time;
   if (e.frost < 1) return;
@@ -44,7 +45,7 @@ function addFrost(e, amount) {
   if (e === player) { player.vx = player.vy = player.gustX = player.gustY = 0; sendStateNow(); }
 }
 function freeze(e, seconds) {
-  if (!heldNow(e)) {
+  if (!icedNow(e)) {
     playSound("freeze", e.x, e.y);
     ring(e.x, e.y, "#a9dcff", 70, 0.4);
     burstBits("water", e.x, e.y, 0, 0, 10);
@@ -331,7 +332,8 @@ const bergArt = (back) => artOf("berg" + back, 84, 96, (g) => {
   }
 });
 function paintFrost(p, x, y, back) {
-  if (!heldNow(p)) {
+  paintStun(p, x, y, back);
+  if (!icedNow(p)) {
     // It breaks: once, and not for a tank that comes back later
     if (p.iced && !p.dead && time - p.heldUntil < 0.3) { burstBits("water", p.x, p.y, 0, 0, 16); ring(p.x, p.y, "#d5efff", 60, 0.35); }
     p.iced = false;

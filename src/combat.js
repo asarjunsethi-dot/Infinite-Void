@@ -196,7 +196,7 @@ function respawn(fresh) {
   player.rookie = time < player.rookieUntil;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
-  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = 0;
+  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = player.stunUntil = player.stunSafe = player.deepUntil = player.dragUntil = 0;
   player.pushX = player.pushY = 0;
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
@@ -217,12 +217,14 @@ function pelletHit(p, x0, y0) {
   const x = p.x, y = p.y;
   for (let hit; (hit = firstHit(p, x0, y0)); ) {
     impacts.push({ x: p.x, y: p.y, age: 0, color: p.element && elementLook[p.element].streak });
-    if (!p.element || p.piece) sparks(p.x, p.y, p.dx, p.dy, p.shard ? "#d5efff" : p.piece ? "#c79a66" : "#ffe4a8", p.piece ? 2 : 4);
+    if (!p.element || p.piece) sparks(p.x, p.y, p.dx, p.dy, p.shard ? p.shard.color || "#d5efff" : p.piece ? "#c79a66" : "#ffe4a8", p.piece ? 2 : 4);
     else if (p.element === "earth") splitRock(p, hit);
     else burstBits(p.element, p.x, p.y, p.dx, p.dy, 5);
-    if (!p.parts?.includes("pierce")) return true;
-    // Piercing shots fly on, and hit each thing once
+    p.last = hit;
+    if (!p.parts?.includes("pierce") && !p.returning) return true;
+    // Piercing shots, and blades on their way home, fly on and hit each thing once
     (p.done ||= new Set()).add(hit);
+    surge(p);
     p.x = x;
     p.y = y;
   }
@@ -249,6 +251,7 @@ function firstHit(p, x0, y0) {
   if (p.owner !== net.id && !player.dead && meets(player)) {
     const safe = safeFrom(p.owner), amount = hitDamage(p, player), graze = grazes(p, player);
     touch(p, player);
+    if (!safe && !graze && !p.back && catchAttack(p.owner, amount, p.x, p.y)) return player; // True mirror
     if (!safe) throwBack(p, player);
     hurtLocal(p.owner, p.dx, p.dy, amount, { through: p.parts?.includes("pierce"), graze });
     if (!safe && !graze) landed(p, player, amount);
@@ -392,7 +395,7 @@ function drawNameTag(e, name) {
 // How close someone is to freezing: a ring above the name that fills with every icicle, empties again when no
 // more arrive (frostOf), and runs down while they are frozen
 function drawFrostSign(e, y) {
-  const held = heldNow(e), part = held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
+  const held = icedNow(e), part = held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
   if (part < 0.03) return;
   const r = 7;
   ctx.globalAlpha = Math.min(1, part * 6);

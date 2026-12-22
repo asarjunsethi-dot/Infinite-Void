@@ -15,6 +15,7 @@ function testBuild(cls, evo) {
   applyBuild();
   player.hp = tune.health;
   showEvolution(player, playerColors[net.color]);
+  settleIn();
 }
 
 const testClasses = classList.map((c, i) => {

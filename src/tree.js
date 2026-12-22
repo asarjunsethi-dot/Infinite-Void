@@ -61,6 +61,12 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   last.innerHTML = `<b aria-label="Level ${EVOLVE_AT[3]}">${EVOLVE_AT[3]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V5M30 0V5M50 0V5M70 0V5M10 5H70M20 5V10M60 5V10"/><path id="finalWire"/></svg>`;
   tree.append(last);
   row([["final", 0], ["final", 1]], 2);
+  // Level 90: what the second part becomes, so the lines part again
+  const end = document.createElement("div");
+  end.className = "wires";
+  end.innerHTML = `<b aria-label="Level ${EVOLVE_AT[4]}">${EVOLVE_AT[4]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0V5M60 0V5M10 10V5H30V10M50 10V5H70V10"/><path id="masterWire"/></svg>`;
+  tree.append(end);
+  row([0, 1, 2, 3].map((i) => ["master", i]), 1);
   const note = document.createElement("p");
   note.id = "treeNote";
   note.innerHTML = "<span></span><em></em>";
@@ -72,11 +78,12 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   pick.addEventListener("click", () => { if (treePreview && nodeState(treePreview) === "now") evolve(treePreview.at(-1)); });
   info.append(note, pick);
 }
-// An element stands below whatever was chosen before it, and a final form below its first part. For the tester missing
+// An element stands below whatever was chosen before it, a final form below its first part, and a master form below its second. For the tester missing
 // choices are filled in
 function pathOf(path) {
   const evo = player.evo;
   if (path[0] === "final") return [path[1], evo[0] === path[1] ? evo[1] ?? 0 : 0, evo[2] ?? 0, 0];
+  if (path[0] === "master") return [path[1] >> 1, path[1] & 1, evo[2] ?? 0, 0, 0];
   if (path[0] !== "element") return path;
   return [evo[0] ?? 0, evo[1] ?? 0, path[1]];
 }
@@ -121,10 +128,11 @@ function updateTree() {
       button.className = state;
       button.textContent = path.length ? partAt(path).name : classOf(player).name;
     }
-    const [a, b, element, grown] = player.evo;
+    const [a, b, element, grown, master] = player.evo;
     el("elementWire").setAttribute("d", element === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
     el("finalWire").setAttribute("d", grown === undefined ? "" : `M${10 + 20 * element} 0V5H${20 + 40 * a}V10`);
-    for (const id of ["elementWire", "finalWire"]) el(id).setAttribute("class", "on");
+    el("masterWire").setAttribute("d", master === undefined ? "" : `M${20 + 40 * a} 0V5H${10 + 40 * a + 20 * b}V10`);
+    for (const id of ["elementWire", "finalWire", "masterWire"]) el(id).setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
