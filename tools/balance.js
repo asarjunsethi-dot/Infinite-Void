@@ -12,8 +12,8 @@ const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math })
 for (const file of ["classes.js", "parts.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf } =
-  vm.runInContext("({ classList, partList, statList, formOf })", game);
+const { classList, partList, statList, formOf, seekReach } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -263,7 +263,7 @@ function duel(buildA, buildB, skill) {
       const p = shots[i], o = p.from === a ? b : a, step = Math.min(p.speed * DT, p.range - p.dist);
       if (p.main && p.from.has("mark")) { // the shot bends toward its target, as steer in aim.js
         const k = partList.mark.seek, x = o.x - p.x, y = o.y - p.y, ahead = x * p.dx + y * p.dy, aside = p.dx * y - p.dy * x;
-        if (ahead > 0 && Math.abs(aside) < k.near + o.c.radius) {
+        if (ahead > 0 && Math.abs(aside) < seekReach(ahead) + o.c.radius) {
           const turn = clamp(Math.atan2(aside, ahead), -k.turn * DT, k.turn * DT), cos = Math.cos(turn), sin = Math.sin(turn);
           [p.dx, p.dy] = [p.dx * cos - p.dy * sin, p.dx * sin + p.dy * cos];
         }

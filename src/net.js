@@ -135,7 +135,7 @@ function receive(type, d) {
     playShot(r);
     const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")) * volleyGain(r, d.k), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
-    const seek = d.t !== undefined && c.parts?.includes("mark") ? targetOf(d.t) : null; // turns toward a marked target (aim.js)
+    const seek = d.t !== undefined && c.parts?.includes("mark") && typeof d.t !== "number" ? targetOf(d.t) : null; // turns toward a marked target (aim.js)
     for (const a of angles) projectiles.push({ ...makePellet(from, d.id, a, power, glowOf(playerColors[r.color] || playerColors[0])), seek });
   }
 }
@@ -155,7 +155,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-11", {
+  const ch = client.channel("infinite-void-arena-12", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {

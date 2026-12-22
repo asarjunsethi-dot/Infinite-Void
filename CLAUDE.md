@@ -206,6 +206,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   right next to them did nothing. Test bots with real key presses and pauses, not only with a tank that always moves.
 - The skill tree has a button beside the gear on every layout (asked by the user). The fire trail is made of hot cubes (`paintFireTrack`, 0.36.0),
   chosen by the user from ten looks; no flame pictures. Every cube is worked out once and kept on its point (`hotCubes`), or it would flicker.
+- 0.37.0 (asked by the user): Mark is for enemies only, never shapes, and forgives far misses (`seekReach` in `parts.js`: 60 plus 0.16 per unit still to fly).
+  Its turning speed stayed, so close shots gain nothing. The healing (`drawHealingFloor`, `drawHealingSigns` in `evolve.js`) is worked out from the clock, without particles.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 were found in the history, so these stayed and
@@ -214,7 +216,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-11`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-12`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -314,11 +316,15 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-22 (0.36.0): hot cubes: they stay in place, seen by both players, still burn. One long trail costs about 0.9 ms per frame without a graphics card (0.2 before).
   Bots, two players, touch and all builds again in local mode; two browsers on the real server (test channel). Chromium only.
 
+- 2026-12-22 (0.37.0): by stepping the real code: what can be marked with mouse and touch, how far beside an enemy a shot still hits at five distances. Two players in local mode:
+  healing seen by both, only with the kit, gone at full health; final forms, bots, touch, all builds. Real server (test channel, two browsers): a shot 80 units beside a marked tank hits and both agree on health, all other final forms but two, bots. Chromium only.
+  Mark by simulation: 71 percent against the same tank without it (65 before).
+
 ## Open items
 
 - Phones against mice: whether aim help is too weak or too strong is not measured.
 
-- Final forms by simulation (0.35.0), against the same tank without the last step: Great bubble 68, Mark 63, Fang 61, Icicle blast 58, Spinning saw 56,
+- Final forms by simulation (0.35.0), against the same tank without the last step: Great bubble 68, Mark 71 (0.37.0), Fang 61, Icicle blast 58, Spinning saw 56,
   Twin turrets 55, Hydro boost 53, Stealth 49 percent (water and hiding are not simulated).
 - How long the climb from 40 to 65 takes is not measured. A knock out at 65 leaves level 32, so the element and the final form are lost.
 
