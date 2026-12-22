@@ -101,7 +101,7 @@ function press(code) {
   if (action === "upgrades") toggleUpgrades();
   // A part is for the whole life, so it is never chosen while the cards are out of sight
   if (action?.startsWith("evolve")) { if (upgradesOpen() || input.help) evolve(+action.at(-1)); else toggleUpgrades(true); }
-  if (action?.startsWith("stat")) spendPoint(statList[action.at(-1)].id);
+  if (action?.startsWith("stat")) upgradeStat(+action.at(-1));
 }
 
 addEventListener("keydown", (e) => {

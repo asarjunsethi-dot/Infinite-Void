@@ -1,7 +1,7 @@
 // Everything on the glass: health, level, the four stats, messages. Plain page elements, so text
 // stays sharp. Each value is written only when it changes.
 // Rule for this file: show a thing only while it is useful. The stats appear when there is a point
-// to spend, and again with U or the skill tree. Everything about controls is in the settings (settings.js).
+// to spend, and again with U. The open skill tree hides them. Everything about controls is in the settings (settings.js).
 
 const el = (id) => document.getElementById(id);
 const shown = new Map();
@@ -19,7 +19,7 @@ const tiles = statList.map((s, i) => {
   const tile = document.createElement("button");
   tile.type = "button";
   tile.innerHTML = `<kbd data-key="stat${i}"></kbd><strong>${s.name}</strong><i>${"<b></b>".repeat(MAX_RANK)}</i><small></small>`;
-  tile.addEventListener("click", () => { spendPoint(s.id); tile.blur(); });
+  tile.addEventListener("click", () => { upgradeStat(i); tile.blur(); });
   el("stats").append(tile);
   return { s, tile, pips: [...tile.querySelectorAll("b")], note: tile.querySelector("small") };
 });
@@ -37,16 +37,23 @@ const cards = [0, 1, 2, 3].map((i) => {
 });
 // Points can be saved up for as long as you like. The tiles and cards show when there is something new
 // to choose, leave again when you do not use them, and come back with U or a tap on the line that stays.
-const UPGRADES_TIME = 8; // seconds
+const STATS_TIME = 5, CARDS_TIME = 8; // seconds without using them; the cards have more to read
 const upgrades = { until: 0, seen: "" };
 const upgradesOpen = () => time < upgrades.until;
-function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time + UPGRADES_TIME : 0; }
+function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time + (pendingEvolution() ? CARDS_TIME : STATS_TIME) : 0; }
+// A tile or its key. Never while the skill tree hides the tiles, so no point is spent unseen
+function upgradeStat(i) {
+  if (input.help) return;
+  spendPoint(statList[i].id);
+  if (net.alone) toggleUpgrades(true); // elsewhere watchUpgrades sees the points change
+}
 el("points").addEventListener("click", (e) => { toggleUpgrades(); e.currentTarget.blur(); });
 function watchUpgrades() {
   const now = player.dead ? "" : [build.points, pendingEvolution()].join();
   const fresh = now !== upgrades.seen && !net.alone && (build.points > 0 || pendingEvolution());
   upgrades.seen = now;
-  const pointing = upgradesOpen() && document.querySelector("#stats:hover, #evolve:hover") && !input.touch;
+  // Only the cards wait for a pointer: the mouse is also the aim, and would keep the tiles there for a whole fight
+  const pointing = upgradesOpen() && document.querySelector("#evolve:hover") && !input.touch;
   if (now && (fresh || pointing)) toggleUpgrades(true);
 }
 
@@ -140,9 +147,8 @@ function updateHud() {
   updateRookie();
   updateTest();
   updateHint();
-  const canSpend = net.alone || (build.points > 0 && (!evolving || input.help));
-  setClass("stats", "open", input.help || (canSpend && upgradesOpen()));
-  setClass("stats", "help", input.help);
+  const canSpend = net.alone || (build.points > 0 && !evolving);
+  setClass("stats", "open", canSpend && !input.help && upgradesOpen());
   setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : net.alone ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
   set("ranks", JSON.stringify([build.stats, canSpend, net.alone, player.cls, player.evo]), () => {
     for (const { s, tile, pips, note } of tiles) {
