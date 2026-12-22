@@ -265,6 +265,9 @@ function drawShard(h) {
   const k = shapeKinds[h.kind];
   // Blinks during its last three seconds
   if (h.age > SHARD_LIFE - 3 && Math.sin(h.age * 16) < 0) return;
-  drawGlow(h.x, Y(h.y), 30 + 3 * Math.sin(h.age * 4), k.colors.top, 0.45);
-  drawSolid(h.x, h.y, h.angle, k, 9 / k.radius, 0, 5 + Math.sin(h.age * 4) * 2);
+  // Lit from within: a pool of light on the floor, the shard itself, and a soft light over it
+  const z = 5 + Math.sin(h.age * 4) * 2, pulse = calmMotion.matches ? 0 : Math.sin(h.age * 4);
+  drawGlow(h.x, Y(h.y), 40 + 3 * pulse, k.colors.top, 0.42);
+  drawSolid(h.x, h.y, h.angle, k, 9 / k.radius, 0.35, z);
+  drawGlow(h.x, Y(h.y, z + 6), 21 + 2 * pulse, k.colors.top, 0.6);
 }

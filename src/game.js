@@ -499,6 +499,7 @@ function frame(now) {
   drawAimGuides();
   drawRings();
   drawFields();
+  drawShellMarks();
   drawTrails();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
@@ -518,6 +519,7 @@ function frame(now) {
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawImpacts();
+  drawShells();
   drawMark();
   drawLabels();
   drawPopups();

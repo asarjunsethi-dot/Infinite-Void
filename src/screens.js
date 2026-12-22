@@ -158,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.35", "New enemies at the lake, real recoil"],
   ["0.34", "A layout of its own for phones"],
   ["0.33", "Final forms at level 65"],
   ["0.32", "Molten fire, icebergs"],
@@ -247,7 +248,7 @@ addEventListener("keydown", (e) => {
 
 // ---------- Knocked out ----------
 function showKnockOut(killer, crashed, bot) {
-  if (bot) killer = { name: (botKinds[bot.k].lake ? "Lake " : "") + (bot.flying ? "drone" : "tank") };
+  if (bot) killer = { name: botKinds[bot.k].name };
   el("downBy").textContent = killer ? "Knocked out by" : "";
   el("downTitle").textContent = killer ? killer.name[0].toUpperCase() + killer.name.slice(1) : crashed ? "You crashed" : "Knocked out";
   el("respawnLevel").textContent = `Level ${build.level}`;

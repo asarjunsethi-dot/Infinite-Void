@@ -350,3 +350,6 @@ button.row, label.row { cursor: pointer; }
   #customTank { grid-row: 1 / 5; height: 200px; }
   #customDone { grid-column: 1 / 3; }
 }
+
+/* The switch for the tester tools: only for the name that may use them */
+body:not(.tester) .testerOnly { display: none; }

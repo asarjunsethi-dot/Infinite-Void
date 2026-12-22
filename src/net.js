@@ -40,7 +40,8 @@ const net = {
 };
 // The player with this name may try every build in the game (test.js)
 const TESTER = "arjun";
-const isTester = () => net.name.toLowerCase() === TESTER;
+const testerName = () => net.name.toLowerCase() === TESTER;
+const isTester = () => prefs.tester && testerName(); // off until switched on in the settings, so the stages count as for everyone
 const NET_RATE = 1 / 15;     // state messages per second: 15
 const NET_TIMEOUT = 4;       // seconds without a message before a player is removed
 const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there
@@ -129,7 +130,8 @@ function receive(type, d) {
     if (!angles.length) return;
     const middle = angles.reduce((sum, a) => sum + a, 0) / angles.length;
     kick(r, -Math.cos(middle), -Math.sin(middle), c.kick);
-    r.muzzle = r.slide = 1;
+    r.muzzle = 1;
+    recoil(r);
     playShot(r);
     const power = { damage: limited(d.m, c.damage, c.damage * mostGain("damage")) * volleyGain(r, d.k), pellet: limited(d.v, c.pellet, c.pellet * mostGain("pellet") + 1), range: c.range };
     const from = { x: d.x, y: d.y, cls: r.cls, evo: r.evo };
@@ -153,7 +155,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-10", {
+  const ch = client.channel("infinite-void-arena-11", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {

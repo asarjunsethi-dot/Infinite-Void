@@ -43,13 +43,13 @@ const partList = {
 
   // Sniper: one perfect shot, seen or unseen
   scope: { name: "Scope", line: "See further, hit harder", cost: "Slower shots",
-    change: { damage: 1.19, range: 1.05, zoom: 0.86, rate: 1.24 } },
+    change: { damage: 1.23, range: 1.05, zoom: 0.86, rate: 1.2 } },
   pierce: { name: "Piercing", line: "Shots fly through targets", cost: "Slower",
     change: { damage: 1.12, speed: 0.96 } },
   longshot: { name: "Long shot", line: "Hits harder from far away", cost: "Weak up close",
     far: [0.8, 1.45] }, // damage at the barrel, and at the end of the range
   cloak: { name: "Cloak", line: "Stand still to vanish", cost: "Shorter range",
-    change: { speed: 1.13, range: 0.98, health: 1.12 }, vanish: 1.2 },
+    change: { speed: 1.1, range: 0.98, health: 1.09 }, vanish: 1.2 },
   ambush: { name: "Ambush", line: "Strike harder from hiding", cost: "Less health",
     change: { health: 0.98 }, vanish: 0.7, sly: 1.6 },
   mines: { name: "Mines", line: "Leaves mines behind you", cost: "Slower",
@@ -84,13 +84,13 @@ const partList = {
   hydro: { name: "Hydro boost", line: "Full speed on water, and faster on land", cost: "",
     change: { speed: 1.04 } },
   saw: { name: "Spinning saw", line: "A blade in your hull cuts whatever is near", cost: "",
-    change: { health: 1.08 }, blade: { damage: 12, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
+    change: { health: 1.065 }, blade: { damage: 12, every: 0.4, reach: 54 } }, // reach: from the middle of the tank
   bigdome: { name: "Great bubble", line: "A wider and much stronger dome", cost: "",
-    add: { guard: 0.14 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
+    add: { guard: 0.17 }, dome: 62 }, // it stops every shot that touches it (coverOf in combat.js)
   mark: { name: "Mark", line: "Point at a target, and close shots turn to hit it", cost: "",
     seek: { near: 45, turn: 1.1, hold: 4 } }, // how close a shot must pass, radians per second, seconds a mark stays after you look away
   stealth: { name: "Stealth", line: "Never on the map of anyone, and faster and deadlier", cost: "",
-    change: { damage: 1.1, speed: 1.05 } },
+    change: { damage: 1.15, speed: 1.05 } },
   icicles: { name: "Icicle blast", line: "Bursts of shards that stay stuck in tanks", cost: "",
     flurry: { count: 24, damage: 7, speed: 620, range: 190, near: 150, wait: 3, part: 0.6, time: 3 } }, // part: of the damage, that follows over `time`
   fang: { name: "Fang", line: "Drains what you hit, a fifth of it heals you", cost: "",
@@ -273,11 +273,13 @@ function paintGunHouses(p, c, tank, colors) {
     .forEach(({ i, at }) => paintGunHouse(p.guns?.[i] || p, { ...tank, around: pointAt(at[0], at[1]) }, colors));
 }
 function paintGunHouse(gun, t, colors) {
-  const h = player.height, g = gun.angle;
+  const h = player.height, g = gun.angle, back = 6 * (gun.slide || 0); // its barrels run back, and the housing gives a little
+  t = { ...t, around: ((around) => (angle, u, v) => around(angle, u - back * 0.3, v))(t.around) };
   const pieces = [[0, 0, 13, 12, h + 2, h + 8, { top: shade(colors.top, 1.1), side: colors.side }], [-7.5, 0, 4, 8, h + 2, h + 6, gunmetal],
-    ...both([[11, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
+    ...both([[11 - back, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5 - back, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
   for (const it of pieces.sort((q, r) => q.y - r.y)) it.draw();
-  const eye = t.around(g, 4, 0);
+  const eye = t.around(g, 4, 0), tip = t.around(g, 20, 0);
+  if (gun.recoiling || gun.slide > 0.6) drawGlow(tip[0] + t.lx, Y(tip[1], h + 5) + t.ly, 15, "#ffe2a0", 0.8);
   drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, gun.busy ? 9 : 5, gun.busy ? "#ff6b6b" : "#8fd3ff", 0.9);
 }
 

@@ -49,7 +49,7 @@ function autoTarget(range, other) {
     const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
     if (d < nearest) { nearest = d; best = e; }
   };
-  for (const r of foes()) if (!r.dead && !r.hidden && !r.shield && (r.npc || !player.rookie)) consider(r);
+  for (const r of foes()) if (!r.dead && !r.hidden && !r.shield && (r.npc ? r.mood > 0 || r.mine > 0 : !player.rookie)) consider(r); // calm bots are not provoked
   if (best || time - own.awakeAt > IDLE) return best;
   for (const s of shapes) if (standing(s)) consider(s);
   return best;
@@ -84,7 +84,7 @@ function receiveGun(r, d) {
   const power = { ...gun, damage: limited(d.m, gun.damage, gun.damage * mostGain("damage")), range: gun.range || c.range };
   projectiles.push(makePellet({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a[0], power, glowOf(playerColors[r.color])));
   const house = id === "turret" && gunsOf(r)[d.n === 1 ? 1 : 0];
-  if (house) { house.angle = d.a[0]; house.shotAt = time; }
+  if (house) { house.angle = d.a[0]; house.shotAt = time; recoil(house); }
   playSound(id === "rockets" ? "rocket" : "auto", r.x, r.y);
 }
 
@@ -118,6 +118,7 @@ function updateTurrets() {
     if (!target || time < own.gunAt[i]) return;
     own.gunAt[i] = time + gun.rate;
     if (i === 0) own.gunAt[1] = Math.max(own.gunAt[1], time + gun.rate / 2); // they take turns
+    recoil(house);
     fireGun(1, "turret", house.angle, pointAt(player.x, player.y)(player.angle, ...gunSpots(classOf(player))[i]), i);
   });
 }
@@ -147,7 +148,7 @@ function explode(p) {
   playSound("boom", p.x, p.y);
   const mine = p.owner === net.id;
   if (!mine && !player.dead && part(player)) hurtLocal(p.owner, ...away(player), p.damage * part(player));
-  const others = foes().filter((r) => !r.dead && r.id !== p.owner);
+  const others = foes().filter((r) => !r.dead && r.id !== p.owner && !(p.npc && r.npc));
   for (const e of others) {
     if (!part(e)) continue;
     if (mine) strike(e, p.damage * part(e), ...away(e));

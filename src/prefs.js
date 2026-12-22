@@ -9,6 +9,7 @@ const prefs = {
   counter: false,   // show the frame rate
   shake: true,      // screen shake
   numbers: true,    // damage numbers
+  tester: false,    // tools of the tester (test.js). Only the name in TESTER sees the switch
   // Phones only (mobile.js)
   aimHelp: true,    // aim drawn toward an enemy it nearly hits
   vibrate: true,

@@ -18,6 +18,7 @@ const elementOf = (e) => classOf(e).element || null;
 
 // ---------- Fire ----------
 const FLAME = "#ff9a4a"; // the color of its damage numbers
+// fit: how well an element suits the class that shoots (classes.js)
 function ignite(e, by, amount) {
   const { part, time: seconds } = partList.flame.burn;
   if (!aflame(e)) playSound("ignite", e.x, e.y);
@@ -100,8 +101,8 @@ function moveWithWind(dt) {
 
 // What a shot with an element does to whatever it hit (called by landed in evolve.js)
 function elementLanded(p, e, amount) {
-  if (p.element === "flame") ignite(e, p.owner, amount);
-  if (p.element === "water") addFrost(e, amount);
+  if (p.element === "flame") ignite(e, p.owner, amount * p.fit);
+  if (p.element === "water") addFrost(e, amount * p.fit);
 }
 
 // ---------- Small pieces that fly off ----------

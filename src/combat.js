@@ -87,6 +87,19 @@ function kick(ent, dx, dy, amount) {
   ent.ky = (ent.ky || 0) + dy * amount;
 }
 
+// A gun has fired: its barrels run back fast and return at the pace of the gun (class `settle`, per second). The movement
+// belongs to the turret and not to the floor, so it looks the same on a tank that stands and on one that drives.
+// gun: a tank, a bot, or one auto turret of a tank
+const BACK_TIME = 0.035; // seconds for the way back
+function recoil(gun) { gun.recoiling = true; }
+function updateRecoil(gun, settle, dt) {
+  gun.slide ||= 0;
+  if (gun.recoiling) {
+    gun.slide = Math.min(1, gun.slide + dt / BACK_TIME);
+    if (gun.slide === 1) gun.recoiling = false;
+  } else if (gun.slide) gun.slide = gun.slide < 0.01 ? 0 : gun.slide * Math.exp(-settle * dt);
+}
+
 // The real part of recoil: a shove of so many units against the aim, spent within a quarter of a second
 const SHOVE = 12;
 function pushBack(units) {
@@ -282,7 +295,8 @@ function updateCrashes() {
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
       if (b.npc) hurtBot(b, tune.body);
-      hurtLocal(b.id, -nx, -ny, (b.body || 4) * soft);
+      hurtLocal(b.id, -nx, -ny, (b.body ?? 4) * soft);
+      if (b.npc && b.mood === 2 && botKinds[b.k].crash) { player.pushX -= nx * 55 * SHOVE; player.pushY -= ny * 55 * SHOVE; } // thrown aside by a ram
     }
   }
 }
@@ -310,12 +324,13 @@ function updateCombat(dt) {
   }
 
   const fade = Math.exp(-8 * dt);
-  const settle = Math.exp(-13 * dt), slideHome = Math.exp(-9 * dt);
+  const settle = Math.exp(-13 * dt);
   const spent = Math.exp(-30 * dt);
   for (const e of everyone()) {
     e.flash = (e.flash || 0) * fade;
     e.muzzle = (e.muzzle || 0) * spent;
-    e.slide = (e.slide || 0) * slideHome;
+    updateRecoil(e, classOf(e).settle, dt);
+    for (const house of e.guns || []) updateRecoil(house, 14, dt);
     e.kx = (e.kx || 0) * settle;
     e.ky = (e.ky || 0) * settle;
     turnBody(e, dt);

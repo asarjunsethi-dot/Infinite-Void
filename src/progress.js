@@ -23,7 +23,7 @@ const statList = [
     effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.08 * n)), regen: c.regen * (1 + 0.15 * n) }),
     note: (t) => `${t.health} health` },
   { id: "speed", name: "Speed",
-    effect: (n, c) => ({ speed: c.speed * (1 + 0.07 * n), pellet: c.pellet * (1 + 0.08 * n) }),
+    effect: (n, c) => ({ speed: c.speed * (1 + 0.08 * n), pellet: c.pellet * (1 + 0.12 * n) }),
     note: (t) => `${Math.round(t.speed)}, faster shots` },
 ];
 
