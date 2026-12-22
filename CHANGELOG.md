@@ -2,6 +2,14 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.32.0 (2026-12-22)
+
+- **Fire is molten** now, without pictures of flames: shots are glowing drops, and whatever burns glows at its foot, with a melting line around it and a little smoke. The color of the player stays visible. The blue fire trail of the Normal class keeps its flames.
+- **Freezing**: a ring above every enemy fills with each icicle. When it is full, the tank stands in an iceberg for 1 second, with cold mist around it, and the ring runs down. Stop hitting and the ring starts to empty after 1 second and is gone about 2 seconds later at most, and the slowing goes with it.
+- **Test mode is gone.** Whoever plays under the name Arjun can try everything inside the real game: any class and part from the skill tree at once, and stat upgrades that never run out. Everything else is the normal game.
+- Fixed: burn numbers no longer cover the numbers of hits.
+- Fixed: in the skill tree, an element could bring back earlier parts when picked a second time in testing.
+
 ## 0.31.0 (2026-12-22)
 
 - **Full screen**: a switch at the top of the settings, also on the title. Where the browser allows it, Escape still opens the settings and holding it leaves full screen. Phones without full screen for pages (iPhone) do not show the switch.

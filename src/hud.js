@@ -45,12 +45,12 @@ function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time +
 function upgradeStat(i) {
   if (input.help) return;
   spendPoint(statList[i].id);
-  if (net.alone) toggleUpgrades(true); // elsewhere watchUpgrades sees the points change
+  if (isTester()) toggleUpgrades(true); // for others watchUpgrades sees the points change
 }
 el("points").addEventListener("click", (e) => { toggleUpgrades(); e.currentTarget.blur(); });
 function watchUpgrades() {
   const now = player.dead ? "" : [build.points, pendingEvolution()].join();
-  const fresh = now !== upgrades.seen && !net.alone && (build.points > 0 || pendingEvolution());
+  const fresh = now !== upgrades.seen && (build.points > 0 || pendingEvolution());
   upgrades.seen = now;
   // Only the cards wait for a pointer: the mouse is also the aim, and would keep the tiles there for a whole fight
   const pointing = upgradesOpen() && document.querySelector("#evolve:hover") && !input.touch;
@@ -147,14 +147,14 @@ function updateHud() {
   updateRookie();
   updateTest();
   updateHint();
-  const canSpend = net.alone || (build.points > 0 && !evolving);
+  const canSpend = !evolving && (isTester() || build.points > 0);
   setClass("stats", "open", canSpend && !input.help && upgradesOpen());
-  setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : net.alone ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
-  set("ranks", JSON.stringify([build.stats, canSpend, net.alone, player.cls, player.evo]), () => {
+  setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : isTester() ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
+  set("ranks", JSON.stringify([build.stats, canSpend, isTester(), player.cls, player.evo]), () => {
     for (const { s, tile, pips, note } of tiles) {
       const rank = build.stats[s.id] || 0;
       if (rank > pips.filter((p) => p.classList.contains("on")).length) pop(tile, 1.08);
-      tile.disabled = !canSpend || (rank >= MAX_RANK && !net.alone);
+      tile.disabled = !canSpend || (rank >= MAX_RANK && !isTester());
       pips.forEach((p, i) => p.classList.toggle("on", i < rank));
       note.textContent = s.note(s.effect(rank, classOf(player)), classOf(player));
       tile.setAttribute("aria-label", `${s.name}, rank ${rank} of ${MAX_RANK}, ${note.textContent}`);

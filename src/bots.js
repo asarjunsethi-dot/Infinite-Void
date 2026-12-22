@@ -232,7 +232,6 @@ function moveBot(b, dt) {
 
 function updateBots(dt) {
   for (const [n, at] of bots.gone) if (time - at > 10) bots.gone.delete(n);
-  if (net.alone) { bots.list.length = bots.out.hits.length = 0; bots.hosting = false; return; }
   if (player.away) bots.hosting = false;
   else if (!bots.hosting && time - bots.heardAt > HOST_QUIET && time - bots.awakeAt > HOST_QUIET && [...net.remotes.keys()].every((id) => net.id < id)) {
     bots.hosting = true;
@@ -257,12 +256,13 @@ function updateBots(dt) {
 function drawBot(b) {
   const paint = paintOfBot(b);
   const grown = Math.min(1, (time - b.bornAt) / GROW), size = (botKinds[b.k].lake ? 1.75 : 1.5) * grown, x = b.x + (b.kx || 0), y = b.y + (b.ky || 0);
+  paintFrost(b, x, y, true);
   ctx.save();
   ctx.translate(x, Y(y));
   ctx.scale(size, size);
   drawDrone({ x: 0, y: 0, angle: b.angle, i: b.n % 5, target: !!b.foe || b.muzzle > 0.01 }, { ...(b.flash > 0.1 ? { top: "#ffffff", side: "#d5d9e2" } : paint.turret), glow: paint.glow });
   ctx.restore();
   paintBurning(b, x, y, 15);
-  paintFrost(b, x, y);
+  paintFrost(b, x, y, false);
   if (b.muzzle > 0.05) drawGlow(x + Math.cos(b.angle) * 18, Y(y + Math.sin(b.angle) * 18, 22), 24 * b.muzzle, paint.glow, 0.9 * b.muzzle);
 }

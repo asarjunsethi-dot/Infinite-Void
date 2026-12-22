@@ -55,7 +55,7 @@ applyBuild();
 
 function spendPoint(id) {
   const rank = build.stats[id] || 0;
-  if (net.alone) return testRank(id, rank);
+  if (isTester()) return testRank(id, rank);
   if (build.points < 1 || rank >= MAX_RANK || !statList.some((s) => s.id === id)) return false;
   build.points--;
   build.stats[id] = rank + 1;
@@ -65,7 +65,7 @@ function spendPoint(id) {
   return true;
 }
 
-// Test mode: free, and after the last rank a stat starts over
+// For the tester (test.js): free, and after the last rank a stat starts over
 function testRank(id, rank) {
   build.stats[id] = (rank + 1) % (MAX_RANK + 1);
   applyBuild();

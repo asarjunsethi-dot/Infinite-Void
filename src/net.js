@@ -36,9 +36,11 @@ const net = {
   count: 1,
   sendTimer: 0,
   out: () => {},        // hands a message to the server, or to the other tabs
-  alone: false,         // test mode: nothing goes out, nothing comes in
-  send: (type, payload) => { if (!net.alone) net.out(type, payload); },
+  send: (type, payload) => net.out(type, payload),
 };
+// The player with this name may try every build in the game (test.js)
+const TESTER = "arjun";
+const isTester = () => net.name.toLowerCase() === TESTER;
 const NET_RATE = 1 / 15;     // state messages per second: 15
 const NET_TIMEOUT = 4;       // seconds without a message before a player is removed
 const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there
@@ -56,7 +58,7 @@ function markDown(r) {
 }
 
 function receive(type, d) {
-  if (!d || d.id === net.id || net.alone) return;
+  if (!d || d.id === net.id) return;
   if (type === "bye") { net.remotes.delete(d.id); return; }
   if (type === "down") {
     const victim = net.remotes.get(d.id);
@@ -239,7 +241,6 @@ function canSee(r) {
 }
 
 function netStatus() {
-  if (net.alone) return "Test mode, alone";
   const people = net.count === 1 ? "1 player" : net.count + " players";
   if (net.mode === "online") return `Online, ${people}`;
   if (net.mode === "local") return `Offline (${net.reason})`;

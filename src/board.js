@@ -24,15 +24,15 @@ const BOARD_ROWS = 5; // the best five and nobody else
 let boardAt = 0;
 function updateBoard() {
   // One small sign for the connection: a dot and the number of players
-  const people = net.alone ? 1 : net.count;
+  const people = net.count;
   setText("count", String(people));
-  set("mode", net.alone ? "local" : net.mode, (v) => { el("online").dataset.mode = v; });
+  set("mode", net.mode, (v) => { el("online").dataset.mode = v; });
   set("onlineName", netStatus(), (v) => { el("online").title = v; el("online").setAttribute("aria-label", v); });
 
   if (frames < boardAt) return;
   boardAt = frames + 20;
   for (const id of marks) if (!net.remotes.has(id)) marks.delete(id);
-  const show = phase === "play" && !player.away && !net.alone && net.remotes.size > 0;
+  const show = phase === "play" && !player.away && net.remotes.size > 0;
   setClass("board", "open", show);
   if (!show) return;
   const rows = [{ name: net.name, score: build.score, me: true }, ...[...net.remotes.values()].map((r) => ({ name: r.name || "Player", score: r.score || 0, marked: marks.has(r.id) }))]

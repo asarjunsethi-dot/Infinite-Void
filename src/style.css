@@ -39,7 +39,7 @@ body:has(#loading.open) :is(#online, #gear) { visibility: hidden; }
 #gear g path { stroke-width: 3; }
 #gear:not(.close) .cross, #gear.close g { display: none; } /* a cross while the skill tree is open */
 
-body:not(.playing) :is(#board, #banner, #dock, #tree, #testBar) { display: none; }
+body:not(.playing) :is(#board, #banner, #dock, #tree) { display: none; }
 #banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); max-width: 60vw; text-align: center;
   font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none;
@@ -75,11 +75,6 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #testBar) { display: none;
 #points { padding: 4px 8px; border: 0; font: 600 12px/16px system-ui, sans-serif; color: var(--gold); background: none; text-shadow: 0 1px 2px #000; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #points:has(span:empty) { display: none; }
 #points:focus-visible { outline: 2px solid #fff; }
-/* Test mode */
-#testBar { position: fixed; top: 12px; left: 50%; z-index: 3; transform: translateX(-50%); display: flex; align-items: center; font-size: 13px; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 2px #000; }
-#testBar button { color: var(--gold); }
-body:not(.testing) :is(#testBar, #testClasses) { display: none; }
-.testing #banner { top: 44px; }
 
 #stats { display: none; gap: 6px; }
 #stats.open { display: flex; animation: rise 0.18s ease-out; }
@@ -141,6 +136,8 @@ body:not(.testing) :is(#testBar, #testClasses) { display: none; }
 #treeNote { grid-column: span 4; margin: 20px 0 0; min-height: 20px; font: 13px/20px system-ui, sans-serif; text-align: center; color: rgba(255, 255, 255, 0.75); }
 #treeNote :is(em, b):not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
 #treeNote b:not(:empty) { font-weight: 600; color: #fff; }
+/* A row of classes, for the tester only (test.js) */
+body:not(.testing) #testClasses { display: none; }
 #testClasses { grid-column: span 4; justify-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
 #testClasses button { font-size: 13px; line-height: 24px; font-weight: 600; }
 #testClasses [aria-pressed="true"] { color: var(--gold); }
@@ -335,7 +332,7 @@ button.row, label.row { cursor: pointer; }
   #treeNote { margin-top: 6px; }
   .wires { height: 14px; margin: 2px 0; }
   .wires b { top: 0; }
-  #tree.open ~ #dock :is(#points, #state) { display: none; }
+  #tree.open ~ #dock :is(#points, #state, #rookie) { display: none; }
 }
 /* Phones held upright */
 @media (max-width: 480px) {
