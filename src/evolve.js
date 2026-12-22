@@ -625,7 +625,7 @@ function applyMagnets(dt) {
     const { reach, speed, drag } = numberOf(e, "magnet", "pull"), dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
     if (e === player || safeFrom(e.id) || d > reach) continue;
     if (drag) player.dragUntil = time + 0.2;
-    if ( d < player.radius + (e.radius || combat.radius)) continue;
+    if (d < player.radius + (e.radius || combat.radius)) continue;
     player.x += dx / d * speed * dt;
     player.y += dy / d * speed * dt;
   }
@@ -636,7 +636,7 @@ function pullAlong(b, dt) {
     const { reach, speed, drag } = numberOf(e, "magnet", "pull"), dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy);
     if (d > reach) continue;
     if (drag) b.dragUntil = time + 0.2;
-    if ( d < b.radius + (e.radius || combat.radius)) continue;
+    if (d < b.radius + (e.radius || combat.radius)) continue;
     b.x += dx / d * speed * dt;
     b.y += dy / d * speed * dt;
   }

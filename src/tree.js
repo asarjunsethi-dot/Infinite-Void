@@ -105,6 +105,17 @@ function nodeState(path) {
   return path.length === evo.length + 1 && pendingEvolution() ? "now" : "later";
 }
 
+// The names on the way through a part. A first part leads to its final form, a second one to its master form as well
+function trailOf(path) {
+  const id = classOf(player).id, [a, b] = path, ends = [];
+  if (path.length === 3 || !path.length) return ends; // an element belongs to every path
+  const first = evolutions[id][0][a];
+  ends.push(first, finals[first]);
+  const seconds = path.length > 1 && !(path.length === 4) ? [evolutions[id][1][a][b]] : evolutions[id][1][a];
+  for (const second of seconds) ends.push(second, masters[second]);
+  return ends.map((part) => partList[part].name);
+}
+
 function toggleTree(open = !input.help) {
   input.help = open && phase === "play" && !player.dead;
 }
@@ -136,6 +147,17 @@ function updateTree() {
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
+  // Pointing at a part lights its whole path, from the first part to the last form, because the row of elements
+  // hides which part leads to which form
+  set("treeTrail", [id, treePreview, player.evo, isTester(), !!pendingEvolution()].join("/"), () => {
+    const forms = treePreview ? trailOf(treePreview) : [];
+    for (const { path, button } of treeNodes) {
+      if (!button) continue;
+      const lit = path.length > 0 && forms.includes(partAt(path).name);
+      button.classList.toggle("trail", lit);
+      button.classList.toggle("aside", forms.length > 0 && path.length > 0 && !lit);
+    }
+  });
   const canPick = !!(input.touch && !isTester() && treePreview && nodeState(treePreview) === "now");
   set("treeNote", [id, shownPath, canPick, !!treePreview].join("/"), () => {
     const [line, cost] = el("treeNote").children;

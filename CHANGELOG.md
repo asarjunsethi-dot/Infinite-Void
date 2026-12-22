@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.38.2 (2026-12-22)
+
+- **Skill tree**: pointing at a part (or tapping it on a phone) lights its whole path, from the part of level 10 to the forms of levels 65 and 90, and fades the rest. The row of elements hid which part leads to which form.
+- Fixed: a tank slowed by a Gravity well did not read "Slowed".
+
 ## 0.38.1 (2026-12-22)
 
 - **Quad rockets** fire every 10 seconds, 30 before. Damage is unchanged. Other players' games accept salvos that often too.
