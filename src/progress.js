@@ -27,8 +27,9 @@ const statList = [
     note: (t) => `${Math.round(t.speed)}, faster shots` },
 ];
 
-// The most that ranks can multiply a number by. Messages from other players are held to it (net.js)
+// The most that ranks can multiply a number by. Messages from other players are held to it (net.js, guard.js)
 const mostGain = (key) => {
+  if (key === "tempo") return 1000 / statList[1].effect(MAX_RANK, { rate: 1000 }).rate; // shorter waits: more shots
   for (const s of statList) {
     const best = s.effect(MAX_RANK, { [key]: 1000 })[key]; // 1000, because health is rounded
     if (best) return best / 1000 + 0.001;

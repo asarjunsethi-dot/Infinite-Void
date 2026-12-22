@@ -26,7 +26,7 @@ const NAME_LENGTH = 16;
 const cleanName = (v) => [...String(v ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim()].slice(0, NAME_LENGTH).join("");
 
 const net = {
-  id: Math.random().toString(36).slice(2, 10),
+  id: newPlayerId(),
   name: "Player " + Math.floor(1000 + Math.random() * 9000),
   color: Math.floor(Math.random() * playerColors.length),
   stamp: 0,             // on the turret (skins.js)
@@ -62,52 +62,62 @@ function markDown(r) {
   r.dead = true;
 }
 
+// Whatever is wrong with a message, it must never stop the game
 function receive(type, d) {
-  if (!d || d.id === net.id) return;
+  if (!d || !isPlayerId(d.id) || d.id === net.id) return;
+  if (!net.remotes.has(d.id) && net.remotes.size >= MAX_PLAYERS) return;
+  if (!allowed(d.id, "message", 120, 240)) return;
+  try { take(type, d); } catch (e) { if (failures++ < 5) console.warn("A message was left out:", e); }
+}
+function take(type, d) {
   if (type === "bye") { net.remotes.delete(d.id); return; }
   if (type === "down") {
     const victim = net.remotes.get(d.id);
-    if (victim) markDown(victim);
-    if (d.by === net.id && victim) wonFight(victim, Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
+    if (!victim) return;
+    // Worth something once per life, only after you hurt them, and never more than the level they showed
+    const real = victim.dead === false && time - (victim.struckAt ?? -99) < 15 && allowed(d.id, "down", 1 / combat.respawn, 1);
+    markDown(victim);
+    if (d.by === net.id && real) wonFight(victim, within(Math.floor(d.lv), 1, victim.level || 1, 1));
     return;
   }
   if (type === "field") { receiveField(d); return; }
   if (type === "hello") { welcome(d.id); return; } // someone on the title screen asks for the shapes
   let r = net.remotes.get(d.id);
   if (!r) {
-    if (type !== "state") return;
-    r = { id: d.id, x: d.x, y: d.y, angle: d.a, vx: 0, vy: 0, hidden: false, cls: 0 };
+    if (type !== "state" || ![d.x, d.y, d.a].every(Number.isFinite)) return;
+    r = { id: d.id, x: within(d.x, -HALF, HALF), y: within(d.y, -HALF, HALF), angle: d.a, vx: 0, vy: 0, hidden: false, cls: 0, since: time };
     net.remotes.set(d.id, r);
     welcome(d.id);
   }
-  r.last = time;
   if (type === "state") {
+    if (![d.x, d.y, d.a].every(Number.isFinite)) return;
+    r.last = time;
     r.name = cleanName(d.n) || "Player";
-    r.cls = classList[d.cl] ? d.cl : 0;
-    r.level = isCount(d.lv) ? Math.min(d.lv, MAX_LEVEL) : 1;
+    r.cls = inList(classList, d.cl) ? d.cl : 0;
+    r.level = within(Math.floor(d.lv), 1, MAX_LEVEL, 1);
     // Evolutions: the number of each choice, and only as many as the level allows
     const evo = (Array.isArray(d.e) ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
     const grown = r.evo && evo.length > r.evo.length;
     r.evo = evo.every((v, i) => isCount(v) && v < [2, 2, 4, 1, 1][i]) ? evo : [];
-    r.guard = typeof d.g === "number" ? Math.max(0, Math.min(1, d.g)) : 1;
-    r.rush = typeof d.j === "number" ? Math.max(0, Math.min(1, d.j)) : 0;
-    r.frost = typeof d.f === "number" ? Math.max(0, Math.min(1, d.f)) : 0;
+    r.guard = within(d.g, 0, 1, 1);
+    r.rush = within(d.j, 0, 1);
+    r.frost = within(d.f, 0, 1);
     r.frostAt = time;
     if (d.z > 0) freeze(r, Math.min(d.z, partList.water.freeze.hold)); else r.heldUntil = 0;
     if (d.w > 0) showStun(r, Math.min(d.w, partList.stunquake.stun.hold)); else r.stunUntil = 0;
-    r.charge = typeof d.q === "number" ? Math.max(0, Math.min(1, d.q)) : 0;
+    r.charge = within(d.q, 0, 1);
     r.radius = classOf(r).radius;
-    r.color = playerColors[d.c] ? d.c : 0;
-    r.turret = playerColors[d.ct] ? d.ct : r.color;
-    r.stamp = stampList[d.sm] ? d.sm : 0;
-    r.tx = d.x; r.ty = d.y; r.ta = d.a;
-    r.vx = d.vx; r.vy = d.vy;
+    r.color = inList(playerColors, d.c) ? d.c : 0;
+    r.turret = inList(playerColors, d.ct) ? d.ct : r.color;
+    r.stamp = inList(stampList, d.sm) ? d.sm : 0;
+    r.tx = within(d.x, -HALF, HALF); r.ty = within(d.y, -HALF, HALF); r.ta = d.a;
+    r.vx = within(d.vx, -FASTEST, FASTEST); r.vy = within(d.vy, -FASTEST, FASTEST);
     r.hidden = !!d.h;
-    r.hp = typeof d.hp === "number" ? d.hp : classOf(r).health;
     r.shield = !!d.s;
     r.rookie = d.s === 2; // still under the long shield of a new player: cannot hurt players either
     r.score = isCount(d.sc) ? d.sc : 0;
     r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
+    r.hp = within(d.hp, 0, r.maxHp, r.maxHp);
     r.body = limited(d.b, classOf(r).body, classOf(r).body + 3 * MAX_RANK);
     receiveShapeNews(d);
     receiveBotNews(r, d);
@@ -120,13 +130,14 @@ function receive(type, d) {
     if (back && !r.hidden) arrive(r, playerColors[r.color]);
     if (!d.d) r.dead = false;
   }
+  if (type === "state" || !mayAttack(r)) return;
   if (type === "drone") receiveDrone(r, d);
   if (type === "burst") receiveBurst(r, d);
   if (type === "mine") receiveMine(r, d);
   if (type === "shot") {
+    if (!Array.isArray(d.a) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || !mayShoot(r, d)) return;
     r.hidden = false;
     const c = classOf(r);
-    if (!Array.isArray(d.a) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
     if (d.g) { receiveGun(r, d); return; }
     const angles = d.a.slice(0, c.pellets).filter(Number.isFinite);
     if (!angles.length) return;
@@ -150,7 +161,7 @@ function startLocalMode(reason) {
   net.reason = reason;
   try {
     const bc = new BroadcastChannel("infinite-void");
-    bc.onmessage = (e) => receive(e.data.type, e.data.payload);
+    bc.onmessage = (e) => receive(e.data?.type, e.data?.payload);
     net.out = (type, payload) => bc.postMessage({ type, payload });
   } catch {
     net.out = () => {};
@@ -159,7 +170,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-13", {
+  const ch = client.channel("infinite-void-arena-14", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {
@@ -186,6 +197,8 @@ function startNet() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { startLocalMode("no server set"); return; }
   const s = document.createElement("script");
   s.src = SUPABASE_JS;
+  s.integrity = SUPABASE_JS_HASH;
+  s.crossOrigin = "anonymous";
   s.onload = () => { try { startSupabase(); } catch { startLocalMode("server failed to start"); } };
   s.onerror = () => startLocalMode("could not load the server library");
   document.head.appendChild(s);

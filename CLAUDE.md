@@ -68,6 +68,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/mobile.js` | Phones and tablets: sticks, tap to shoot, `thumbAim`, aim help, camera lean (`thumbLook`), taps of a second finger, vibration, full screen on Play. `setTouch` switches `input.touch` and `body.mobile` |
 | `src/mobile.css` | The whole layout for touch, only under `.mobile`. Computers never see it |
 | `manifest.json`, `src/icon.png` | For adding the game to a Home Screen |
+| `src/guard.js` | Protection against broken and forged messages: `inList`, `within`, allowances (`allowed`, `spend`), `mayShoot`, `mayAttack`, ids of players, `recover` after a frame that failed |
+| `vercel.json`, `.vercelignore` | Security headers of the website, and the files it does not serve |
 | `src/input.js` | Mouse and keyboard turned into one `input` object (touch fills it from `mobile.js`). The `actions` list and the keys in use (`binds`). Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle, Mark (`updateMark`, `steer`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
@@ -248,9 +250,20 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Blur is expensive over the whole screen: `.noFrost` on the body replaces it with darker panes (`applyFrost`, `watchFrost` in `game.js`). Never blur something that is always on the screen in a fight.
 - The order of `actions` in `input.js` is the order in the controls: ten for a fight, then eight for growing.
 
+- 0.42.0 (the user asked to find vulnerabilities and protect the website): every message goes through `receive` (checks who and how often) and then `take` in `net.js`.
+  Rules for any new message or field: numbers through `within`, places in a list through `inList` (never `list[d.x] ? `, because "length" passes that), attacks through `allowed`
+  with the pace of the part, and nothing of others into `innerHTML`. A faster part or a new attack needs no change if the pace comes from `partList`; a pace written down by hand does.
+- A knock out pays only with `struckAt` (you hurt them within 15 seconds). A new kind of damage to players must set it (`confirmHit` does).
+- The website allows only its own scripts, styles and pictures (`vercel.json`). A new outside address, inline script or `style` attribute is blocked there but not with a plain
+  `python3 -m http.server`: test with the headers. A new version of supabase-js needs its address in `config.js` and `vercel.json` and its fingerprint in `config.js`.
+- 0.42.1 (the user reported lag): the average frame was fine, the lag was hitches from painting pictures. `mayPaint` and `timed` in `game.js` limit new pictures to 2 ms per frame; without time left
+  the nearest step of the turn is shown (`pictureOf`, `paintHalf`). Sharpness of pictures comes from `sharpFor`, which ignores focus and scope on purpose. Never clear a whole store of pictures, and never
+  key one by something that changes in a fight. Measure hitches (worst frames, slowed processor, sharp screen), not only the average.
+- All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-13`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-14`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -376,9 +389,18 @@ Current version: see the top entry of `CHANGELOG.md`.
   evolution, tree, respawn and home by real clicks and keys. Local mode, Chromium. Without a graphics card the blur doubled a frame of the title (17 to 35 ms), so it is switched off there by itself;
   the pane of the stats cost nothing measurable. Not tried on a real phone, in Safari or Firefox.
 
+- 2026-12-22 (0.42.0): 33 attacks in local mode, before and after: five kinds froze the game before, none now. Honest play with 16 full builds at full fire rate (four per class), two players: nothing
+  refused but one blast when the tester tools changed the build in between. Knock out, pay, respawn, late joiner, same shapes and bots, in local mode and on the real server (test channel, two browsers), with
+  the headers and the fingerprint. 0.42.1: the same seed and walk before and after at 2560 by 1440 with the processor slowed twice (worst frame 258 to 46 ms, 3217 to 912 pictures painted), without a graphics
+  card; not measured on the computer of the user. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
+
 ## Open items
 
-- Music: about 45 megabytes of memory once all three songs are made. Not measured on old phones.
+- Security, still open: anyone can send messages with the id of another player, and change their own health, place and speed; 40 invented players can fill the arena for others; the channel
+  can be flooded until the free limits of Supabase are reached. Only a server that decides, or signed messages for the first, can solve these.
+- The Supabase project accepts new accounts by email though the game has none: the user can switch that off in the dashboard.
+
+- Music: about 45 megabytes of memory (stored pictures: up to 96 for shapes and 96 for tanks) once all three songs are made. Not measured on old phones.
 
 - Master forms by simulation, against the same tank without them: Quad rockets 80 (ready at the start of the fight; the same at 10 and 30 seconds, because simulated duels end sooner), Energy core 71, True mirror 68, Supernova 67, Shockwave 60, Quills 53,
   Gravity well 53, Ring of fire 52 (how often a ring closes is a guess), Drone swarm 51, Stun quake 50, Blizzard 49, Adrenaline 47. Railgun and Ricochet need several enemies and are not measured.
@@ -396,7 +418,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Elements by simulation (0.30.0): 41 to 59 percent against each other, except Water on a Tank (30). How much easier a frozen tank is to hit is an
   assumption in `tools/balance.js`, and the pieces of rocks are not simulated.
 - Anyone who plays as Arjun has the tester tools. A real lock needs checks on a server.
-- Server side checks against cheating. A changed game could pose as the host of the bots.
+- Server side checks against cheating (see above). A changed game could pose as the host of the bots.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: damage and fire rate tuning if fights
   feel too short (currently about 2 seconds to knock someone out).

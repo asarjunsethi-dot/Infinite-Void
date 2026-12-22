@@ -130,40 +130,53 @@ function takeShard(key) {
 // ---------- Messages from other players ----------
 const isCount = (v) => Number.isInteger(v) && v >= 0 && v < 1e6;
 
+// Generations only grow, and no faster than shapes can come back. Any number goes on the title, and for the first news after
+// joining or after this device slept
+const believable = (s, gen) => isCount(gen) && gen >= s.gen && (player.away || gen - s.gen <= 3 + (performance.now() - field.heardAt) / 4000);
+
 function receiveShapeNews(d) {
-  if (Array.isArray(d.k)) for (const [slot, gen, amount] of d.k.slice(0, 40)) {
-    const s = shapes[slot];
-    if (!s || !isCount(gen) || !(amount > 0) || gen < s.gen) continue;
+  if (Array.isArray(d.k)) for (const hit of d.k.slice(0, 40)) {
+    if (!Array.isArray(hit) || !inList(shapes, hit[0])) continue;
+    const [slot, gen, amount] = hit, s = shapes[slot];
+    if (!Number.isFinite(amount) || amount <= 0 || !believable(s, gen)) continue;
+    if (!allowed(d.id, "shapes", 1000, 3000, Math.min(amount, 200))) continue; // or one player could clear the arena at once
     if (gen > s.gen) resetShape(s, gen, s.maxHp, 0);
     s.wait = 0; // they can hit it, so it has already come back
     hurtShape(s, Math.min(amount, 200), false);
   }
-  if (Array.isArray(d.t)) for (const key of d.t.slice(0, 20)) takeShard(String(key).slice(0, 16));
+  if (Array.isArray(d.t)) for (const key of d.t.slice(0, 20)) {
+    const [, slot, gen] = /^(\d{1,3})\.(\d{1,6})$/.exec(key) || [];
+    if (slot && inList(shapes, +slot) && +gen <= shapes[slot].gen) takeShard(key); // never one that is still to come
+  }
 }
 
 // The whole field in one message: generation, health and seconds until it returns, for each slot
 function sendField() {
+  field.heardAt = field.sentAt = performance.now();
   net.send("field", { id: net.id, f: shapes.flatMap((s) => [s.gen, Math.ceil(s.hp), Math.ceil(Math.max(0, s.wait))]) });
 }
 
 function receiveField(d) {
-  if (!Array.isArray(d.f) || d.f.length !== shapes.length * 3) return;
+  if (!Array.isArray(d.f) || d.f.length !== shapes.length * 3 || !net.remotes.has(d.id) || !allowed(d.id, "field", 0.5, 3)) return;
+  let doubts = 0;
   shapes.forEach((s, i) => {
     const [gen, hp, wait] = d.f.slice(i * 3, i * 3 + 3);
-    if (!isCount(gen) || !(hp > 0) || !(wait >= 0) || gen < s.gen) return;
-    if (gen > s.gen) resetShape(s, gen, Math.min(hp, s.maxHp), Math.min(wait, 60));
+    if (!Number.isFinite(hp) || hp <= 0 || !Number.isFinite(wait) || wait < 0) return;
+    if (!believable(s, gen)) { if (gen > s.gen) doubts++; return; }
+    if (gen > s.gen) resetShape(s, gen, Math.min(hp, s.maxHp), Math.min(wait, shapeKinds[s.kind].back));
     else s.hp = Math.min(s.hp, hp);
   });
+  if (!doubts) field.heardAt = performance.now(); // otherwise more is believed as time goes by, so two honest games always agree in the end
 }
 
 // One player (the lowest id) repeats the field now and then, which repairs any lost message.
 // When someone opens the title or joins, the lowest id among those already here sends it right away,
 // so a newcomer knows where every shape stands before a place to start is chosen.
-const field = { timer: 5, asked: false };
+const field = { timer: 5, asked: false, heardAt: -Infinity, sentAt: -Infinity };
 function welcome(newcomer) {
   if (player.away) return; // the title screen only listens
   const others = [...net.remotes.keys()].filter((id) => id !== newcomer);
-  if (others.every((id) => net.id < id)) { field.asked = true; field.timer = Math.min(field.timer, 0.3); }
+  if (others.every((id) => net.id < id)) { field.asked = true; field.timer = Math.min(field.timer, Math.max(0.3, 2 - (performance.now() - field.sentAt) / 1000)); }
 }
 
 function updateFieldSharing(dt) {
@@ -225,22 +238,38 @@ function paintShape(s) {
 // Resting shapes only turn, slowly. Each kind is painted once per step of its turn and reused, by
 // every shape of that kind. A turn repeats after one side, so few steps are needed.
 const TURN_STEP = Math.PI / 120;
+const SHAPE_PIXELS = 2.4e7; // most pixels kept, about 96 megabytes: room for every step of every kind. The ones not used for longest go first
 const pictures = { all: new Map(), pixels: 0 };
 function pictureOf(k, angle) {
   const repeat = k.narrow ? Math.PI : Math.PI * 2 / k.corners;
-  const step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP);
-  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
-  const key = k.id + step + "/" + res;
-  let p = pictures.all.get(key);
-  if (p) return p;
+  const steps = Math.round(repeat / TURN_STEP), step = Math.floor(((angle % repeat) + repeat) % repeat / TURN_STEP) % steps;
+  const res = Math.min(2, Math.ceil(sharpFor() * 4) / 4); // sharp enough for this screen
+  const { all } = pictures, found = all.get(k.id + step);
+  if (found && (found.res === res || !mayPaint())) return usedNow(all, k.id + step, found);
+  // No time left in this frame: a step or two beside it looks the same
+  if (!found && !mayPaint()) for (const d of [-1, 1, -2, 2, -3, 3]) {
+    const key = k.id + (step + d + steps) % steps, near = all.get(key);
+    if (near) return usedNow(all, key, near);
+  }
+  return timed(() => paintShapePicture(k, step, res));
+}
+const usedNow = (all, key, p) => { all.delete(key); all.set(key, p); return p; }; // moves to the end: used last
+function paintShapePicture(k, step, res) {
+  const { all } = pictures, key = k.id + step, old = all.get(key);
   const reach = Math.max(...k.outline.map(([u, v]) => Math.hypot(u, v)));
-  p = { left: reach + 4, up: reach * TILT + k.height + 4, w: reach * 2 + 22, h: reach * 2 * TILT + k.height + 18 };
-  p.canvas = document.createElement("canvas");
+  const p = { res, left: reach + 4, up: reach * TILT + k.height + 4, w: reach * 2 + 22, h: reach * 2 * TILT + k.height + 18 };
+  p.canvas = old?.canvas || document.createElement("canvas");
+  if (old) pictures.pixels -= old.canvas.width * old.canvas.height;
   p.canvas.width = Math.ceil(p.w * res);
   p.canvas.height = Math.ceil(p.h * res);
-  if (pictures.pixels > 1.2e7) { pictures.all.clear(); pictures.pixels = 0; } // about 48 megabytes
   pictures.pixels += p.canvas.width * p.canvas.height;
-  pictures.all.set(key, p);
+  usedNow(all, key, p);
+  for (const [name, q] of all) {
+    if (pictures.pixels <= SHAPE_PIXELS || q === p) break;
+    pictures.pixels -= q.canvas.width * q.canvas.height;
+    q.canvas.width = q.canvas.height = 0; // gives the memory back at once
+    all.delete(name);
+  }
   const main = ctx;
   ctx = p.canvas.getContext("2d");
   ctx.setTransform(p.canvas.width / p.w, 0, 0, p.canvas.height / p.h, 0, 0);

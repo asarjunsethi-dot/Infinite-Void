@@ -115,6 +115,25 @@ function updateView(dt = 0) {
   view.h = innerHeight / view.scale;
 }
 
+// Pixels per world unit that stored pictures are painted for. Focusing and a scope change the view a little, but never
+// this, or every picture would be painted again each time
+const sharpFor = () => view.dpr * Math.sqrt(innerWidth * innerHeight / VIEW_AREA);
+
+// Pictures are painted when first needed. Many in one frame are felt as a hitch, so once this much is spent, whoever
+// has something close enough shows that and asks again in the next frame
+const painting = { frame: -1, ms: 0, count: 0 };
+function mayPaint() {
+  if (painting.frame !== frames) Object.assign(painting, { frame: frames, ms: 0, count: 0 });
+  return painting.count < 4 && painting.ms < 2;
+}
+function timed(paint) {
+  mayPaint(); // starts the count of a new frame
+  const from = performance.now(), result = paint();
+  painting.ms += performance.now() - from;
+  painting.count++;
+  return result;
+}
+
 const Y = (y, z = 0) => y * TILT - z;
 
 // The world point under a screen position, at height z above the floor
@@ -460,15 +479,24 @@ function drawStanding(e, colors, alpha) {
 let last = performance.now();
 let frames = 0;
 let frameDue = 0; // when the next frame may be shown, with a limit from the settings
+// One failure must not end the game: the next frame is asked for whatever happens in this one (guard.js)
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { tick(now); } catch (e) { recover(e); }
+}
+function tick(now) {
   if (prefs.fps) {
     const gap = 1000 / prefs.fps;
-    if (now < frameDue - 1) { requestAnimationFrame(frame); return; }
+    if (now < frameDue - 1) return;
     frameDue = now - frameDue > gap ? now + gap : frameDue + gap;
   }
   frames++;
   countFrames(now);
-  if (now - last > 1000) quietBots(); // back from sleep: what we knew about the bots is old
+  if (now - last > 1000) { // back from sleep: what we knew about bots and shapes is old
+    quietBots();
+    field.heardAt = -Infinity;
+    if (!player.away) net.send("hello", { id: net.id });
+  }
   keepSmooth(now - last);
   watchFrost(now - last);
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
@@ -498,7 +526,7 @@ function frame(now) {
   updateMusic();
 
   // Behind the title the arena is dim and drifts slowly, so painting every second frame is enough
-  if (phase === "title" && frames % 2) { requestAnimationFrame(frame); return; }
+  if (phase === "title" && frames % 2) return;
 
   // Screen units first, then world units for everything inside the arena
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -556,7 +584,6 @@ function frame(now) {
     drawMarks();
     drawReticle();
   }
-  requestAnimationFrame(frame);
 }
 
 // Start once every script has loaded

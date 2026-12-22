@@ -75,15 +75,16 @@ function reachOf(c, high) {
 // And how high the upper half stands
 const topOf = (c) => 3 + Math.max(player.height, ...(c.shown || []).flatMap((id) => (looks[id]?.top || []).map((shape) => shape[5])));
 
-const sharpness = () => Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
+const sharpness = () => Math.min(3, Math.ceil(sharpFor() * 4) / 4); // sharp enough for this screen
 // The picture of one half at one step of its turn. tint: the same shape in one see-through color
 function tankPicture(key, far, up, paint, tint) {
-  key += tint + "/" + sharpness();
-  const { all } = tankPictures;
-  let p = all.get(key);
-  if (p) { all.delete(key); all.set(key, p); return p; } // moves to the end: used last
-  p = paintPicture(document.createElement("canvas"), far, up, paint, tint);
-  all.set(key, p);
+  key += tint;
+  const { all } = tankPictures, old = all.get(key);
+  // After a change of quality the old picture stays until there is time to paint it anew
+  if (old && (old.res === sharpness() || !mayPaint())) return usedNow(all, key, old);
+  if (old) tankPictures.pixels -= old.canvas.width * old.canvas.height;
+  const p = timed(() => paintPicture(old?.canvas || document.createElement("canvas"), far, up, paint, tint));
+  usedNow(all, key, p);
   tankPictures.pixels += p.canvas.width * p.canvas.height;
   for (const [old, q] of all) {
     if (tankPictures.pixels <= TANK_PIXELS || q === p) break;
@@ -97,7 +98,7 @@ function tankPicture(key, far, up, paint, tint) {
 const passing = document.createElement("canvas");
 const passingPicture = (key, far, up, paint, tint) => paintPicture(passing, far, up, paint, tint);
 function paintPicture(canvas, far, up, paint, tint) {
-  const res = sharpness(), p = { canvas, left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
+  const res = sharpness(), p = { res, canvas, left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
   p.canvas.width = Math.ceil(p.w * res);
   p.canvas.height = Math.ceil(p.h * res);
   const main = ctx;
@@ -122,7 +123,7 @@ const glimpsed = new Map();
 let keptAt = 0, keptNow = 0;
 function worthKeeping(key, tint) {
   key += tint;
-  if (tankPictures.all.has(key + "/" + sharpness())) return true;
+  if (tankPictures.all.has(key)) return true;
   if (keptAt !== frames) { keptAt = frames; keptNow = 0; }
   const last = glimpsed.get(key);
   glimpsed.set(key, frames);
@@ -142,7 +143,11 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
     ctx.restore();
     return;
   }
-  const unit = Math.PI * 2 / steps, turn = Math.round(angle / unit), rest = angle - turn * unit, step = ((turn % steps) + steps) % steps;
+  const unit = Math.PI * 2 / steps, stepOf = (turn) => ((turn % steps) + steps) % steps, stored = (turn) => tankPictures.all.has(key + "/" + stepOf(turn));
+  let turn = Math.round(angle / unit);
+  // No time left in this frame: a picture a step or two beside it, turned a little further, looks the same
+  if (!stored(turn) && !mayPaint()) turn += [-1, 1, -2, 2].find((d) => stored(turn + d)) || 0;
+  const rest = angle - turn * unit, step = stepOf(turn);
   const alpha = ctx.globalAlpha;
   ctx.save();
   if (steps === BODY_STEPS) ctx.translate(x, Y(y, z)); // a copy that is not turned is the fastest
@@ -152,7 +157,7 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
     if (!keep && !tint && alpha > 0.99) {
       ctx.save();
       ctx.translate(0, z);
-      paint(step * unit, true);
+      timed(() => paint(step * unit, true));
       ctx.restore();
       return;
     }

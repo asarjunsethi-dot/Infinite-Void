@@ -8,10 +8,10 @@ try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
   if (saved) {
     profile.name = cleanName(saved.name);
-    if (playerColors[saved.color]) profile.color = saved.color;
-    profile.turret = playerColors[saved.turret] ? saved.turret : profile.color;
-    if (stampList[saved.stamp]) profile.stamp = saved.stamp;
-    if (classList[saved.cls]) profile.cls = saved.cls;
+    if (inList(playerColors, saved.color)) profile.color = saved.color;
+    profile.turret = inList(playerColors, saved.turret) ? saved.turret : profile.color;
+    if (inList(stampList, saved.stamp)) profile.stamp = saved.stamp;
+    if (inList(classList, saved.cls)) profile.cls = saved.cls;
   }
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
 
@@ -158,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.42", "Smoother, and safer against cheaters"],
   ["0.41", "A clear new look for every screen"],
   ["0.40", "Music: a song for the title, the arena and the lake"],
   ["0.39", "Texts make room for each other, clearer on phones"],
@@ -215,8 +216,13 @@ function enterArena(firstLife) {
   document.activeElement?.blur();
   phase = "play";
   player.away = false;
-  if (firstLife) { player.cls = profile.cls; quietBots(); }
+  if (firstLife) {
+    player.cls = profile.cls;
+    quietBots();
+    if (!net.remotes.size && time > 3) field.heardAt = performance.now(); // nobody else is here, so our shapes are the ones that count
+  }
   applyBuild();
+  Object.assign(quality, { frames: 0, sum: 0, wait: Math.max(quality.wait, 200) }); // the first seconds are busier than the rest and say nothing about the device
   respawn(firstLife);
   const target = [...marks].map((id) => net.remotes.get(id)?.name).filter(Boolean).at(-1);
   if (target && !firstLife) showBanner(`Revenge: ${target} is marked`, 4);

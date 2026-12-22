@@ -76,6 +76,7 @@ function confirmHit(target, blocked, amount) {
     else popups.push({ target, text: "Blocked", color: "#8fd3ff", age: 0 });
     return;
   }
+  target.struckAt = time; // a knock out only pays for someone you hurt (net.js)
   effects.hitMarker = 1;
   playSound("hit");
   popup(target, Math.round(amount), "#ffffff");
@@ -431,7 +432,7 @@ function drawNames(list) {
 // Text is slow to draw, so a name is written once and copied
 const namePictures = new Map();
 function namePicture(text, size, half) {
-  const res = Math.ceil(view.scale * view.dpr * 4) / 4, tall = Math.round(size), key = `${text}/${tall}/${res}`;
+  const res = Math.ceil(sharpFor() * 4) / 4, tall = Math.round(size), key = `${text}/${tall}/${res}`;
   let p = namePictures.get(key);
   if (p) return p;
   if (namePictures.size > 80) namePictures.clear();
