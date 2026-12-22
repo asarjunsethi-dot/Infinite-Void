@@ -167,6 +167,12 @@ function updateTree() {
     if (canPick) el("treePick").textContent = "Choose " + partAt(shownPath).name;
     for (const { path, button } of treeNodes) button?.classList.toggle("look", input.touch && !!treePreview && path.join() === treePreview.join());
   });
+  // Your health steps aside when the names or the description would reach it, whatever the window, the font or the tools of the tester
+  if (frames % 6 === 0) {
+    const bars = el("vitals").getBoundingClientRect();
+    const reach = Math.max(...[...document.querySelectorAll("#tree button:not(.idle), #treeNote")].map((e) => e.getBoundingClientRect()).filter((b) => b.right > bars.left - 8 && b.left < bars.right + 8).map((b) => b.bottom));
+    setClass("dock", "tight", reach > bars.top - 8);
+  }
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
   paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
 }

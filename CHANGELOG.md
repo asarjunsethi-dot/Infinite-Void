@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.40.2 (2026-12-22)
+
+- Fixed: the description in the skill tree lay on your health bar in short windows, with the tools of the tester on. The tree closes up there, and your health steps aside whenever a text would still reach it.
+- Fixed: on phones held sideways the last row of the tree stood beside its lines, with the tools of the tester on.
+
 ## 0.40.1 (2026-12-22)
 
 - **Undertow**, the song of the lake, has a new tune: a short climbing figure that the bells hint at and the horn takes over. Chords, drums and mood are the same.
