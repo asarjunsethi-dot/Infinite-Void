@@ -1,87 +1,80 @@
-// Skins: the pattern and the alloy of a tank. Both are pictures laid over the painted faces of the body and
-// turret, so they turn and lean with the tank. Only for show: a skin never changes a number.
-// Each picture is painted once and reused (skinOf). paintOf in net.js hands the choice to the drawing code.
+// Skins: the alloy a tank is made of and the stamp on it. Only for show: a skin never changes a number.
+// An alloy is one clean sweep of light laid over every painted face, so it turns and leans with the tank.
+// A stamp sits on the roof of the turret and on the sides of the body.
+// Each picture is painted once and reused. paintOf in net.js hands the choice to the drawing code.
 
-// Drawn on a square of 64 by 64, in the color of the other half of the tank
-const patternList = [
-  { name: "Plain" },
-  { name: "Stripes", draw: (g) => { for (const y of [8, 40]) g.fillRect(0, y, 64, 14); } },
-  { name: "Split", draw: (g) => g.fillRect(0, 0, 64, 32) },
-  { name: "Checker", draw: (g) => { for (let i = 0; i < 16; i++) if ((i + (i >> 2)) % 2) g.fillRect((i % 4) * 16, (i >> 2) * 16, 16, 16); } },
-  { name: "Hazard", draw: (g) => { for (let x = -64; x < 64; x += 32) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 16, 64); g.lineTo(x + 80, 0); g.lineTo(x + 64, 0); g.fill(); } } },
-  { name: "Camo", draw: (g) => { for (const [x, y, w, h] of [[0, 4, 22, 12], [12, 14, 18, 12], [40, 0, 14, 18], [50, 14, 14, 10], [4, 38, 14, 18], [16, 46, 20, 12], [38, 32, 20, 12], [46, 42, 12, 14]]) g.fillRect(x, y, w, h); } },
-  { name: "Dots", draw: (g) => { for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(11 + (i % 3) * 21, 11 + Math.floor(i / 3) * 21, 6, 0, 7); g.fill(); } } },
-  { name: "Circuit", draw: (g) => { g.lineWidth = 4; for (const [x, y, u, v] of [[0, 12, 26, 28], [64, 20, 40, 8], [0, 48, 34, 60], [64, 50, 44, 38]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(u, y); g.lineTo(u, v); g.stroke(); g.beginPath(); g.arc(u, v, 4.5, 0, 7); g.fill(); } } },
-];
-
-const sheen = (g, stops) => {
-  const light = g.createLinearGradient(0, 0, 64, 64);
+// stops: where along the sweep, and how light or dark. A roof gets the sweep from corner to corner, a side
+// gets it straight down, so no edge ever crosses a face at an odd angle
+const sheen = (stops, x, y) => (g) => {
+  const light = g.createLinearGradient(0, 0, x, y);
   for (const [at, color] of stops) light.addColorStop(at, color);
   g.fillStyle = light;
   g.fillRect(0, 0, 64, 64);
 };
+const alloy = (name, roof, side) => ({ name, draw: sheen(roof, 64, 64), side: sheen(side, 0, 64) });
 const alloyList = [
   { name: "Paint" },
-  { name: "Steel", draw: (g) => { // brushed: fine lines along the tank and one soft shine
-    for (let y = 0; y < 64; y += 2) { g.fillStyle = (y * 7) % 5 < 2 ? "rgba(255,255,255,0.16)" : "rgba(20,26,40,0.16)"; g.fillRect(0, y, 64, 1.2); }
-    sheen(g, [[0, "rgba(200,212,232,0.35)"], [0.45, "rgba(255,255,255,0.42)"], [0.55, "rgba(120,134,160,0.3)"], [1, "rgba(60,70,92,0.4)"]]);
+  alloy("Steel", [[0, "rgba(232,237,247,0.72)"], [0.5, "rgba(186,194,210,0.7)"], [1, "rgba(150,159,178,0.7)"]], [[0, "rgba(178,186,203,0.68)"], [1, "rgba(98,106,126,0.72)"]]),
+  alloy("Chrome", [[0, "rgba(255,255,255,0.75)"], [0.42, "rgba(255,255,255,0.12)"], [0.5, "rgba(255,255,255,0.9)"], [0.58, "rgba(255,255,255,0.12)"], [1, "rgba(20,28,48,0.25)"]], [[0, "rgba(255,255,255,0.7)"], [0.4, "rgba(255,255,255,0.1)"], [0.55, "rgba(10,14,26,0.55)"], [1, "rgba(255,255,255,0.28)"]]),
+  alloy("Onyx", [[0, "rgba(38,42,54,0.86)"], [0.5, "rgba(20,22,30,0.88)"], [1, "rgba(14,16,22,0.9)"]], [[0, "rgba(28,31,41,0.86)"], [1, "rgba(8,9,13,0.9)"]]),
+  alloy("Pearl", [[0, "rgba(255,232,243,0.78)"], [0.5, "rgba(255,255,255,0.74)"], [1, "rgba(214,232,255,0.78)"]], [[0, "rgba(236,222,246,0.66)"], [1, "rgba(172,184,220,0.62)"]]),
+  alloy("Glass", [[0, "rgba(255,255,255,0.6)"], [0.45, "rgba(255,255,255,0.04)"], [1, "rgba(255,255,255,0.22)"]], [[0, "rgba(255,255,255,0.5)"], [0.2, "rgba(255,255,255,0.05)"], [1, "rgba(255,255,255,0.2)"]]),
+];
+
+const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const shapeOf = (g, points) => { g.beginPath(); for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]); g.closePath(); g.fill(); };
+// Drawn on a square of 64 by 64, facing up
+const stampList = [
+  { name: "None" },
+  { name: "Star", draw: (g) => shapeOf(g, Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 12.5 : 30; return [32 + Math.cos(a) * r, 34 + Math.sin(a) * r]; }).flat()) },
+  { name: "Bolt", draw: (g) => shapeOf(g, [38, 2, 12, 36, 28, 36, 22, 62, 52, 24, 35, 24, 46, 2]) },
+  { name: "Heart", draw: (g) => { g.beginPath(); g.moveTo(32, 59); g.bezierCurveTo(-8, 32, 6, 4, 22, 7); g.quadraticCurveTo(30, 9, 32, 18); g.quadraticCurveTo(34, 9, 42, 7); g.bezierCurveTo(58, 4, 72, 32, 32, 59); g.fill(); } },
+  { name: "Skull", draw: (g) => {
+    dot(g, 32, 26, 23);
+    g.fillRect(20, 40, 24, 18);
+    g.globalCompositeOperation = "destination-out";
+    dot(g, 23, 28, 7); dot(g, 41, 28, 7);
+    shapeOf(g, [32, 35, 28, 42, 36, 42]);
+    g.fillRect(26, 50, 3, 9); g.fillRect(35, 50, 3, 9);
+    g.globalCompositeOperation = "source-over";
   } },
-  { name: "Chrome", draw: (g) => sheen(g, [[0, "rgba(255,255,255,0.75)"], [0.22, "rgba(255,255,255,0.1)"], [0.42, "rgba(10,14,26,0.55)"], [0.5, "rgba(255,255,255,0.85)"], [0.6, "rgba(255,255,255,0.12)"], [0.86, "rgba(10,14,26,0.4)"], [1, "rgba(255,255,255,0.5)"]]) },
-  { name: "Carbon", draw: (g) => {
-    g.fillStyle = "rgba(12,14,20,0.62)";
-    g.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 64; i++) { g.fillStyle = (i + (i >> 3)) % 2 ? "rgba(255,255,255,0.13)" : "rgba(0,0,0,0.28)"; g.fillRect((i % 8) * 8, (i >> 3) * 8, 8, 8); }
-  } },
-  { name: "Damascus", draw: (g) => {
-    g.fillStyle = "rgba(40,46,60,0.35)";
-    g.fillRect(0, 0, 64, 64);
-    g.lineWidth = 2.2;
-    for (let k = -1; k < 9; k++) {
-      g.strokeStyle = k % 2 ? "rgba(255,255,255,0.4)" : "rgba(10,12,20,0.4)";
-      g.beginPath();
-      for (let x = 0; x <= 64; x += 4) g.lineTo(x, k * 8 + 4 + 5 * Math.sin(x / 9 + k * 0.9));
-      g.stroke();
-    }
-  } },
-  { name: "Crystal", draw: (g) => {
-    for (const [shape, a] of [[[0, 0, 40, 0, 22, 30], 0.5], [[40, 0, 64, 0, 64, 26, 22, 30], 0.18], [[0, 0, 22, 30, 0, 50], 0.12], [[22, 30, 64, 26, 46, 64], 0.36], [[0, 50, 22, 30, 46, 64, 0, 64], 0.55]]) {
-      g.fillStyle = `rgba(255,255,255,${a})`;
-      g.beginPath();
-      for (let i = 0; i < shape.length; i += 2) g.lineTo(shape[i], shape[i + 1]);
-      g.fill();
-    }
-  } },
+  { name: "Crown", draw: (g) => { shapeOf(g, [4, 16, 18, 32, 32, 8, 46, 32, 60, 16, 54, 46, 10, 46]); g.fillRect(10, 50, 44, 7); } },
+  { name: "Paw", draw: (g) => { g.beginPath(); g.ellipse(32, 44, 16, 13, 0, 0, 7); g.fill(); dot(g, 11, 28, 6.5); dot(g, 24, 15, 7.5); dot(g, 41, 15, 7.5); dot(g, 53, 28, 6.5); } },
+  { name: "Moon", draw: (g) => { dot(g, 30, 32, 27); g.globalCompositeOperation = "destination-out"; dot(g, 43, 25, 22); g.globalCompositeOperation = "source-over"; } },
 ];
 
 const skinPictures = new Map();
-function skinOf(list, index, color = "") {
-  const draw = list[index]?.draw;
+function skinOf(list, index, color = "", part = "draw") {
+  const draw = list[index]?.[part];
   if (!draw) return null;
-  const key = list[index].name + color;
+  const key = list[index].name + color + part;
   let picture = skinPictures.get(key);
   if (!picture) {
     picture = document.createElement("canvas");
     picture.width = picture.height = 64;
     const g = picture.getContext("2d");
-    g.fillStyle = g.strokeStyle = color || "#000";
+    if (color) g.fillStyle = color;
     draw(g);
     skinPictures.set(key, picture);
   }
   return picture;
 }
-// The pictures for one half of a tank: its pattern in the color of the other half, then its alloy
-function skinFor(colors, own, other) {
-  const mark = own.top === other.top ? shade(own.side, own.glow ? 2.4 : 0.8) : other.top;
-  return [skinOf(patternList, colors.pattern, mark), skinOf(alloyList, colors.alloy)].filter(Boolean);
-}
+const alloyOf = (colors) => { const roof = skinOf(alloyList, colors.alloy); return roof && { roof, side: skinOf(alloyList, colors.alloy, "", "side") }; };
+// A stamp has the color of the other half of the tank, or a clear dark or light one when both are the same
+const stampOf = (colors, own, other) => skinOf(stampList, colors.stamp, own.top !== other.top ? other.top : own.glow || colors.alloy === 3 ? "#d9dfec" : shade(own.side, 0.5));
 
-// Lays the pictures over one face. a is the corner at the start of the picture, b the end of its
-// width, c the end of its height; tall is how much of the height is used, so marks are never squashed
-function dressFace(pictures, a, b, c, tall = 1) {
-  for (const picture of pictures) {
-    ctx.save();
-    ctx.transform(b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1], a[0], a[1]);
-    ctx.drawImage(picture, 0, 0, 64, 64 * tall, 0, 0, 1, 1);
-    ctx.restore();
-  }
+// Lays a picture over one face. a is the corner at the start of the picture, b the end of its
+// width, c the end of its height
+function dressFace(picture, a, b, c) {
+  ctx.save();
+  ctx.transform(b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1], a[0], a[1]);
+  ctx.drawImage(picture, 0, 0, 1, 1);
+  ctx.restore();
+}
+// A stamp in the middle of one standing face, wide units long and high units tall
+function stampFace(picture, a, b, c, wide, high) {
+  if (b[0] < a[0]) { const down = [c[0] - a[0], c[1] - a[1]]; [a, b] = [b, a]; c = [a[0] + down[0], a[1] + down[1]]; } // never mirrored
+  const size = high * 0.94, u = (wide - size) / 2 / wide, v = 0.03;
+  const at = (s, t) => [a[0] + (b[0] - a[0]) * s + (c[0] - a[0]) * t, a[1] + (b[1] - a[1]) * s + (c[1] - a[1]) * t];
+  dressFace(picture, at(u, v), at(u + size / wide, v), at(u, v + 0.94));
 }

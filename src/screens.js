@@ -2,7 +2,7 @@
 // The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
-const profile = { name: "", color: net.color, turret: net.color, pattern: 0, alloy: 0, cls: 0 };
+const profile = { name: "", color: net.color, turret: net.color, stamp: 0, alloy: 0, cls: 0 };
 const PROFILE_KEY = "infinite-void-profile";
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -10,7 +10,7 @@ try {
     profile.name = cleanName(saved.name);
     if (playerColors[saved.color]) profile.color = saved.color;
     profile.turret = playerColors[saved.turret] ? saved.turret : profile.color;
-    if (patternList[saved.pattern]) profile.pattern = saved.pattern;
+    if (stampList[saved.stamp]) profile.stamp = saved.stamp;
     if (alloyList[saved.alloy]) profile.alloy = saved.alloy;
     if (classList[saved.cls]) profile.cls = saved.cls;
   }
@@ -23,7 +23,7 @@ function applyProfile() {
   net.name = profile.name || spareName;
   net.color = profile.color;
   net.turret = profile.turret;
-  net.pattern = profile.pattern;
+  net.stamp = profile.stamp;
   net.alloy = profile.alloy;
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* see above */ }
 }
@@ -62,7 +62,7 @@ const picks = classList.map((c, i) => {
 function paintClasses() {
   picks.forEach(({ picture }, i) => {
     // The chosen tank looks around; the others hold still and are painted only when they change
-    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.pattern, profile.alloy, picture.clientWidth, picture.clientHeight, uiScale].join();
+    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.stamp, profile.alloy, picture.clientWidth, picture.clientHeight, uiScale].join();
     if (look && picture.dataset.look === look) return;
     picture.dataset.look = look;
     const sweep = i === profile.cls && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
@@ -127,8 +127,8 @@ function choosePaint(part, i) {
   paintSkins();
 }
 
-// Patterns and alloys, each shown on a small square of your own colors
-const skinPicks = [["pattern", "patterns", patternList], ["alloy", "alloys", alloyList]].flatMap(([key, box, list]) => list.map(({ name }, i) => {
+// Stamps and alloys, each shown on a small square of your own colors
+const skinPicks = [["stamp", "stamps", stampList], ["alloy", "alloys", alloyList]].flatMap(([key, box, list]) => list.map(({ name }, i) => {
   const swatch = document.createElement("label"), pick = document.createElement("input"), picture = document.createElement("canvas");
   swatch.className = "swatch";
   swatch.title = name;
@@ -145,18 +145,39 @@ function paintSkins() {
   const colors = paintOf(profile);
   for (const { key, box, list, i, pick, picture } of skinPicks) {
     pick.checked = profile[key] === i;
-    if (pick.checked) el(box).querySelector("legend").textContent = `${key === "alloy" ? "Alloy" : "Pattern"}: ${list[i].name}`;
+    if (pick.checked) el(box).querySelector("legend").textContent = list[i].draw ? list[i].name : key === "alloy" ? "Alloy" : "Stamp";
     const g = picture.getContext("2d");
     g.fillStyle = colors.top;
     g.fillRect(0, 0, 56, 56);
-    for (const layer of skinFor({ pattern: 0, alloy: 0, [key]: i }, colors, colors.turret)) g.drawImage(layer, 0, 0, 56, 56);
+    if (key === "alloy") { if (alloyList[i].draw) g.drawImage(alloyOf({ alloy: i }).roof, 0, 0, 56, 56); continue; }
+    if (stampList[i].draw) g.drawImage(stampOf({ stamp: i, alloy: 0 }, colors, colors.turret), 9, 9, 38, 38);
   }
 }
 
 el("name").placeholder = spareName;
 el("name").value = profile.name;
 el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.value); applyProfile(); });
-el("version").textContent = "Version " + boot.version;
+el("version").textContent = boot.version;
+// What each update brought, in a few words. The full story is in CHANGELOG.md
+const updates = [
+  ["0.29", "The lake, bots, leaderboard, revenge"],
+  ["0.28", "Four elements at level 40"],
+  ["0.27", "Every part belongs to one class"],
+  ["0.26", "Test mode"],
+  ["0.23", "Evolutions and the skill tree"],
+  ["0.16", "Four classes"],
+  ["0.14", "Shapes, experience and levels"],
+];
+for (const [version, text] of updates) {
+  const row = document.createElement("p"), name = document.createElement("b");
+  name.textContent = version;
+  row.append(name, text);
+  el("historyList").append(row);
+}
+// The window itself takes the focus, so no choice inside starts with an outline
+const openWindow = (id) => { el(id).showModal(); el(id).focus(); };
+el("version").addEventListener("click", () => openWindow("history"));
+el("historyDone").addEventListener("click", () => el("history").close());
 chooseClass(profile.cls);
 choosePaint("color", profile.color);
 
@@ -173,6 +194,8 @@ function openTitle() {
   phase = "title";
   player.away = player.dead = true;
   setLevel(1);
+  build.score = 0;
+  marks.clear();
   releaseInput();
   net.send("hello", { id: net.id }); // someone in the arena answers with where the shapes stand
   showScreen("title");
@@ -183,9 +206,11 @@ function enterArena(firstLife) {
   document.activeElement?.blur();
   phase = "play";
   player.away = false;
-  if (firstLife) player.cls = profile.cls;
+  if (firstLife) { player.cls = profile.cls; quietBots(); }
   applyBuild();
-  respawn();
+  respawn(firstLife);
+  const target = [...marks].map((id) => net.remotes.get(id)?.name).filter(Boolean).at(-1);
+  if (target && !firstLife) showBanner(`Revenge: ${target} is marked`, 4);
   if (!net.alone) startHint();
   showScreen(null);
 }
@@ -193,14 +218,14 @@ function enterArena(firstLife) {
 el("titleForm").addEventListener("submit", (e) => { e.preventDefault(); if (phase === "title") enterArena(true); });
 el("respawn").addEventListener("click", () => { if (canReturn()) enterArena(false); });
 el("home").addEventListener("click", openTitle);
-el("customize").addEventListener("click", () => el("custom").showModal());
+el("customize").addEventListener("click", () => openWindow("custom"));
 el("customDone").addEventListener("click", () => el("custom").close());
 // A click beside an open window closes it
 const isOutside = (e) => {
   const box = e.currentTarget.getBoundingClientRect();
   return e.target === e.currentTarget && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
 };
-el("custom").addEventListener("click", (e) => { if (isOutside(e)) el("custom").close(); });
+for (const id of ["custom", "history"]) el(id).addEventListener("click", (e) => { if (isOutside(e)) el(id).close(); });
 const canReturn = () => !net.alone && phase === "play" && player.dead && time >= player.respawnAt;
 
 // Keys on the screens: 1 to 4 choose a class on the title, Enter or Space starts or respawns
@@ -219,9 +244,10 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- Knocked out ----------
-function showKnockOut(killer, crashed) {
+function showKnockOut(killer, crashed, bot) {
+  if (bot) killer = { name: (botKinds[bot.k].lake ? "Lake " : "") + (bot.flying ? "drone" : "tank") };
   el("downBy").textContent = killer ? "Knocked out by" : "";
-  el("downTitle").textContent = killer ? killer.name : crashed ? "You crashed" : "Knocked out";
+  el("downTitle").textContent = killer ? killer.name[0].toUpperCase() + killer.name.slice(1) : crashed ? "You crashed" : "Knocked out";
   el("respawnLevel").textContent = `Level ${build.level}`;
   showScreen("down");
 }

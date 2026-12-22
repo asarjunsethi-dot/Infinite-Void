@@ -2,6 +2,23 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.29.0 (2026-12-22)
+
+- **Lake** in the middle of the arena. Water slows every tank. Purple hexagons of four sizes keep rising from it, back within 5 to 40 seconds.
+- **Bots**: drones and tanks roam the arena and fight everyone. Stronger ones guard the lake. Experience is shared by damage dealt.
+- **New player shield**: 5 minutes in which players cannot hurt you and you cannot hurt them. Click the timer to drop it. Bots leave you alone until you shoot at them.
+- **Leaderboard** under the map, by experience gained since you started.
+- **Knock outs** pay by the level of the other player, and more when they are above you.
+- **Revenge**: whoever knocks you out is marked on your map, above their tank and at the edge of the screen. Knocking them out pays double.
+- **Elements**: new auras. Fire leaves the ground burning, Water also slows, Earth bursts at the end of its crack, Air pulls harder and gives you speed.
+- **Knocked out tanks** blow apart into their own pieces, with a flash and scorch marks, or a splash in the lake.
+- **Customize**: patterns are gone. Seven stamps for the turret and body instead, and five clean alloys: Steel, Chrome, Onyx, Pearl and Glass.
+- **Settings** made minimal: volume, quality, frame limit, frame rate, screen shake and damage numbers. Keys have their own page.
+- **Interface**: the player count is a small sign, the minimap shows only dots, and the version sits in the bottom corner and opens a short history.
+- **Balance**: weaker Scope, Bubble shield and Mirror; stronger Spiked body, Quake, Cloak, Ambush, Rocket boost, Fire trail and the Speed stat.
+- Turrets and drones stop shooting shapes when nobody has touched the controls for 30 seconds.
+- Fixed: the game could stop for a frame when a boosting tank was knocked out.
+
 ## 0.28.0 (2026-12-22)
 
 - Auto turret and drones attack the nearest shape on their own, also while you do nothing. An enemy in range always comes first.

@@ -19,7 +19,7 @@ const playerColors = [
 ];
 const glowOf = (colors) => colors.glow || colors.top;
 // The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
-const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], pattern: e.pattern, alloy: e.alloy });
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, alloy: e.alloy });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;
@@ -29,7 +29,7 @@ const net = {
   id: Math.random().toString(36).slice(2, 10),
   name: "Player " + Math.floor(1000 + Math.random() * 9000),
   color: Math.floor(Math.random() * playerColors.length),
-  pattern: 0, alloy: 0, // the skin (skins.js)
+  stamp: 0, alloy: 0,   // the skin (skins.js)
   turret: 0,            // color of the turret, set with the body color in screens.js
   remotes: new Map(),   // id -> remote player
   mode: "starting",     // starting, online, local, error
@@ -49,8 +49,8 @@ const limited = (v, base, most) => (typeof v === "number" && v >= base ? Math.mi
 
 function markDown(r) {
   if (r.dead === false) { // not for someone who was already down when we first heard of them
-    shatter(r, playerColors[r.color] || playerColors[0]);
-    playSound("break", r.x, r.y);
+    wreck(r, paintOf(r));
+    playSound("wreck", r.x, r.y);
   }
   r.dead = true;
 }
@@ -61,12 +61,7 @@ function receive(type, d) {
   if (type === "down") {
     const victim = net.remotes.get(d.id);
     if (victim) markDown(victim);
-    if (d.by === net.id && victim) {
-      const earned = knockOutXp(Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
-      gainXp(earned); // first, so the message below replaces the level up message
-      playSound("won");
-      showBanner(`You knocked out ${victim.name}: +${earned} experience`);
-    }
+    if (d.by === net.id && victim) wonFight(victim, Math.max(1, Math.min(MAX_LEVEL, Math.floor(d.lv) || 1)));
     return;
   }
   if (type === "field") { receiveField(d); return; }
@@ -92,16 +87,19 @@ function receive(type, d) {
     r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
     r.turret = playerColors[d.ct] ? d.ct : r.color;
-    r.pattern = patternList[d.pt] ? d.pt : 0;
+    r.stamp = stampList[d.sm] ? d.sm : 0;
     r.alloy = alloyList[d.al] ? d.al : 0;
     r.tx = d.x; r.ty = d.y; r.ta = d.a;
     r.vx = d.vx; r.vy = d.vy;
     r.hidden = !!d.h;
     r.hp = typeof d.hp === "number" ? d.hp : classOf(r).health;
     r.shield = !!d.s;
+    r.rookie = d.s === 2; // still under the long shield of a new player: cannot hurt players either
+    r.score = isCount(d.sc) ? d.sc : 0;
     r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
     r.body = limited(d.b, classOf(r).body, classOf(r).body + 3 * MAX_RANK);
     receiveShapeNews(d);
+    receiveBotNews(r, d);
     r.heard = time;
     if (d.d) markDown(r);
     // A big jump is a respawn: appear there instead of sliding across the arena
@@ -147,7 +145,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-7", {
+  const ch = client.channel("infinite-void-arena-8", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
@@ -202,33 +200,36 @@ function updateNet(dt) {
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
-      s: time < player.shieldUntil ? 1 : 0,
-      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.rush > 0 && { j: +player.rush.toFixed(1) }), ...(net.pattern && { pt: net.pattern }), ...(net.alloy && { al: net.alloy }),
+      s: player.rookie ? 2 : time < player.shieldUntil ? 1 : 0, sc: Math.min(999999, build.score),
+      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.rush > 0 && { j: +player.rush.toFixed(1) }), ...(net.stamp && { sm: net.stamp }), ...(net.alloy && { al: net.alloy }),
       lv: build.level, mh: tune.health, b: tune.body,
       // Shape damage and shards picked up since the last message, only when there are any
       ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),
       ...(outbox.taken.length && { t: outbox.taken.splice(0, 20) }),
+      ...botNews(),
     });
   }
-  // Smoothly move remote players toward their latest reported position
-  const k = 1 - Math.exp(-14 * dt);
   for (const [id, r] of net.remotes) {
     if (time - r.last > NET_TIMEOUT) { net.remotes.delete(id); continue; }
-    if (r.tx === undefined) continue;
-    // Aim for where they are by now, not where they were when the message left:
-    // carry their last speed forward, plus the lag that the smoothing itself adds
-    const lead = Math.min(time - r.heard, 0.2) + 1 / 14;
-    const edge = HALF - (r.radius || combat.radius);
-    const gx = Math.max(-edge, Math.min(edge, r.tx + r.vx * lead));
-    const gy = Math.max(-edge, Math.min(edge, r.ty + r.vy * lead));
-    r.x += (gx - r.x) * k;
-    r.y += (gy - r.y) * k;
-    let da = r.ta - r.angle;
-    da = Math.atan2(Math.sin(da), Math.cos(da));
-    r.angle += da * k;
+    if (r.tx !== undefined) followNews(r, dt);
   }
   // Count everyone we are hearing from, plus ourselves
   net.count = net.remotes.size + (player.away ? 0 : 1);
+}
+
+// Smoothly move a remote player or a bot toward the latest reported position
+function followNews(r, dt) {
+  const k = 1 - Math.exp(-14 * dt);
+  // Aim for where they are by now, not where they were when the message left:
+  // carry their last speed forward, plus the lag that the smoothing itself adds
+  const lead = Math.min(time - r.heard, 0.2) + 1 / 14;
+  const edge = HALF - (r.radius || combat.radius);
+  const gx = Math.max(-edge, Math.min(edge, r.tx + r.vx * lead));
+  const gy = Math.max(-edge, Math.min(edge, r.ty + r.vy * lead));
+  r.x += (gx - r.x) * k;
+  r.y += (gy - r.y) * k;
+  const da = r.ta - r.angle;
+  r.angle += Math.atan2(Math.sin(da), Math.cos(da)) * k;
 }
 
 function canSee(r) {

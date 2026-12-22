@@ -10,6 +10,7 @@ function startTest() {
   net.remotes.clear();
   fieldBefore = { at: time, slots: shapes.map((s) => [s.gen, s.hp, s.wait]) };
   setLevel(MAX_LEVEL);
+  casts.length = trails.length = projectiles.length = 0;
   enterArena(true);
   document.body.classList.add("testing");
   toggleTree(true);
@@ -29,6 +30,7 @@ function stopTest() {
   takenShards.clear();
   fieldBefore = null;
   net.alone = false;
+  quietBots();
 }
 
 // Become this tank, unhurt and with its parts ready. The stats stay as they are

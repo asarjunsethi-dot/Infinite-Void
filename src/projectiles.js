@@ -152,7 +152,7 @@ function drawProjectile(p) {
 
 function drawImpacts() {
   for (const f of impacts) {
-    const k = f.age / 0.3;
+    const k = Math.max(0, f.age) / 0.3;
     drawGlow(f.x, Y(f.y, shot.height), 26 * (f.big || 1), "#ffd98a", 0.7 * (1 - k));
     ctx.strokeStyle = `rgba(255, 228, 168, ${(1 - k).toFixed(3)})`;
     ctx.lineWidth = 2;

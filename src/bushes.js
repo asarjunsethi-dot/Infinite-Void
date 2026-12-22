@@ -57,8 +57,9 @@ function grassWithin(x0, y0, x1, y1) {
     for (let i = Math.floor(ci - ax - 1); i <= ci + ax + 1; i++) {
       for (let j = Math.floor(cj - ay - 1); j <= cj + ay + 1; j++) {
         if (i < 1 || j < 1 || i >= cells - 1 || j >= cells - 1) continue;
+        const wet = inLake((i + 0.5) * CELL - HALF, (j + 0.5) * CELL - HALF, 60);
         const d = ((i - ci) / ax) ** 2 + ((j - cj) / ay) ** 2;
-        if (d < 1 + (rand() - 0.5) * 0.5) bushCells.add(cellKey(i, j));
+        if (d < 1 + (rand() - 0.5) * 0.5 && !wet) bushCells.add(cellKey(i, j));
       }
     }
   }

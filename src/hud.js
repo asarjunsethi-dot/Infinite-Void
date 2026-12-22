@@ -115,6 +115,24 @@ function updateHint() {
   });
 }
 
+// The long shield of a new player: how much is left. A click drops it, for those who want to fight
+el("rookie").addEventListener("click", (e) => { player.rookieUntil = time; e.currentTarget.blur(); });
+function updateRookie() {
+  const left = player.rookie && !player.dead ? Math.ceil(player.rookieUntil - time) : 0;
+  setClass("rookie", "open", left > 0);
+  setText("rookieTime", left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "");
+}
+
+// Frames of the last half second, for the number in the corner
+const pace = { from: 0, count: 0 };
+function countFrames(now) {
+  pace.count++;
+  if (now - pace.from < 500) return;
+  setText("fps", prefs.counter ? String(Math.round(1000 * pace.count / (now - pace.from))) : "");
+  pace.from = now;
+  pace.count = 0;
+}
+
 function updateHud() {
   // Health, level and experience
   const full = build.level >= MAX_LEVEL;
@@ -131,7 +149,8 @@ function updateHud() {
   watchUpgrades();
   const evolving = updateEvolution();
   updateTree();
-  updateSettings();
+  updateBoard();
+  updateRookie();
   updateTest();
   updateHint();
   const canSpend = net.alone || (build.points > 0 && (!evolving || input.help));

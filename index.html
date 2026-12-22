@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOID</title>
-  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, colors, a pattern, an alloy and one of four classes (Normal, Tank, Sniper, Shotgun), move with the keyboard or a thumb stick, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience, and levels give points for power, tempo, armor and speed. At levels 10 and 25 a tank picks a part that only its class has, such as a bubble shield or a cloak, and at 40 an element. Bushes hide tanks that stand still. Other players join the same arena online." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, colors, a stamp, an alloy and one of four classes, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience and levels, which bring stat points, parts only one class has, and at level 40 an element: fire, water, earth or air. A lake in the middle slows tanks and grows purple hexagons guarded by computer drones and tanks. New players start shielded, a leaderboard ranks experience, and whoever knocks you out is marked for revenge." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -12,9 +12,12 @@
   <div id="shade" class="edge"></div>
   <div id="hurt" class="edge"></div>
   <canvas id="map"></canvas>
+  <ol id="board" aria-label="Leaderboard"></ol>
   <button id="gear" type="button" aria-label="Settings" title="Settings (Escape)">
     <svg viewBox="0 0 20 20" aria-hidden="true"><g><path d="M16.4 10.0L18.6 10.0M14.5 14.5L16.1 16.1M10.0 16.4L10.0 18.6M5.5 14.5L3.9 16.1M3.6 10.0L1.4 10.0M5.5 5.5L3.9 3.9M10.0 3.6L10.0 1.4M14.5 5.5L16.1 3.9"/><circle cx="10" cy="10" r="5.6"/><circle cx="10" cy="10" r="2.1"/></g><path class="cross" d="M4 4l12 12M16 4 4 16"/></svg>
   </button>
+  <div id="online" role="img" aria-label="Connecting"><i></i><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="3.4" r="2.6"/><path d="M1 11.5a5 4.4 0 0 1 10 0z"/></svg><span id="count"></span></div>
+  <div id="fps" aria-hidden="true"></div>
   <div id="tree" role="group" aria-label="Skill tree"><div><div id="testClasses" role="group" aria-label="Class"></div></div></div>
   <div id="testBar">Test mode<button id="leaveTest" class="plain" type="button">Leave</button></div>
   <div id="banner" aria-live="polite"></div>
@@ -24,6 +27,7 @@
     <button id="points" type="button"><span id="pointsText"></span><kbd data-key="upgrades"></kbd></button>
     <div id="evolve"></div>
     <div id="stats"></div>
+    <button id="rookie" type="button" title="Players cannot hurt you, and you cannot hurt them. Click to drop the shield"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11 2.4v3.4c0 2.8-2 4.7-5 5.7-3-1-5-2.9-5-5.7V2.4z"/></svg><span id="rookieTime"></span></button>
     <div id="vitals">
       <span id="level"></span>
       <div id="bars"><div><i id="lost"></i><i id="life"></i><i id="guard"></i></div><div><i id="xp"></i></div></div>
@@ -50,29 +54,36 @@
         <button id="customize" class="plain" type="button">Customize</button>
         <button id="testMode" class="plain" type="button">Test mode</button>
       </div>
-      <p id="version"></p>
+      <button id="version" class="plain" type="button" aria-label="Version history"></button>
     </div>
   </form>
 
-  <dialog id="custom" aria-label="Customize">
+  <dialog tabindex="-1" id="custom" aria-label="Customize">
     <canvas id="customTank"></canvas>
     <fieldset id="bodyColors"><legend>Body</legend></fieldset>
     <fieldset id="turretColors"><legend>Turret</legend></fieldset>
-    <fieldset id="patterns" class="skins"><legend>Pattern</legend></fieldset>
+    <fieldset id="stamps" class="skins"><legend>Stamp</legend></fieldset>
     <fieldset id="alloys" class="skins"><legend>Alloy</legend></fieldset>
     <button id="customDone" class="go" type="button">Done</button>
   </dialog>
 
-  <dialog id="settings" aria-labelledby="settingsTitle">
-    <h2 id="settingsTitle">Settings</h2>
-    <label class="row">Sound<input id="soundOn" type="checkbox" role="switch" /></label>
-    <button id="openTree" class="row" type="button">Skill tree<span>Open</span></button>
-    <div id="keyList"></div>
-    <p id="keyNote" aria-live="polite"></p>
-    <p id="touchNote">Left thumb moves. Right thumb aims and shoots.</p>
+  <dialog tabindex="-1" id="settings" aria-label="Settings">
+    <div id="mainPage">
+      <label class="row">Volume<input id="volume" type="range" min="0" max="100" step="5" /></label>
+      <div id="choices"></div>
+      <button id="openTree" class="row link" type="button">Skill tree</button>
+      <button id="openKeys" class="row link" type="button">Controls</button>
+      <p id="touchNote">Left thumb moves. Right thumb aims and shoots.</p>
+    </div>
+    <div id="keyPage" hidden>
+      <div id="keyList"></div>
+      <p id="keyNote" aria-live="polite"></p>
+      <button id="resetKeys" class="plain" type="button">Reset</button>
+    </div>
     <button id="settingsDone" class="go" type="button">Done</button>
-    <footer><span id="net"></span><button id="resetKeys" class="plain" type="button">Reset keys</button></footer>
   </dialog>
+
+  <dialog tabindex="-1" id="history" aria-label="Version history"><div id="historyList"></div><button id="historyDone" class="go" type="button">Done</button></dialog>
 
   <div id="down" class="screen">
     <p id="downBy"></p>
@@ -87,6 +98,7 @@
 
   <script src="src/boot.js"></script>
   <script data-game src="src/config.js"></script>
+  <script data-game src="src/prefs.js"></script>
   <script data-game src="src/classes.js"></script>
   <script data-game src="src/parts.js"></script>
   <script data-game src="src/game.js"></script>
@@ -96,6 +108,7 @@
   <script data-game src="src/skins.js"></script>
   <script data-game src="src/sound.js"></script>
   <script data-game src="src/combat.js"></script>
+  <script data-game src="src/lake.js"></script>
   <script data-game src="src/bushes.js"></script>
   <script data-game src="src/projectiles.js"></script>
   <script data-game src="src/minimap.js"></script>
@@ -104,7 +117,9 @@
   <script data-game src="src/elements.js"></script>
   <script data-game src="src/progress.js"></script>
   <script data-game src="src/shapes.js"></script>
+  <script data-game src="src/bots.js"></script>
   <script data-game src="src/hud.js"></script>
+  <script data-game src="src/board.js"></script>
   <script data-game src="src/screens.js"></script>
   <script data-game src="src/tree.js"></script>
   <script data-game src="src/settings.js"></script>

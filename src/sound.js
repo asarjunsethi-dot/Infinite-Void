@@ -1,22 +1,20 @@
 // Sound: short tones and puffs of noise made in the browser, so there are no files to load.
-// Quiet and dry on purpose, in the spirit of the blocks. The settings or M turn it off, and
-// the choice is remembered. Sounds from others get quieter with distance and sit left or right.
+// Quiet and dry on purpose, in the spirit of the blocks. The settings and M change the
+// volume, and it is remembered (prefs.js). Sounds from others get quieter with distance and sit left or right.
 // Uses camera, classOf and time from the other files.
 
-const sound = { ctx: null, out: null, noise: null, muted: false, voices: 0, last: {} };
-const SOUND_KEY = "infinite-void-muted";
+const sound = { ctx: null, out: null, noise: null, back: prefs.volume || 80, voices: 0, last: {} };
 const SOUND_REACH = 900; // world units at which a sound has faded to nothing
-try { sound.muted = localStorage.getItem(SOUND_KEY) === "1"; } catch { /* storage can be blocked */ }
 
 // Browsers only allow sound after a click, a touch or a key
 function wakeSound() {
-  if (sound.muted) return;
+  if (!prefs.volume) return;
   if (!sound.ctx) {
     const Maker = window.AudioContext || window.webkitAudioContext;
     if (!Maker) return;
     const c = sound.ctx = new Maker();
     sound.out = c.createGain();
-    sound.out.gain.value = 0.3;
+    sound.out.gain.value = loudness();
     const press = c.createDynamicsCompressor(); // many sounds at once never get loud
     sound.out.connect(press).connect(c.destination);
     sound.noise = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
@@ -27,12 +25,15 @@ function wakeSound() {
 }
 for (const type of ["pointerup", "mousedown", "keydown"]) addEventListener(type, wakeSound);
 
-function toggleSound() {
-  sound.muted = !sound.muted;
-  try { localStorage.setItem(SOUND_KEY, sound.muted ? "1" : "0"); } catch { /* lasts until the page closes */ }
-  if (sound.muted) sound.ctx?.suspend().catch(() => {});
-  else wakeSound();
+const loudness = () => 0.45 * (prefs.volume / 100) ** 1.8; // even steps to the ear
+function setVolume(v) {
+  setPref("volume", v);
+  if (v) sound.back = v;
+  if (sound.out) sound.out.gain.value = loudness();
+  if (v) wakeSound(); else sound.ctx?.suspend().catch(() => {});
 }
+const toggleSound = () => setVolume(prefs.volume ? 0 : sound.back);
+
 // Each sound is a list of parts: a tone sliding from f to g, or filtered noise around f.
 // f and g in cycles per second, t length in seconds, v loudness, at start time in seconds
 const sounds = {
@@ -44,6 +45,7 @@ const sounds = {
   hurt: [{ f: 170, g: 70, t: 0.12, v: 0.5 }],
   break: [{ f: 320, g: 70, t: 0.18, v: 0.3 }, { noise: 1, f: 1500, t: 0.16, v: 0.36 }],
   down: [{ f: 300, g: 45, t: 0.55, v: 0.6 }, { noise: 1, f: 500, t: 0.4, v: 0.5 }],
+  wreck: [{ f: 150, g: 32, t: 0.6, v: 0.6 }, { noise: 1, f: 900, t: 0.5, v: 0.6 }, { noise: 1, f: 2600, t: 0.12, v: 0.4 }],
   arrive: [{ f: 180, g: 520, t: 0.22, v: 0.24 }],
   pick: [{ f: 880, g: 1320, t: 0.08, v: 0.2 }],
   level: [{ f: 523, t: 0.12, v: 0.24 }, { f: 659, t: 0.12, v: 0.24, at: 0.09 }, { f: 784, t: 0.24, v: 0.26, at: 0.18 }],
@@ -64,7 +66,7 @@ const sounds = {
 // Without a place the sound is your own: full volume, in the middle
 function playSound(name, x, y) {
   const c = sound.ctx;
-  if (!c || sound.muted || c.state !== "running" || sound.voices > 24) return;
+  if (!c || !prefs.volume || c.state !== "running" || sound.voices > 24) return;
   // The same sound twice within a few hundredths of a second is only louder, not richer
   if (c.currentTime - (sound.last[name] ?? -1) < 0.03) return;
   let volume = 1, side = 0;

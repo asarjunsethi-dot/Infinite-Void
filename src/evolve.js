@@ -4,7 +4,7 @@
 // applies the damage they receive themselves.
 
 Object.assign(player, { evo: [], guard: 1, rush: 0 });
-const own = { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
+const own = { awakeAt: 0, gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0, mineId: 0 }; // times your parts are ready again
 
 // How much your Power ranks add; parts gain the same as the main gun
 const powerGain = () => tune.damage / classOf(player).damage;
@@ -40,8 +40,8 @@ function autoTarget(range) {
     const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
     if (d < nearest) { nearest = d; best = e; }
   };
-  for (const r of net.remotes.values()) if (!r.dead && !r.hidden && !r.shield) consider(r);
-  if (best) return best;
+  for (const r of foes()) if (!r.dead && !r.hidden && !r.shield && (r.npc || !player.rookie)) consider(r);
+  if (best || time - own.awakeAt > IDLE) return best;
   for (const s of shapes) if (standing(s)) consider(s);
   return best;
 }
@@ -50,8 +50,11 @@ function autoTarget(range) {
 function strike(e, amount, dx, dy) {
   if (e.kind) { effects.hitMarker = 1; playSound("hit"); hurtShape(e, amount, true); return; }
   confirmHit(e, e.shield, amount);
+  if (e.npc) hurtBot(e, amount);
   if (!e.shield) { e.flash = 1; kick(e, dx, dy, 3); }
 }
+
+const IDLE = 30; // seconds without a hand on the controls after which turrets and drones leave shapes alone
 
 // ---------- Guns: auto turret and rockets ----------
 function fireGun(kind, id, angle) {
@@ -101,7 +104,7 @@ function updateTurret() {
 function rocketHit(p, x0, y0) {
   const near = (e) => segmentHits(x0, y0, p.x, p.y, e.x, e.y, (e.radius || combat.radius) + combat.pelletRadius);
   let hit = p.owner !== net.id && !player.dead && near(player) ? player : null;
-  if (!hit) for (const r of net.remotes.values()) if (!r.dead && r.id !== p.owner && near(r)) { hit = r; break; }
+  if (!hit) for (const r of foes()) if (!r.dead && r.id !== p.owner && near(r)) { hit = r; break; }
   hit ||= shapeTouching(x0, y0, p.x, p.y, combat.pelletRadius);
   if (!hit) return false;
   touch(p, hit);
@@ -122,7 +125,7 @@ function explode(p) {
   playSound("boom", p.x, p.y);
   const mine = p.owner === net.id;
   if (!mine && !player.dead && part(player)) hurtLocal(p.owner, ...away(player), p.damage * part(player));
-  const others = [...net.remotes.values()].filter((r) => !r.dead && r.id !== p.owner);
+  const others = foes().filter((r) => !r.dead && r.id !== p.owner);
   for (const e of others) {
     if (!part(e)) continue;
     if (mine) strike(e, p.damage * part(e), ...away(e));
@@ -143,7 +146,7 @@ function launchDrone(e, d, target, damage) {
 function receiveDrone(r, m) {
   const d = r.drones?.[m.i];
   if (!d || !hasPart(r, "drones")) return;
-  const target = m.t === net.id ? player : typeof m.t === "number" ? shapes[m.t] : net.remotes.get(m.t);
+  const target = m.t === net.id ? player : typeof m.t === "number" ? shapes[m.t] : foeById(m.t);
   if (target) launchDrone(r, d, target, limited(m.m, partList.drones.drone.damage, partList.drones.drone.damage * mostGain("damage")));
 }
 
@@ -216,7 +219,7 @@ const trails = []; // { e, points: [{ x, y, at }], burn }
 const trailLife = (t) => (t.burn ? partList.fire.burn.last : TRAIL_TIME);
 
 function updateTrails() {
-  for (const e of [player, ...net.remotes.values()]) {
+  for (const e of everyone()) {
     const hot = e.rush > HOT && !e.dead && !e.hidden && hasPart(e, "boost") && Math.hypot(e.vx, e.vy) > 150;
     const last = e.wake?.points.at(-1);
     if (!hot || (last && Math.hypot(e.x - last.x, e.y - last.y) > 200)) { e.wake = null; continue; }
@@ -234,7 +237,7 @@ function updateTrails() {
       return Math.abs(b.x - e.x) < 80 && Math.abs(b.y - e.y) < 80 && segmentHits(a.x, a.y, b.x, b.y, e.x, e.y, (e.radius || combat.radius) + burn.reach);
     });
     const by = t.e === player ? net.id : t.e.id;
-    const targets = [player, ...net.remotes.values()].filter((e) => e !== t.e && !e.dead && !(e === player ? time < player.shieldUntil : e.shield));
+    const targets = everyone().filter((e) => e !== t.e && !e.dead && !(e === player ? safeFrom(t.e.id) : e.shield || (e !== player && !e.npc && t.e === player && player.rookie)));
     if (t.e === player) targets.push(...shapes.filter(standing));
     for (const e of targets) if (touches(e)) { e.burntAt = time; poison(e, by, burn.damage * gainOf(t.e), BURN, burn.time); }
   }
@@ -336,7 +339,7 @@ function updateMines() {
   }
   // Your own game decides when your mines go off, so everyone sees the same one explode
   for (const m of mines.filter((m) => m.e === player && time - m.at > k.arm)) {
-    const near = [...net.remotes.values()].some((r) => !r.dead && !r.shield && Math.hypot(r.x - m.x, r.y - m.y) < k.near + (r.radius || combat.radius));
+    const near = foes().some((r) => !r.dead && !r.shield && (r.npc || !player.rookie) && Math.hypot(r.x - m.x, r.y - m.y) < k.near + (r.radius || combat.radius));
     if (!near) continue;
     mines.splice(mines.indexOf(m), 1);
     fireBurst("mines", m.x, m.y, m.i);
@@ -416,27 +419,39 @@ function updateVenoms() {
     addParticle({ x: e.x + spread(10), y: e.y + spread(10), z: 16, vz: 50, color, size: 5, life: 0.5, gravity: 60 });
     if (e === player) hurtLocal(by, 0, 0, all, { quiet: true });
     else if (mine && e.kind) hurtShape(e, mine, true);
+    else if (mine && e.npc) { popup(e, mine, color); hurtBot(e, mine); }
     else if (mine && !e.shield) popup(e, mine, color);
   }
 }
 
 // ---------- Fields around a tank: magnet and cold ----------
-const fieldsOf = (id) => [player, ...net.remotes.values()].filter((e) => !e.dead && !e.hidden && hasPart(e, id));
+const fieldsOf = (id) => everyone().filter((e) => !e.dead && !e.hidden && !e.rookie && hasPart(e, id));
 
 // You are the one who moves when someone else has a magnet
 function applyMagnets(dt) {
-  if (player.dead || player.hidden || time < player.shieldUntil) return;
+  if (player.dead || player.hidden) return;
   const { reach, speed } = partList.magnet.pull;
   for (const e of fieldsOf("magnet")) {
     const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
-    if (e === player || d > reach || d < player.radius + (e.radius || combat.radius)) continue;
+    if (e === player || safeFrom(e.id) || d > reach || d < player.radius + (e.radius || combat.radius)) continue;
     player.x += dx / d * speed * dt;
     player.y += dy / d * speed * dt;
   }
 }
+// Bots are moved by their host (bots.js): pulled by magnets and whirlwinds, swept along by waves
+function pullAlong(b, dt) {
+  const { reach, speed } = partList.magnet.pull;
+  for (const e of fieldsOf("magnet")) {
+    const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy);
+    if (d > reach || d < b.radius + (e.radius || combat.radius)) continue;
+    b.x += dx / d * speed * dt;
+    b.y += dy / d * speed * dt;
+  }
+  sweep(b, dt);
+}
 function updateColdFields() {
-  for (const f of fieldsOf("coldfield")) for (const e of [player, ...net.remotes.values()]) {
-    const safe = e === player ? time < player.shieldUntil : e.shield;
+  for (const f of fieldsOf("coldfield")) for (const e of everyone()) {
+    const safe = e === player ? safeFrom(f === player ? net.id : f.id) : e.shield;
     if (e !== f && !e.dead && !safe && Math.hypot(e.x - f.x, e.y - f.y) < partList.coldfield.field) chill(e, 0.25, true);
   }
 }
@@ -480,13 +495,14 @@ function resetParts() {
   player.drones = null;
   player.rush = 0;
   player.castAt = -99;
+  player.windUntil = 0;
   player.heldUntil = 0;
   player.chillUntil = player.numbUntil = 0;
   Object.assign(own, { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
 }
 
 function updateParts(dt) {
-  for (const e of [player, ...net.remotes.values()]) {
+  for (const e of everyone()) {
     updateDrones(e, dt);
     if (e !== player) e.gunBusy = time - (e.gunShotAt ?? -9) < 1;
     if (e.wake && Math.random() < 30 * dt) {
@@ -501,6 +517,7 @@ function updateParts(dt) {
       addParticle({ x: e.x + spread(14), y: e.y + spread(14), z: 14, vz: 45, color: HEAL, size: 5, life: 0.6, gravity: 0 });
     }
   }
+  if (input.x || input.y || input.fire || player.dead) own.awakeAt = time;
   updateTrails();
   updateVenoms();
   updateColdFields();

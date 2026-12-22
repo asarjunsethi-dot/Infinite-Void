@@ -1,4 +1,4 @@
-// Minimal minimap in the top right corner: the arena and the player only.
+// Minimal minimap in the top right corner: the arena, the lake, and a dot for every player you know of.
 // It has a canvas of its own (#map), painted less often than the arena.
 // Uses ctx, player, HALF and palette from game.js.
 
@@ -8,7 +8,7 @@ function drawMinimap() {
   const show = phase === "play" && !player.dead;
   set("map", show, () => { el("map").style.display = show ? "block" : "none"; });
   if (!show || frames % 3) return; // 20 times per second is plenty at this size
-  const s = Math.round(Math.min(minimap.size, innerWidth * 0.22)), ox = 0, oy = 0;
+  const s = Math.round(Math.min(minimap.size, innerWidth * 0.22));
   const scale = s / (HALF * 2);
   const dpr = window.devicePixelRatio || 1, side = Math.round(s * dpr);
   const picture = el("map"), main = ctx;
@@ -19,28 +19,22 @@ function drawMinimap() {
 
   ctx.fillStyle = "rgba(12, 14, 18, 0.55)"; // dark backing, readable over grass
   ctx.beginPath();
-  ctx.roundRect(ox + 0.5, oy + 0.5, s - 1, s - 1, 6);
+  ctx.roundRect(0.5, 0.5, s - 1, s - 1, 6);
   ctx.fill();
 
-  const px = ox + (player.x + HALF) * scale;
-  const py = oy + (player.y + HALF) * scale;
-  // Other players you can currently see
-  for (const r of net.remotes.values()) {
-    if (r.dead || !canSee(r)) continue;
-    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  const dot = (e, r, color) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(ox + (r.x + HALF) * scale, oy + (r.y + HALF) * scale, 2.2, 0, Math.PI * 2);
+    ctx.arc((e.x + HALF) * scale, (e.y + HALF) * scale, r, 0, Math.PI * 2);
     ctx.fill();
+  };
+  dot({ x: 0, y: 0 }, lake.radius * scale, "rgba(79, 160, 214, 0.28)");
+  // Players you can see, and whoever is marked for revenge wherever they are
+  for (const r of net.remotes.values()) {
+    if (r.dead) continue;
+    if (marks.has(r.id)) { dot(r, 5 + Math.sin(time * 5), "rgba(255, 107, 107, 0.3)"); dot(r, 2.6, "#ff6b6b"); }
+    else if (canSee(r)) dot(r, 2.2, "rgba(255, 255, 255, 0.6)");
   }
-  // Short line showing which way you face
-  ctx.strokeStyle = ctx.fillStyle = glowOf(playerColors[net.color]);
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(px, py);
-  ctx.lineTo(px + Math.cos(player.angle) * 8, py + Math.sin(player.angle) * 8);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(px, py, 3, 0, Math.PI * 2);
-  ctx.fill();
+  dot(player, 3, glowOf(playerColors[net.color]));
   ctx = main;
 }

@@ -52,20 +52,25 @@ let phase = "loading"; // loading, title or play (see screens.js)
 const VIEW_AREA = 1280 * 720;
 const view = { w: 1280, h: 720, scale: 1, dpr: 1 };
 // Pixels painted per screen pixel. More than 2 cannot be seen. Slow devices get fewer (see keepSmooth).
-const quality = { now: 1, least: 0.6, frames: 0, sum: 0, before: 0, wait: 0, patience: 900 };
+// A fixed quality from the settings switches that off.
+const quality = { now: 1, least: 0.6, frames: 0, sum: 0, before: 0, wait: 0, patience: 900, fixed: { low: 0.6, medium: 0.8, high: 1 } };
 function resize() {
   view.dpr = Math.min(2, window.devicePixelRatio || 1) * quality.now;
   canvas.width = Math.round(innerWidth * view.dpr);
   canvas.height = Math.round(innerHeight * view.dpr);
 }
 addEventListener("resize", resize);
-resize();
+function applyQuality() {
+  Object.assign(quality, { now: quality.fixed[prefs.quality] || 1, frames: 0, sum: 0, before: 0, wait: 0, patience: 900 });
+  resize();
+}
+applyQuality();
 
 // When frames take too long, paint fewer pixels, one step at a time. If a step does not help, the
 // cause is something else (a 30 frame screen, battery saving), so it is taken back and tried again
 // later, each time after a longer wait.
 function keepSmooth(ms) {
-  if (phase !== "play" || ms > 250 || quality.wait-- > 0) return;
+  if (prefs.quality !== "auto" || phase !== "play" || ms > 250 || quality.wait-- > 0) return;
   quality.sum += ms;
   if (++quality.frames < 90) return;
   const average = quality.sum / quality.frames;
@@ -74,7 +79,7 @@ function keepSmooth(ms) {
     quality.now += 0.2;
     quality.before = 0;
     quality.wait = quality.patience *= 2;
-  } else if (average > 21 && quality.now - 0.2 >= quality.least - 0.01) {
+  } else if (average > Math.max(21, 1000 / (prefs.fps || 60) + 5) && quality.now - 0.2 >= quality.least - 0.01) {
     quality.before = average;
     quality.now -= 0.2;
   } else {
@@ -111,7 +116,7 @@ function floorRect(x, y, w, h, z = 0) {
 function updatePlayer(dt) {
   updateRush(dt);
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * (heldNow(player) ? 0 : 1);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * windOf(player) * wade(player) * (heldNow(player) ? 0 : 1);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
@@ -167,7 +172,6 @@ function drawCliff() {
 }
 
 // Thin floor lines with a small cross where they meet, enough to feel your speed.
-// The hexagon marks the middle of the arena.
 function drawTiles() {
   const t = arena.tile, n = arena.size / t;
   const clampTile = (v) => Math.max(0, Math.min(n, v));
@@ -185,12 +189,6 @@ function drawTiles() {
     ctx.fillRect(x - 6, y - 0.75, 12, 1.5);
     ctx.fillRect(x - 0.75, y - 5, 1.5, 10);
   }
-  ctx.strokeStyle = palette.floorMark;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let k = 0; k < 6; k++) ctx.lineTo(Math.cos(k * Math.PI / 3) * 150, Y(Math.sin(k * Math.PI / 3) * 150));
-  ctx.closePath();
-  ctx.stroke();
 }
 
 function drawFloor() {
@@ -293,11 +291,13 @@ function drawPrism(b, colors) {
     g.addColorStop(0, shade(colors.side, light * 1.08));
     g.addColorStop(1, shade(colors.side, light * 0.72));
     fillPoly([low[k], low[n], top[n], top[k]], g, round);
-    if (b.skin?.length) dressFace(b.skin, top[k], top[n], low[k], Math.min(1, (b.z1 - b.z0) / Math.hypot(eu, ev)));
+    const wide = Math.hypot(eu, ev), high = b.z1 - b.z0;
+    if (b.alloy) dressFace(b.alloy.side, top[k], top[n], low[k]);
+    if (b.stamp) stampFace(b.stamp, top[k], top[n], low[k], wide, high);
     rims.push([top[k], top[n]]);
   }
   fillPoly(top, colors.top, round);
-  if (b.skin?.length) dressFace(b.skin, top[3], top[0], top[2]); // only boxes have a skin
+  if (b.alloy) dressFace(b.alloy.roof, top[3], top[0], top[2]); // only boxes have an alloy
   // Bright bevel where the top meets the sides you can see
   ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
   ctx.lineWidth = 1.2;
@@ -376,7 +376,7 @@ function paintBlock(p, colors) {
   const around = (angle, u, v) => [x + Math.cos(angle) * u - Math.sin(angle) * v, y + Math.sin(angle) * u + Math.cos(angle) * v];
   const quad = (l, w) => [[l, -w], [l, w], [-l, w], [-l, -w]];
   const upper = colors.turret || colors;
-  const lower = skinFor(colors, colors, upper), higher = skinFor(colors, upper, colors), metal = [skinOf(alloyList, colors.alloy)].filter(Boolean);
+  const alloy = alloyOf(colors), sign = stampOf(colors, colors, upper), roof = stampOf(colors, upper, colors);
   const dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const lit = [];
 
@@ -384,13 +384,13 @@ function paintBlock(p, colors) {
   const posts = c.posts ? quad(s / 2 - 2, s / 2 - 2).map(([u, v]) => around(bodyAngle, u, v)).sort((a, b) => a[1] - b[1]) : [];
   const reach = s / 2 + (c.posts ? 3 : 0);
   drawFootprint(x, y, bodyAngle, quad(reach, reach));
-  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2, skin: metal },
+  const post = ([px, py], z0, z1) => drawBox({ x: px, y: py, angle: bodyAngle, len: 13, wide: 13, z0, z1, lx, ly, round: 2, alloy },
     { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
   const mount = { x, y, lx, ly, around }; // where evolution parts are fixed (parts.js)
   paintAura(p, x, y, true);
   paintLowParts(p, c, mount, true);
   for (const at of posts) post(at, 0, deck);
-  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly, skin: lower }, { top: shade(colors.top, 0.86), side: colors.side });
+  const body = drawBox({ x, y, angle: bodyAngle, len: s, wide: s, z0: 0, z1: deck, lx, ly, alloy, stamp: sign }, { top: shade(colors.top, 0.86), side: colors.side });
   lit.push(body.top);
   // Shade the turret casts on the deck
   const [tl, tw] = c.turret;
@@ -405,13 +405,16 @@ function paintBlock(p, colors) {
   const barrels = c.barrels.map((b) => ({ b, at: around(p.angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {
-      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2, skin: metal }, dark);
+      drawBox({ x: at[0], y: at[1], angle: p.angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx, ly, round: 2, alloy }, dark);
     }
   };
   if (Math.sin(p.angle) < 0) drawBarrels();
-  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly, skin: higher }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
+  const turret = drawBox({ x, y, angle: p.angle, len: tl, wide: tw, z0: deck, z1: h, lx, ly, alloy }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
   lit.push(turret.top);
-  fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
+  if (roof) {
+    const half = Math.min(tl, tw) * 0.36, corner = (u, v) => turret.place(u, v, h, 1);
+    dressFace(roof, corner(half, -half), corner(half, half), corner(-half, -half));
+  } else fillPoly(quad(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
   if (Math.sin(p.angle) >= 0) drawBarrels();
   paintHighParts(p, c, mount, upper);
 
@@ -432,20 +435,38 @@ function drawPlayer(dt) {
   if (player.dead) return;
   // Fade toward see-through while hidden, so you can still see yourself
   playerAlpha += ((player.hidden ? 0.7 : 1) - playerAlpha) * (1 - Math.exp(-10 * dt));
-  if (time < player.shieldUntil) drawShield(player);
-  drawBlock(player, paintOf(net), playerAlpha);
+  if (player.rookie || time < player.shieldUntil) drawShield(player);
+  drawStanding(player, paintOf(net), playerAlpha);
 }
 
 function drawRemote(r) {
   if (r.shield) drawShield(r);
-  drawBlock(r, paintOf(r), r.hidden ? 0.6 : 1);
+  drawStanding(r, paintOf(r), r.hidden ? 0.6 : 1);
+}
+
+// In the water a tank stands lower, with rings around it and water in front of it
+function drawStanding(e, colors, alpha) {
+  if (!wading(e)) { drawBlock(e, colors, alpha); return; }
+  drawRipples(e.x, e.y, (e.radius || combat.radius) + 8);
+  ctx.translate(0, 5);
+  drawBlock(e, colors, alpha);
+  ctx.translate(0, -5);
+  drawWaterline(e);
 }
 
 // ---------- Main loop ----------
 let last = performance.now();
 let frames = 0;
+let frameDue = 0; // when the next frame may be shown, with a limit from the settings
 function frame(now) {
+  if (prefs.fps) {
+    const gap = 1000 / prefs.fps;
+    if (now < frameDue - 1) { requestAnimationFrame(frame); return; }
+    frameDue = now - frameDue > gap ? now + gap : frameDue + gap;
+  }
   frames++;
+  countFrames(now);
+  if (now - last > 1000) quietBots(); // back from sleep: what we knew about the bots is old
   keepSmooth(now - last);
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
   last = now;
@@ -460,8 +481,8 @@ function frame(now) {
   updateShapes(dt);
   updateParts(dt);
   updateNet(dt);
-  const movers = [player];
-  for (const r of net.remotes.values()) movers.push(r);
+  updateBots(dt);
+  const movers = everyone();
   updateBushes(dt, movers);
   updateCamera(dt);
   updateEffects(dt);
@@ -481,6 +502,8 @@ function frame(now) {
   ctx.translate(view.w / 2 - camera.x + shake.x, view.h / 2 - camera.y * TILT + shake.y);
   drawCliff();
   drawFloor();
+  drawLake();
+  drawScorches();
   drawBushBeds();
   drawBackWalls();
   drawAimGuides();
@@ -493,7 +516,9 @@ function frame(now) {
   const items = collectGrass();
   items.push({ y: player.y, draw: () => drawPlayer(dt) });
   for (const r of net.remotes.values()) if (!r.dead && canSee(r) && nearCamera(r.x, r.y, 80)) items.push({ y: r.y, draw: () => drawRemote(r) });
-  for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 60)) items.push({ y: s.y, draw: () => drawShape(s) });
+  for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) items.push({ y: b.y, draw: () => (b.flying ? drawBot(b) : drawStanding(b, paintOfBot(b), 1)) });
+  for (const w of wrecks) if (nearCamera(w.x, w.y, 60)) items.push({ y: w.y, draw: () => drawWreck(w) });
+  for (const s of shapes) if (standing(s) && nearCamera(s.x, s.y, 90)) items.push({ y: s.y, draw: () => drawShape(s) });
   for (const h of shards) if (nearCamera(h.x, h.y, 30)) items.push({ y: h.y, draw: () => drawShard(h) });
   for (const p of projectiles) if (nearCamera(p.x, p.y, 200)) items.push({ y: p.y, draw: () => drawProjectile(p) });
   for (const p of particles) items.push({ y: p.y, draw: () => drawParticle(p) });
@@ -515,6 +540,7 @@ function frame(now) {
   drawMinimap();
   if (phase === "play" && !player.dead) {
     drawHitFrom();
+    drawMarks();
     drawSticks();
     drawReticle();
   }
