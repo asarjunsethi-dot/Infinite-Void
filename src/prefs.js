@@ -4,6 +4,7 @@
 const PREFS_KEY = "infinite-void-prefs";
 const prefs = {
   volume: 80,       // 0 to 100
+  music: 60,        // 0 to 100, within the volume
   quality: "auto",  // auto, low, medium, high
   fps: 0,           // most frames per second, 0 for as many as the screen shows
   counter: false,   // show the frame rate
@@ -22,6 +23,7 @@ try {
   if (!["auto", "low", "medium", "high"].includes(prefs.quality)) prefs.quality = "auto";
   if (![0, 30, 60, 120].includes(prefs.fps)) prefs.fps = 0;
   prefs.volume = Math.max(0, Math.min(100, prefs.volume));
+  prefs.music = Math.max(0, Math.min(100, prefs.music));
   if (!(PREFS_KEY in localStorage) && localStorage.getItem("infinite-void-muted") === "1") prefs.volume = 0; // muted before 0.29.0
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
 

@@ -97,9 +97,9 @@
 .mobile .choice { gap: 0; }
 .mobile .choice label { padding: 12px 8px; }
 .mobile .choice label:last-child { padding-right: 0; }
-.mobile #volume { height: 44px; }
-.mobile #volume::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
-.mobile #volume::-moz-range-thumb { width: 24px; height: 24px; }
+.mobile .slider { height: 44px; }
+.mobile .slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+.mobile .slider::-moz-range-thumb { width: 24px; height: 24px; }
 .mobile #openKeys { display: none; }
 .mobile #touchNote:not([hidden]) { display: block; }
 
@@ -141,7 +141,7 @@
   .mobile #traits { grid-area: 4 / 1; }
   .mobile #title #version { width: auto; }
   .mobile #settings { width: min(660px, calc(100vw - 24px)); }
-  .mobile #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .mobile #choices, .mobile #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
 }
 @media (max-width: 640px) and (orientation: landscape) {
   .mobile { --stickX: 78px; --stickY: 78px; }
@@ -152,7 +152,7 @@
   .mobile #evolve button { width: 164px; }
   .mobile #evolve.four button { width: 78px; }
   .mobile #tree button:not(.go) { font-size: 12px; min-height: 34px; }
-  .mobile #choices { gap: 0 20px; }
+  .mobile #choices, .mobile #levels { gap: 0 20px; }
   .mobile .choice label { padding: 12px 5px; font-size: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 640px) {
@@ -162,7 +162,7 @@
 }
 @media (max-height: 340px) {
   .mobile .row { min-height: 36px; }
-  .mobile #volume { height: 36px; }
+  .mobile .slider { height: 36px; }
   .mobile .choice label { padding-block: 8px; }
   .mobile dialog .go { height: 44px; }
   .mobile #settings { padding: 8px 20px 12px; }
@@ -188,6 +188,8 @@
 }
 /* The smallest phones have no room for your bars under the skill tree */
 @media (orientation: portrait) and (max-height: 600px) {
+  .mobile .row { min-height: 39px; }
+  .mobile .slider { height: 39px; }
   .mobile:has(#evolve.open) #messages { display: none; }
   .mobile:has(#tree.open) #dock { visibility: hidden; }
   .mobile #tree { padding-top: calc(48px + var(--t)); padding-bottom: 8px; }
