@@ -26,9 +26,11 @@ function makeRandom(seed) {
   };
 }
 
+const CELLS = Math.ceil((HALF * 2) / CELL);
+const grassy = new Uint8Array(CELLS * CELLS); // 1 where grass stands: asked many times per frame, so a plain list
 const cellKey = (i, j) => i * 100000 + j;
 const cellOf = (v) => Math.floor((v + HALF) / CELL);
-const hasCell = (i, j) => bushCells.has(cellKey(i, j));
+const hasCell = (i, j) => i >= 0 && j >= 0 && i < CELLS && j < CELLS && grassy[i * CELLS + j] === 1;
 
 function isInBush(x, y) {
   return hasCell(cellOf(x), cellOf(y));
@@ -66,6 +68,7 @@ function grassWithin(x0, y0, x1, y1) {
   // One green block per cell, with small height steps so a patch looks like a clump
   for (const key of bushCells) {
     const i = Math.floor(key / 100000), j = key % 100000;
+    grassy[i * CELLS + j] = 1;
     rand(); // keeps the shared layout the same as in earlier versions
     const h = 27 + Math.floor(rand() * 3) * 5; // taller than a tank so it fully hides one
     blocks.push({ x: -HALF + i * CELL, y: -HALF + j * CELL, i, j, h, top: grass.top[h], ox: 0, oy: 0, vx: 0, vy: 0 });

@@ -45,7 +45,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
-| `src/elements.js` | The four elements of level 40: `castElement`, what each attack does, auras, their drawing and the `cast` message. Numbers are in `partList` |
+| `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, ice and flames on targets. Numbers are in `partList` |
+| `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
 | `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
 | `src/bots.js` | Drones and tanks of the computer: `botKinds` (all numbers), the host that moves them, their messages, their aim |
@@ -57,7 +58,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
-| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, tank drawing (`paintBlock`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
+| `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. The `actions` list and the keys in use (`binds`). Add new controls here |
 | `src/aim.js` | Aim direction, spread, focus, target finding, reticle |
@@ -99,7 +100,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Stage two (done, 0.23.0): the user moved the evolutions to levels 10 and 25 and asked for parts on the body and a skill
   tree on Tab. Two choices each time, 16 builds. Since 0.27.0 every part belongs to one class and one branch (24 parts, none twice). `player.evo` holds the choices (0 or 1); `classOf` returns the class
   with its parts on, so every number, limit and picture follows by itself.
-- Elements (done, 0.28.0): at level 40, fire, water, earth or air, the same four for every class (asked by the user as one set).
+- Elements (done, 0.28.0, rebuilt in 0.30.0): at level 40, fire, water, earth or air, the same four for every class (asked by the user as one set).
+  Since 0.30.0 they change the main shots and there is no special attack or key any more (asked by the user).
   `evo` holds 0 to 3 for the third choice.
 - Not built, only if the user asks: named combo bonuses, named final forms.
 - Evolutions and major skills change the body; plain stat points stay invisible.
@@ -142,7 +144,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   against poor aim and Sniper loses with it, which is accepted. Real players have not confirmed it yet.
 - Automatic parts hold fire while you are hidden. Turret and drones work on shapes alone (asked by the user in 0.28.0), players first;
   Quake still attacks shapes only while you shoot. Risk accepted: an idle player with a turret slowly gains levels.
-- Rocket boost is passive (asked by the user in 0.28.0), which leaves Space for the element attack.
+- Rocket boost is passive (asked by the user in 0.28.0).
 - The bubble is faint while it refills and solid only when full (asked by the user).
 - Upgrades (0.26.0): points are saved up; tiles and cards leave after 8 seconds unused, `#points` stays, U brings them back.
 - Skill tree (0.27.0, the user asked twice for less): names, thin lines, one picture, one line of text for the part pointed at.
@@ -163,9 +165,16 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Patterns were removed for stamps at the user's request. The online count is a sign with a number, top left. The version is at the
   bottom right and opens a short history (`updates` in `screens.js`: add a line for each larger update).
 
+- 0.30.0: all auras follow the design of water, only colors and bits differ (asked by the user). Elements work on the main gun only,
+  not on turrets, drones or rockets. Their shots have the colors of the element; the light on the floor keeps the color of the player.
+- Wind carries only when you steer away from your aim, so it never slows an attack or moves a tank that stands still.
+- Frozen tanks can still shoot, but slower, and are safe from ice for a moment after. The victim's game decides about frost (`f`, `z` in state).
+- Leaderboard: the best five only (asked by the user), so you may not be on it.
+- Pictures are stored at the size they are shown. Shrinking larger ones is slow in Safari, and copies that are turned cost more.
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-8`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-9`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -234,11 +243,17 @@ Current version: see the top entry of `CHANGELOG.md`.
   every setting, five screen sizes. Sound checked to run, not listened to. Balance by simulation only. The lake with bots adds about
   5 ms to a frame without a graphics card.
 
+- 2026-12-22 (0.30.0): local mode, two players: each element with several classes, frost and freezing agree on both sides, burning after the last hit,
+  rock pieces, wind for all classes, long shield, old saved keys, top five at three sizes, all builds firing, cards and tree. Real server (test
+  channel, two browsers): all four elements. Frame times without a graphics card in Chromium, Firefox and WebKitGTK (the engine of Safari, not
+  Safari itself): eight evolved tanks 21 to 12, 22 to 12 and 65 to 40 ms. Sound checked to run, not listened to. Balance by simulation only.
+
 ## Open items
 
-- Balance to watch (simulated duels, 0.29.0): choices of one class now win 36 to 59 percent against each other. The Speed stat is still weakest.
+- Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
 - Not simulated: how hard the lake bots are, and how fast the lake gives levels.
-- Elements by simulation: Fire and Air stay behind for Normal and Tank (36 to 40 percent).
+- Elements by simulation (0.30.0): 41 to 59 percent against each other, except Water on a Tank (30). How much easier a frozen tank is to hit is an
+  assumption in `tools/balance.js`, and the pieces of rocks are not simulated.
 - Server side checks against cheating. A changed game could pose as the host of the bots.
 - Two of the 120 shapes start inside grass (no clear spot in their square); harmless.
 - Ideas raised but not built: damage and fire rate tuning if fights

@@ -162,6 +162,7 @@ function respawn(fresh) {
   player.rookie = time < player.rookieUntil;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
+  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = 0;
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
@@ -180,8 +181,10 @@ function touch(p, target) {
 function pelletHit(p, x0, y0) {
   const x = p.x, y = p.y;
   for (let hit; (hit = firstHit(p, x0, y0)); ) {
-    impacts.push({ x: p.x, y: p.y, age: 0 });
-    sparks(p.x, p.y, p.dx, p.dy, "#ffe4a8", 4);
+    impacts.push({ x: p.x, y: p.y, age: 0, color: p.element && elementLook[p.element].streak });
+    if (!p.element || p.piece) sparks(p.x, p.y, p.dx, p.dy, p.piece ? "#c79a66" : "#ffe4a8", p.piece ? 2 : 4);
+    else if (p.element === "earth") splitRock(p, hit);
+    else burstBits(p.element, p.x, p.y, p.dx, p.dy, 5);
     if (!p.parts?.includes("pierce")) return true;
     // Piercing shots fly on, and hit each thing once
     (p.done ||= new Set()).add(hit);
@@ -361,12 +364,13 @@ function drawShield(e) {
 }
 
 function drawPopups() {
+  const lingering = [FLAME, VENOM, BURN]; // below the numbers of direct hits, so neither covers the other
   if (!prefs.numbers) return;
   ctx.font = "bold 13px system-ui, sans-serif";
   for (const p of popups) {
     // Right of the block, between the heights of the name and the bar
     const gained = p.color === HEAL; // on the left, so it never covers what was lost
-    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, 4 + p.age * 30);
+    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, (lingering.includes(p.color) ? -12 : 4) + p.age * 30);
     ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
     const text = p.text || (gained ? "+" : "-") + Math.round(p.amount);

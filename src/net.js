@@ -84,6 +84,9 @@ function receive(type, d) {
     r.evo = evo.every((v, i) => isCount(v) && v < [2, 2, 4][i]) ? evo : [];
     r.guard = typeof d.g === "number" ? Math.max(0, Math.min(1, d.g)) : 1;
     r.rush = typeof d.j === "number" ? Math.max(0, Math.min(1, d.j)) : 0;
+    r.frost = typeof d.f === "number" ? Math.max(0, Math.min(1, d.f)) : 0;
+    r.frostAt = time;
+    if (d.z > 0) freeze(r, Math.min(d.z, partList.water.freeze.hold)); else r.heldUntil = 0;
     r.radius = classOf(r).radius;
     r.color = playerColors[d.c] ? d.c : 0;
     r.turret = playerColors[d.ct] ? d.ct : r.color;
@@ -112,7 +115,6 @@ function receive(type, d) {
   if (type === "drone") receiveDrone(r, d);
   if (type === "burst") receiveBurst(r, d);
   if (type === "mine") receiveMine(r, d);
-  if (type === "cast") receiveCast(r, d);
   if (type === "shot") {
     r.hidden = false;
     const c = classOf(r);
@@ -145,10 +147,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-8", {
+  const ch = client.channel("infinite-void-arena-9", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -198,10 +200,10 @@ function updateNet(dt) {
     net.send("state", {
       id: net.id, n: net.name, c: net.color, ct: net.turret, cl: player.cls,
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
-      vx: Math.round(player.vx), vy: Math.round(player.vy), h: player.hidden ? 1 : 0,
+      vx: Math.round(player.vx + (player.gustX || 0)), vy: Math.round(player.vy + (player.gustY || 0)), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
       s: player.rookie ? 2 : time < player.shieldUntil ? 1 : 0, sc: Math.min(999999, build.score),
-      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.rush > 0 && { j: +player.rush.toFixed(1) }), ...(net.stamp && { sm: net.stamp }), ...(net.alloy && { al: net.alloy }),
+      e: player.evo, ...(hasPart(player, "shield") && { g: +player.guard.toFixed(2) }), ...(player.rush > 0 && { j: +player.rush.toFixed(1) }), ...(frostOf(player) > 0.03 && { f: +frostOf(player).toFixed(2) }), ...(heldNow(player) && !player.dead && { z: +(player.heldUntil - time).toFixed(2) }), ...(net.stamp && { sm: net.stamp }), ...(net.alloy && { al: net.alloy }),
       lv: build.level, mh: tune.health, b: tune.body,
       // Shape damage and shards picked up since the last message, only when there are any
       ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),

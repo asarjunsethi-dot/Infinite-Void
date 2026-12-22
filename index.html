@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VOID</title>
-  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, colors, a stamp, an alloy and one of four classes, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience and levels, which bring stat points, parts only one class has, and at level 40 an element: fire, water, earth or air. A lake in the middle slows tanks and grows purple hexagons guarded by computer drones and tanks. New players start shielded, a leaderboard ranks experience, and whoever knocks you out is marked for revenge." />
+  <meta name="claude:search" content="A three quarter top down browser tank arena in a minimal dark style. Players pick a name, colors, a stamp, an alloy and one of four classes, aim with the mouse and shoot glowing pellets. Breaking shapes gives experience and levels, which bring stat points, parts only one class has, and at level 40 an element that changes every shot: fire, water, earth or air. A lake in the middle slows tanks and grows purple hexagons guarded by computer drones and tanks. New players start shielded, a leaderboard ranks experience, and whoever knocks you out is marked for revenge." />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -33,8 +33,6 @@
       <div id="bars"><div><i id="lost"></i><i id="life"></i><i id="guard"></i></div><div><i id="xp"></i></div></div>
     </div>
   </div>
-
-  <button id="element" type="button"><span id="elementName"></span><kbd data-key="element"></kbd></button>
 
   <div id="loading" class="screen open">
     <h1>VOID</h1>
@@ -102,6 +100,7 @@
   <script data-game src="src/classes.js"></script>
   <script data-game src="src/parts.js"></script>
   <script data-game src="src/game.js"></script>
+  <script data-game src="src/tanks.js"></script>
   <script data-game src="src/input.js"></script>
   <script data-game src="src/aim.js"></script>
   <script data-game src="src/net.js"></script>

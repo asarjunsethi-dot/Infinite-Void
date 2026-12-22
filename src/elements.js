@@ -1,169 +1,216 @@
 // The third evolution, at level 40: fire, water, earth or air. The same four for every class.
-// An element puts an aura around the tank and gives one strong attack on a key of its own. The aura is
-// dim while the attack recharges, so everyone can see whether it is ready.
-//
-// As with parts, every game plays the same attack, and each player applies what reaches them. The
-// numbers are in partList (parts.js).
+// An element puts an aura around the tank and changes what the main gun shoots, for as long as you have it:
+//   fire   burning shots, the damage goes on for a while after a hit
+//   water  icicles, every hit adds frost until the target freezes solid
+//   earth  rocks that split into pieces when they strike something
+//   air    blades of wind: shooting carries you along when you move away from where you aim
+// The numbers are in partList (parts.js). As with parts, each player applies what reaches them.
 
-const castKinds = [null, "flame", "water", "earth", "air"]; // the k of a cast message
-const elementGlow = { flame: "#ff7a3a", water: "#4fb4ff", earth: "#d29a5a", air: "#d8f5ee" };
-const elementOf = (e) => classOf(e).parts?.find((id) => partList[id].cast) || null;
-const casts = []; // { e, owner, id, x, y, a, at, damage, done: target -> time of last hit, hits: target -> how many }
-
-// 1 just used, 0 ready. Anyone's: castAt is when we saw them use it
-const castWait = (e) => {
-  const id = elementOf(e);
-  return id ? Math.max(0, 1 - (time - (e.castAt ?? -99)) / partList[id].cast.wait) : 0;
+// ribbons: the two bands of the aura. halo and core: the light at their heads. streak: the light behind a
+// shot. bits: colors of the small pieces that fly off
+const elementLook = {
+  flame: { glow: "#ff7a3a", ribbons: ["#ff6326", "#ffb85c"], halo: "#ff9f4a", core: "#fff3cf", streak: "#ff8a3a", bits: ["#ffc46b", "#ff6a2a"] },
+  water: { glow: "#4fb4ff", ribbons: ["#4fb4ff", "#a9dcff"], halo: "#7fcbff", core: "#eaf8ff", streak: "#8fd3ff", bits: ["#eaf8ff", "#8fd3ff"] },
+  earth: { glow: "#d29a5a", ribbons: ["#a86c35", "#e3b377"], halo: "#e0a660", core: "#fff0d8", streak: "#c08a52", bits: ["#c79a66", "#7d5a36"] },
+  air: { glow: "#9fe8d6", ribbons: ["#7fdcc6", "#e2fbf4"], halo: "#b8f5e6", core: "#ffffff", streak: "#b8f0e2", bits: ["#e2fbf4", "#9fe8d6"] },
 };
+const elementOf = (e) => classOf(e).element || null;
 
-function castElement() {
-  const id = elementOf(player);
-  if (phase !== "play" || player.dead || !id || castWait(player) > 0) return;
-  player.lastActive = player.lastShot = time; // an attack like any other: it reveals, and ends the arrival shield
-  player.shieldUntil = Math.min(player.shieldUntil, time);
-  if (id === "air") player.windUntil = time + partList.air.cast.gustTime;
-  const damage = partList[id].cast.damage * powerGain();
-  net.send("cast", { id: net.id, k: castKinds.indexOf(id), x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3), m: +damage.toFixed(2) });
-  startCast(player, net.id, id, player.x, player.y, player.angle, damage);
-  effects.shake = Math.max(effects.shake, 4);
-  sendStateNow();
+// ---------- Fire ----------
+const FLAME = "#ff9a4a"; // the color of its damage numbers
+function ignite(e, by, amount) {
+  const { part, time: seconds } = partList.flame.burn;
+  if (!aflame(e)) playSound("ignite", e.x, e.y);
+  e.aflameUntil = time + seconds;
+  poison(e, by, amount * part, FLAME, seconds);
 }
+const aflame = (e) => time < e.aflameUntil;
 
-function receiveCast(r, d) {
-  const id = castKinds[d.k];
-  if (!id || elementOf(r) !== id || ![d.x, d.y, d.a].every(Number.isFinite)) return;
-  if (castWait(r) > 0.25 || Math.hypot(d.x - r.x, d.y - r.y) > 250) return; // too soon, or from somewhere else
-  r.hidden = false;
-  const { damage } = partList[id].cast;
-  startCast(r, r.id, id, d.x, d.y, d.a, limited(d.m, damage, damage * mostGain("damage")));
-}
-
-function startCast(e, owner, id, x, y, a, damage) {
-  e.castAt = time;
-  casts.push({ e, owner, id, x, y, a, at: time, damage, done: new Map(), hits: new Map() });
-  ring(x, y, elementGlow[id], 90, 0.5);
-  if (e === player) playSound(id); else playSound(id, x, y);
-}
-
-// Where an attack is by now
-const castFront = (c) => partList[c.id].cast.speed * (time - c.at);
-const castCenter = (c) => { const f = castFront(c); return [c.x + Math.cos(c.a) * f, c.y + Math.sin(c.a) * f]; };
-const flameReach = (c) => partList.flame.cast.size * (1 - (1 - Math.min(1, (time - c.at) / partList.flame.cast.life)) ** 2);
-const castOver = (c) => {
-  const k = partList[c.id].cast;
-  return k.life ? time - c.at > k.life : castFront(c) > k.range;
-};
-
-// The burst of rock at the far end of a crack, and the fire left on the floor
-const bursting = (c) => { const k = partList[c.id].cast, t = time - c.at - k.range / k.speed; return c.id === "earth" && t > -0.05 && t < 0.25; };
-const burning = (c) => c.id === "flame" && castOver(c) && time - c.at < partList.flame.cast.life + partList.flame.cast.floor.last;
-const castEnd = (c) => { const k = partList[c.id].cast; return [c.x + Math.cos(c.a) * k.range, c.y + Math.sin(c.a) * k.range]; };
-const castTail = (c) => (c.id === "flame" ? partList.flame.cast.floor.last + 0.4 : 1.4); // seconds something is still seen
-
-// Extra speed after calling a whirlwind
-const windOf = (e) => (time < e.windUntil ? partList.air.cast.gust : 1);
-
-// True when the attack touches this target right now
-function castTouches(c, e) {
-  const k = partList[c.id].cast, r = e.radius || combat.radius;
-  if (c.id === "flame") return Math.hypot(e.x - c.x, e.y - c.y) < flameReach(c) + r;
-  if (c.id === "air") { const [x, y] = castCenter(c); return Math.hypot(e.x - x, e.y - y) < k.core + r; }
-  if (bursting(c)) { const [x, y] = castEnd(c); if (Math.hypot(e.x - x, e.y - y) < k.burst + r) return true; }
-  if (castOver(c)) return false;
-  const dx = e.x - c.x, dy = e.y - c.y, cos = Math.cos(c.a), sin = Math.sin(c.a);
-  return Math.abs(dx * cos + dy * sin - castFront(c)) < k.deep + r && Math.abs(dy * cos - dx * sin) < k.wide / 2 + r;
-}
-
-const castBlocked = (c, e) => (e === player ? safeFrom(c.owner) : e.shield || (c.e.rookie && foeLike(e)));
-const foeLike = (e) => !e.kind && !e.npc; // a player
-const FLAME = "#ff9a4a";
-
-function castHits(c, e) {
-  const k = partList[c.id].cast, mine = c.owner === net.id, foe = !e.kind;
-  c.done.set(e, time);
-  c.hits.set(e, (c.hits.get(e) || 0) + 1);
-  const [cx, cy] = c.id === "air" ? castCenter(c) : [c.x, c.y];
-  const d = Math.hypot(e.x - cx, e.y - cy) || 1;
-  const straight = c.id === "water" || c.id === "earth";
-  const dx = straight ? Math.cos(c.a) : (e.x - cx) / d, dy = straight ? Math.sin(c.a) : (e.y - cy) / d;
-  const safe = castBlocked(c, e);
-  if (e === player) hurtLocal(c.owner, dx, dy, c.damage);
-  else if (mine) strike(e, c.damage, dx, dy);
-  else if (foe && !safe) e.flash = 1;
-  if (safe || e.dead) return;
-  if (k.burn) poison(e, c.owner, k.burn * c.damage / k.damage, FLAME, k.time);
-  if (k.hold && foe) { e.heldUntil = time + k.hold; if (e === player) player.vx = player.vy = 0; }
-  if (k.push && (e === player || e.npc)) { e.shoveX = dx * k.push; e.shoveY = dy * k.push; }
-  if (k.chill && foe) chill(e, k.chill);
-}
-
-function updateCasts(dt) {
-  for (let i = casts.length - 1; i >= 0; i--) {
-    const c = casts[i], k = partList[c.id].cast;
-    if (time - c.at > (k.life || k.range / k.speed) + castTail(c)) { casts.splice(i, 1); continue; } // what is left on the floor fades out
-    if (castOver(c) && !bursting(c) && !burning(c)) continue;
-    const targets = everyone().filter((e) => !e.dead && (e === player ? net.id : e.id) !== c.owner);
-    if (c.owner === net.id) for (const s of shapes) if (standing(s) && Math.hypot(s.x - c.x, s.y - c.y) < 750) targets.push(s);
-    if (burning(c)) {
-      const { every, damage } = k.floor;
-      for (const e of targets) {
-        if (time - (c.done.get(e) ?? -9) < every || castBlocked(c, e) || Math.hypot(e.x - c.x, e.y - c.y) > k.size) continue;
-        c.done.set(e, time);
-        poison(e, c.owner, damage * c.damage / k.damage, FLAME, 0.5);
-      }
-      if (Math.random() < 26 * dt) {
-        const a = Math.random() * 7, far = Math.sqrt(Math.random()) * k.size;
-        addParticle({ x: c.x + Math.cos(a) * far, y: c.y + Math.sin(a) * far, z: 6, vz: 60, vx: spread(20), color: "#ffb35a", size: 4, life: 0.8, gravity: -30, alpha: 0.8 });
-      }
-      continue;
-    }
-    if (bursting(c) && !c.burst) {
-      c.burst = true;
-      const [x, y] = castEnd(c);
-      ring(x, y, "#e6b877", k.burst + 20, 0.5);
-      playSound("boom", x, y);
-      for (let i = 0; i < 16; i++) addParticle({ x: x + spread(40), y: y + spread(40), z: 10, vx: spread(200), vy: spread(200), vz: 120 + Math.random() * 180, color: i % 2 ? "#a87b4a" : "#6d4c2c", size: 5 + Math.random() * 6, life: 0.8 });
-    }
-    for (const e of targets) {
-      const last = c.done.get(e);
-      if (last !== undefined && !(k.every && time - last >= k.every && c.hits.get(e) < k.most)) continue;
-      if (castTouches(c, e)) castHits(c, e);
-    }
-    const [x, y] = castCenterOf(c);
-    if (Math.random() < 40 * dt) {
-      const side = spread((k.wide || k.core || 0) / 2);
-      if (c.id === "water") addParticle({ x: x - Math.sin(c.a) * side, y: y + Math.cos(c.a) * side, z: 26, vx: Math.cos(c.a) * 160, vy: Math.sin(c.a) * 160, vz: 70, color: "#d5f0ff", size: 5, life: 0.5 });
-      if (c.id === "earth") addParticle({ x: x + spread(24), y: y + spread(24), z: 6, vx: spread(90), vy: spread(90), vz: 140, color: "#a87b4a", size: 6, life: 0.6 });
-      if (c.id === "air") addParticle({ x: x + spread(60), y: y + spread(60), z: 4, vx: spread(60), vy: spread(60), vz: 110, color: "#d8f5ee", size: 4, life: 0.6, gravity: -40, alpha: 0.7 });
-    }
-  }
-}
-const castCenterOf = (c) => (c.id === "flame" ? [c.x, c.y] : castCenter(c));
-
+// ---------- Water ----------
+// Frost runs from 0 to 1. It slows a little on the way, melts when no more is added, and at 1 the target is
+// frozen: it cannot move for a moment and shoots slower. After that it cannot be frozen again at once.
+// Players decide this for themselves and tell the others (net.js); bots are worked out by every game.
+const frostOf = (e) => (e.frost ? Math.max(0, e.frost - Math.max(0, time - e.frostAt - partList.water.freeze.keep) * partList.water.freeze.melt) : 0);
 const heldNow = (e) => time < e.heldUntil;
-// Waves shove, whirlwinds pull. For you (called by updatePlayer, before walls and collisions) and, at the
-// host, for every bot
-function applyElements(dt) {
-  if (player.dead) { player.shoveX = player.shoveY = 0; return; }
-  sweep(player, dt);
+function addFrost(e, amount) {
+  const k = partList.water.freeze;
+  if (e.kind || (e !== player && !e.npc) || heldNow(e) || time < e.thawUntil) return;
+  e.frost = frostOf(e) + amount / (maxOf(e) * k.need);
+  e.frostAt = time;
+  if (e.frost < 1) return;
+  e.thawUntil = time + k.hold + k.rest;
+  freeze(e, k.hold);
+  if (e === player) { player.vx = player.vy = player.gustX = player.gustY = 0; sendStateNow(); }
 }
-function sweep(e, dt) {
-  e.x += (e.shoveX || 0) * dt;
-  e.y += (e.shoveY || 0) * dt;
-  const ease = Math.exp(-3.5 * dt);
-  e.shoveX = (e.shoveX || 0) * ease;
-  e.shoveY = (e.shoveY || 0) * ease;
-  const { reach, pull } = partList.air.cast;
-  for (const c of casts) {
-    if (c.id !== "air" || c.e === e || castOver(c) || castBlocked(c, e)) continue;
-    const [x, y] = castCenter(c), dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy);
-    if (d > reach || d < 6) continue;
-    e.x += dx / d * Math.min(d, pull * dt);
-    e.y += dy / d * Math.min(d, pull * dt);
+function freeze(e, seconds) {
+  if (!heldNow(e)) {
+    playSound("freeze", e.x, e.y);
+    ring(e.x, e.y, "#a9dcff", 70, 0.4);
+    burstBits("water", e.x, e.y, 0, 0, 10);
+  }
+  e.frost = 0;
+  e.heldUntil = time + seconds;
+  chill(e, seconds, true);
+}
+
+// ---------- Earth ----------
+// A rock that struck something at (p.x, p.y) flies apart. The directions follow from the shot itself, so
+// every game sees the same pieces. The pieces pass whatever was struck, and do not split again
+function splitRock(p, hit) {
+  if (p.element !== "earth" || !p.parts) return;
+  const k = partList.earth.split, n = p.split, first = Math.atan2(p.dy, p.dx) + Math.PI / n;
+  burstBits("earth", p.x, p.y, p.dx, p.dy, 4);
+  playSound("split", p.x, p.y);
+  for (let i = 0; i < n; i++) {
+    const a = first + i * Math.PI * 2 / n;
+    let dx = Math.cos(a), dy = Math.sin(a);
+    if (Math.abs(p.x) >= HALF && dx * p.x > 0) dx = -dx; // off the wall, not into it
+    if (Math.abs(p.y) >= HALF && dy * p.y > 0) dy = -dy;
+    projectiles.push({ x: p.x, y: p.y, dx, dy, dist: 0, start: 0, owner: p.owner, color: p.color, damage: p.damage * k.part, speed: k.speed, range: k.range,
+      streak: 20, bore: p.bore * 0.62, splash: 0, parts: null, element: "earth", piece: true, back: true, done: hit && new Set([hit]) });
   }
 }
 
-// ---------- Drawing ----------
+// ---------- Air ----------
+// Called with every shot of yours. It carries you only when you steer away from where you aim, so it never
+// holds back a tank that attacks or stands still
+function rideWind() {
+  if (!hasPart(player, "air") || heldNow(player)) return;
+  const bx = -Math.cos(player.angle), by = -Math.sin(player.angle), away = input.x * bx + input.y * by;
+  if (away < 0.1) return;
+  const k = partList.air.wind, push = k.speed * k.fade * tune.rate * away;
+  player.gustX = (player.gustX || 0) + bx * push;
+  player.gustY = (player.gustY || 0) + by * push;
+  const speed = Math.hypot(player.gustX, player.gustY);
+  if (speed > k.most) { player.gustX *= k.most / speed; player.gustY *= k.most / speed; }
+  playSound("gust");
+  for (let i = 0; i < 3; i++) addParticle({ x: player.x + spread(16), y: player.y + spread(16), z: 4, vx: -bx * 120 + spread(30), vy: -by * 120 + spread(30), vz: 10, color: elementLook.air.bits[i % 2], size: 4, life: 0.35, gravity: 0, alpha: 0.6 });
+}
+// Before walls and collisions, called by updatePlayer
+function moveWithWind(dt) {
+  if (!player.gustX && !player.gustY) return;
+  if (player.dead) { player.gustX = player.gustY = 0; return; }
+  player.x += player.gustX * wade(player) * dt;
+  player.y += player.gustY * wade(player) * dt;
+  const left = Math.exp(-partList.air.wind.fade * dt);
+  player.gustX *= left;
+  player.gustY *= left;
+  if (Math.hypot(player.gustX, player.gustY) < 3) player.gustX = player.gustY = 0;
+}
+
+// What a shot with an element does to whatever it hit (called by landed in evolve.js)
+function elementLanded(p, e, amount) {
+  if (p.element === "flame") ignite(e, p.owner, amount);
+  if (p.element === "water") addFrost(e, amount);
+}
+
+// ---------- Small pieces that fly off ----------
+function burstBits(id, x, y, dx, dy, count) {
+  const { bits } = elementLook[id], rise = id === "flame" ? 90 : id === "air" ? 30 : 60;
+  for (let i = 0; i < count; i++) addParticle({ x, y, z: shot.height, color: bits[i % 2], size: 2.5 + Math.random() * (id === "earth" ? 4 : 2.5), life: 0.25 + Math.random() * 0.25,
+    vx: -dx * 70 + spread(120), vy: -dy * 70 + spread(120), vz: rise + Math.random() * 60, gravity: id === "flame" ? -60 : id === "air" ? 0 : 500 });
+}
+// What a flying shot leaves behind it. Fewer when much is going on
+const trailRate = { flame: 16, water: 6, earth: 5, air: 6 };
+function shotTrail(p, dt) {
+  if (Math.random() > trailRate[p.element] * dt * (1 - particles.length / MAX_PARTICLES)) return;
+  const { bits } = elementLook[p.element], hot = p.element === "flame";
+  addParticle({ x: p.x - p.dx * 10, y: p.y - p.dy * 10, z: shot.height, vx: p.dx * 60 + spread(20), vy: p.dy * 60 + spread(20), vz: hot ? 25 : 0, color: bits[Math.random() < 0.5 ? 0 : 1],
+    size: hot ? 4 : 3, life: hot ? 0.4 : 0.3, gravity: hot ? -60 : 120, alpha: 0.8 });
+}
+
+// ---------- Pictures ----------
+// Everything below is painted once, as sharp as this screen shows it, and copied from then on. Copying a picture
+// that is much larger than it is shown is slow in Safari
+let artSharp = 0;
+const elementArt = new Map();
+function artOf(key, w, h, draw) {
+  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 2) / 2);
+  if (res !== artSharp) { artSharp = res; elementArt.clear(); }
+  let picture = elementArt.get(key);
+  if (!picture) {
+    picture = document.createElement("canvas");
+    picture.width = Math.ceil(w * res);
+    picture.height = Math.ceil(h * res);
+    const g = picture.getContext("2d");
+    g.scale(picture.width / w, picture.height / h);
+    g.translate(w / 2, h / 2);
+    g.lineJoin = g.lineCap = "round";
+    draw(g);
+    elementArt.set(key, picture);
+  }
+  return picture;
+}
+const blob = (g, points, color) => { g.fillStyle = color; g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.closePath(); g.fill(); };
+// A flame pointing up from the floor, with its foot in the middle of the picture's lower edge
+const flameArt = () => artOf("flame", 20, 28, (g) => {
+  for (const [w, h, color] of [[16, 26, "#ff5a1f"], [11, 18, "#ff9a3c"], [6.5, 11, "#ffe08a"]]) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(1, 13 - h);
+    g.quadraticCurveTo(w * 0.75, 13 - h * 0.3, w * 0.45, 11);
+    g.quadraticCurveTo(0, 15, -w * 0.45, 11);
+    g.quadraticCurveTo(-w * 0.75, 13 - h * 0.35, 1, 13 - h);
+    g.fill();
+  }
+});
+// Rocks are lit from the upper left whichever way they are turned, so each step of the turn has its own picture
+const ROCK_TURNS = 10;
+const rockArt = (turn) => artOf("rock" + turn, 20, 20, (g) => {
+  const corners = [8, 6.6, 7.8, 6.2, 8, 7, 6.4], n = corners.length;
+  const at = (i, f = 1) => { const a = (i / n + turn / ROCK_TURNS) * Math.PI * 2; return [Math.cos(a) * corners[i % n] * f, Math.sin(a) * corners[i % n] * f]; };
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n + turn / ROCK_TURNS) * Math.PI * 2, light = 0.5 - 0.5 * Math.cos(a - Math.PI / 4);
+    blob(g, [at(i), at(i + 1), [0, 0]], shade("#a87443", 0.55 + 0.75 * light));
+  }
+  blob(g, Array.from({ length: n }, (_, i) => at(i, 0.52)), "#d9ac78");
+});
+// Shots point to the right
+const shotArt = {
+  flame: () => artOf("fireShot", 40, 18, (g) => {
+    for (const [head, tail, wide, color] of [[11, -19, 7.5, "#ff5a1f"], [9, -10, 5.4, "#ff9a3c"], [7.5, -3, 3.3, "#fff0b8"]]) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(tail, 0);
+      g.quadraticCurveTo(tail * 0.35, -wide * 0.55, head * 0.3, -wide);
+      g.quadraticCurveTo(head, -wide * 0.8, head, 0);
+      g.quadraticCurveTo(head, wide * 0.8, head * 0.3, wide);
+      g.quadraticCurveTo(tail * 0.35, wide * 0.55, tail, 0);
+      g.fill();
+    }
+  }),
+  water: () => artOf("iceShot", 40, 18, (g) => {
+    blob(g, [[18, 0], [4, -5], [-9, -4], [-14, -1], [-10, 1], [-13, 4], [3, 5]], "#5aaeea");
+    blob(g, [[18, 0], [4, -5], [-9, -4], [-14, -1]], "#c9ecff");
+    blob(g, [[18, 0], [3, -1.6], [-9, -1.2], [-14, -1], [-10, 1], [2, 1.4]], "#ffffff");
+  }),
+  air: () => artOf("windShot", 40, 18, (g) => {
+    for (const [x, r, wide, color] of [[1, 8.8, 5, "#f2fffc"], [-7, 7, 3.6, "#a5ecd9"], [-14, 5, 2.4, "rgba(159, 232, 214, 0.65)"]]) {
+      // A crescent: thick in the middle, thin at both ends
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(x, -r);
+      g.quadraticCurveTo(x + r * 1.5, 0, x, r);
+      g.quadraticCurveTo(x + r * 1.5 - wide * 2, 0, x, -r);
+      g.fill();
+    }
+  }),
+};
+// The head of a shot at (x, y) on the screen. size: 1 for a Normal tank
+function drawElementShot(p, x, y, size) {
+  if (p.element === "earth") {
+    const s = 20 * size, turn = Math.floor((time * 2 + p.dx + p.start * 0.1) * ROCK_TURNS) % ROCK_TURNS;
+    ctx.drawImage(rockArt((turn + ROCK_TURNS) % ROCK_TURNS), x - s / 2, y - s / 2, s, s);
+    return;
+  }
+  const flicker = p.element === "flame" ? 1 + 0.14 * Math.sin(time * 45 + p.dist * 0.1) : 1;
+  const flat = Math.hypot(p.dx, p.dy * TILT) || 1, cos = p.dx / flat, sin = p.dy * TILT / flat;
+  ctx.save();
+  ctx.transform(cos, sin, -sin, cos, x, y);
+  ctx.drawImage(shotArt[p.element](), -20 * size * flicker, -9 * size, 40 * size * flicker, 18 * size);
+  ctx.restore();
+}
+
 // One flame, standing on the floor at (x, y): a pointed drop with a bright heart
 function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
   const before = ctx.globalAlpha;
@@ -179,14 +226,25 @@ function drawTongue(x, y, wide, high, outer, inner, alpha = 1) {
   }
   ctx.globalAlpha = before;
 }
+function drawFlame(x, y, high) {
+  const wide = high * 20 / 28;
+  ctx.drawImage(flameArt(), x - wide / 2, y - high * 0.93, wide, high);
+}
+
+// ---------- Auras ----------
+// All four are the same thing in other colors: two broken rings turning on the floor, and two ribbons that
+// swim around the tank with a light at their heads. Only the bits that ride on the ribbons differ.
+const AURA = 39; // distance from the tank
+// The two rings on the floor: distance, width, strength, number of dashes, length of a dash, speed
+const floorRings = [[AURA + 5, 1.6, 0.75, 7, 0.58, -0.45], [AURA - 4, 1, 0.4, 18, 0.15, 0.8]];
 
 // A ribbon circling a tank: thin at its tail, wide at its head. height: angle -> how high it runs.
 // Only the half behind (back) or in front of the tank is painted
-function ribbon(x, y, r, head, long, wide, color, height, back) {
-  const n = 9, point = (a) => [x + Math.cos(a) * r, Y(y + Math.sin(a) * r, height(a))];
+function ribbon(x, y, head, long, wide, color, height, back) {
+  const n = 8, before = ctx.globalAlpha;
+  const px = (a) => x + Math.cos(a) * AURA, py = (a) => Y(y + Math.sin(a) * AURA, height(a));
   ctx.strokeStyle = color;
   ctx.lineCap = "round";
-  const before = ctx.globalAlpha;
   for (let i = 0; i < n; i++) {
     const a = head - long * (1 - i / n), b = a + long / n;
     if (Math.sin((a + b) / 2) < 0 !== back) continue;
@@ -194,230 +252,98 @@ function ribbon(x, y, r, head, long, wide, color, height, back) {
     ctx.globalAlpha = before * part;
     ctx.lineWidth = Math.max(0.8, wide * part);
     ctx.beginPath();
-    ctx.moveTo(...point(a));
-    ctx.lineTo(...point(b));
+    ctx.moveTo(px(a), py(a));
+    ctx.lineTo(px(b), py(b));
     ctx.stroke();
   }
   ctx.globalAlpha = before;
 }
 
-// The aura: a sign on the floor, and the element itself moving around the tank. Dim while it recharges.
+// The bits: how each element moves off its ribbon. up runs from 0 to 1 while a bit rises and fades
+const auraBits = {
+  flame: (x, y, i, up) => drawFlame(x, y + 2 - up * 12, (12 + 5 * (i % 2)) * (1 - 0.65 * up)),
+  earth: (x, y, i, up, now) => {
+    const s = 9 + 3 * (i % 3), turn = Math.floor((now * 0.6 + i * 0.3) * ROCK_TURNS) % ROCK_TURNS;
+    ctx.drawImage(rockArt(turn), x - s / 2, y - s / 2 - 3 - 5 * Math.sin(Math.PI * up), s, s);
+  },
+  air: (x, y, i, up) => {
+    ctx.strokeStyle = "#e2fbf4";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 4 - up * 16, 6 - 2 * up, 2.6, 0, up * 5 + i, up * 5 + i + 3.6);
+    ctx.stroke();
+  },
+};
+
 // back: the half behind the tank, painted before it; the other half is painted after it
 function paintAura(p, x, y, back) {
   const id = elementOf(p);
   if (!id) return;
-  const glow = elementGlow[id], power = 1 - 0.75 * castWait(p), before = ctx.globalAlpha, R = 39;
-  const now = calmMotion.matches ? 0.4 : time;
+  const look = elementLook[id], before = ctx.globalAlpha, now = calmMotion.matches ? 0.4 : time;
   if (back) {
-    drawGlow(x, Y(y), 66 + 4 * Math.sin(now * 3), glow, 0.42 * power);
-    ctx.strokeStyle = glow;
-    for (const [r, wide, alpha, turn, dash] of [[R + 5, 1.6, 0.75, 0.5, [26, 14.8]], [R - 4, 1, 0.4, -0.7, [5, 7]]]) {
-      ctx.globalAlpha = before * alpha * power;
+    drawGlow(x, Y(y), 66 + 4 * Math.sin(now * 3), look.glow, 0.42);
+    // All dashes of a ring are one stroke, which costs far less than a dashed line
+    ctx.strokeStyle = look.glow;
+    ctx.lineCap = "butt";
+    for (const [r, wide, alpha, count, long, turn] of floorRings) {
+      ctx.globalAlpha = before * alpha;
       ctx.lineWidth = wide;
-      ctx.setLineDash(dash);
-      ctx.lineDashOffset = now * turn * 40;
       ctx.beginPath();
-      ctx.ellipse(x, Y(y), r, r * TILT, 0, 0, Math.PI * 2);
+      for (let i = 0; i < count; i++) {
+        const a = now * turn + i * Math.PI * 2 / count;
+        ctx.moveTo(x + Math.cos(a) * r, Y(y + Math.sin(a) * r));
+        ctx.ellipse(x, Y(y), r, r * TILT, 0, a, a + long);
+      }
       ctx.stroke();
     }
-    ctx.setLineDash([]);
+    ctx.globalAlpha = before;
   }
-  ctx.globalAlpha = before * (0.3 + 0.7 * power);
-  const around = (count, spin, draw) => {
-    for (let i = 0; i < count; i++) {
-      const a = now * spin + i * Math.PI * 2 / count;
-      if (Math.sin(a) < 0 === back) draw(x + Math.cos(a) * R, y + Math.sin(a) * R, i, a);
+  for (const [k, turn, z] of [[0, 0, 12], [1, Math.PI, 16]]) {
+    const height = (a) => z + 5 * Math.sin(a * 2 + now * 3 + turn), a = now * 2.2 + turn;
+    ribbon(x, y, a, 2.3, 7, look.ribbons[k], height, back);
+    const bits = auraBits[id];
+    if (bits) for (let i = 0; i < 4; i++) {
+      const at = a - 0.45 - i * 0.5, up = (now * 1.3 + i * 0.37 + k * 0.2) % 1;
+      if (Math.sin(at) < 0 !== back) continue;
+      ctx.globalAlpha = before * (1 - 0.18 * i) * (id === "earth" ? 1 : 1 - up * 0.85);
+      bits(x + Math.cos(at) * AURA, Y(y + Math.sin(at) * AURA, height(at)), i + k, up, now);
     }
-  };
-  if (id === "flame") {
-    // Flames of uneven height that lean away from the way they turn, and embers that rise
-    around(11, 1.1, (px, py, i) => {
-      const high = (13 + 7 * Math.abs(Math.sin(now * 5 + i * 1.9))) * (0.45 + 0.55 * power);
-      drawTongue(px, Y(py) + 2, 11, high, i % 2 ? "#ff5a1f" : "#ff7d2e", "#ffe08a", 0.92);
-    });
-    around(5, 0.8, (px, py, i) => {
-      const up = (now * 0.9 + i * 0.37) % 1;
-      drawGlow(px, Y(py, 10 + up * 34), 5 * (1 - up), "#ffc46b", power * (1 - up));
-    });
+    ctx.globalAlpha = before;
+    if (Math.sin(a) < 0 !== back) continue;
+    const hx = x + Math.cos(a) * AURA, hy = Y(y + Math.sin(a) * AURA, height(a));
+    drawGlow(hx, hy, 13, look.halo, 0.6);
+    ctx.fillStyle = look.core;
+    ctx.beginPath();
+    ctx.arc(hx - 1, hy - 1, 2.6, 0, 7);
+    ctx.fill();
   }
-  if (id === "water") {
-    for (const [turn, z, color] of [[0, 12, "#4fb4ff"], [Math.PI, 16, "#a9dcff"]]) {
-      ribbon(x, y, R, now * 2.2 + turn, 2.3, 7, color, (a) => z + 5 * Math.sin(a * 2 + now * 3 + turn), back);
-      const a = now * 2.2 + turn, hx = x + Math.cos(a) * R, hy = Y(y + Math.sin(a) * R, z + 5 * Math.sin(a * 2 + now * 3 + turn));
-      if (Math.sin(a) < 0 !== back) continue;
-      drawGlow(hx, hy, 13, "#7fcbff", 0.6 * power);
-      ctx.fillStyle = "#eaf8ff";
-      ctx.beginPath(); ctx.arc(hx - 1, hy - 1, 2.6, 0, 7); ctx.fill();
-    }
+}
+
+// ---------- What it looks like on whoever was hit ----------
+// Ice that grows around the foot of a tank as frost builds up, and stands high once it is frozen
+function paintFrost(p, x, y) {
+  const held = heldNow(p), frost = held ? 1 : frostOf(p);
+  if (frost < 0.05) return;
+  const r = (p.radius || combat.radius) + 4, high = held ? 30 * Math.min(1, (p.heldUntil - time) * 6) : 4 + 13 * frost;
+  for (let i = 0; i < 7; i++) {
+    const a = 0.1 + i * 0.49, tall = high * (i % 2 ? 1 : 0.72);
+    drawSpike(x + Math.cos(a) * r, y + Math.sin(a) * r, held ? 13 : 5 + 6 * frost, tall);
   }
-  if (id === "earth") around(5, 0.7, (px, py, i, a) => {
-    const lift = (4 + 3 * Math.sin(now * 2 + i * 1.7)) * power, size = 9 + (i * 5 % 4);
-    drawFootprint(px, py, a, [[-size / 2, -size / 2], [size / 2, -size / 2], [size / 2, size / 2], [-size / 2, size / 2]]);
-    if (i % 2) drawSpike(px, py - lift / TILT, size, 17);
-    else drawBox({ x: px, y: py, angle: a * 1.6, len: size, wide: size - 1, z0: 3 + lift, z1: 3 + lift + size * 0.8, lx: 0, ly: 0, round: 2 }, { top: "#d3a873", side: "#7d5a36" });
-    if (power > 0.9) drawGlow(px, Y(py, 5 + lift), 12, "#ffbf6b", 0.35);
-  });
-  if (id === "air") {
-    for (const [turn, z, r, wide] of [[0, 5, R + 3, 3.4], [2.1, 14, R - 3, 2.8], [4.2, 23, R - 9, 2.2]]) {
-      ribbon(x, y, r, now * 4.4 + turn, 2.1, wide, "#e2fbf4", (a) => z + 4 * Math.sin(a + now * 2), back);
-    }
-  }
+}
+// A spike of ice: a lit half and a dark half
+function drawSpike(x, y, wide, high) {
+  const low = Y(y), top = low - high, before = ctx.globalAlpha;
+  ctx.globalAlpha = before * 0.88;
+  blob(ctx, [[x - wide / 2, low], [x, low + wide * 0.22], [x + wide / 2, low], [x + wide * 0.08, top]], "#5aaeea");
+  blob(ctx, [[x - wide / 2, low], [x, low + wide * 0.22], [x + wide * 0.08, top]], "#d5f0ff");
   ctx.globalAlpha = before;
 }
-
-// Stone around the wheels of a tank that is held
-function paintHeld(p, x, y) {
-  if (!heldNow(p)) return;
+// Flames on something that burns
+function paintBurning(e, x, y, r) {
+  if (!aflame(e)) return;
+  const left = Math.min(1, (e.aflameUntil - time) * 2.5);
   for (let i = 0; i < 5; i++) {
-    const a = 0.35 + i * 0.61;
-    drawSpike(x + Math.cos(a) * 27, y + Math.sin(a) * 27, 13, 15);
-  }
-}
-
-// A stone spike: a lit half and a dark half
-function drawSpike(x, y, wide, high) {
-  const low = Y(y), top = low - high;
-  fillPoly([[x - wide / 2, low], [x - wide * 0.05, low + wide * 0.22], [x + wide * 0.08, top]], "#c79a66", 1.5);
-  fillPoly([[x - wide * 0.05, low + wide * 0.22], [x + wide / 2, low], [x + wide * 0.08, top]], "#77532f", 1.5);
-}
-
-// On the floor, below everything that stands
-function drawCastFloors() {
-  for (const c of casts) {
-    const t = time - c.at, k = partList[c.id].cast, over = castOver(c);
-    const [x, y] = castCenterOf(c);
-    if (!nearCamera(x, y, 700)) continue;
-    if (c.id === "flame") {
-      const r = flameReach(c), left = Math.max(0, Math.min(1, (k.life + k.floor.last + 0.4 - t) * 1.6));
-      ctx.globalAlpha = 0.4 * left;
-      ctx.fillStyle = "#1a0d08"; // scorched
-      ctx.beginPath(); ctx.ellipse(c.x, Y(c.y), r, r * TILT, 0, 0, 7); ctx.fill();
-      ctx.globalAlpha = 1;
-      drawGlow(c.x, Y(c.y), r * 1.15, "#ff7a3a", (0.34 + 0.05 * Math.sin(time * 9)) * left);
-    } else if (c.id === "water" || c.id === "earth") {
-      // The path it took, fading from the start
-      const f = Math.min(castFront(c), k.range), left = over ? Math.max(0, 1 - (t - k.range / k.speed) / 1.2) : 1;
-      const cos = Math.cos(c.a), sin = Math.sin(c.a), at = (u, v) => [c.x + u * cos - v * sin, Y(c.y + u * sin + v * cos)];
-      const g = ctx.createLinearGradient(...at(0, 0), ...at(Math.max(1, f), 0));
-      const color = c.id === "water" ? "79, 180, 255" : "60, 40, 24";
-      g.addColorStop(0, `rgba(${color}, 0)`);
-      g.addColorStop(1, `rgba(${color}, ${(c.id === "water" ? 0.35 : 0.6) * left})`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      for (const [u, v] of [[0, -k.wide * 0.35], [f, -k.wide / 2], [f, k.wide / 2], [0, k.wide * 0.35]]) ctx.lineTo(...at(u, v));
-      ctx.fill();
-      if (c.id === "earth" && left > 0) {
-        // The crack itself, still glowing deep down
-        for (const [color, wide] of [["#140c06", 9], ["#ffb35a", 2.5]]) {
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = left * (color[1] === "1" ? 0.9 : 0.75);
-          ctx.lineWidth = wide;
-          ctx.lineJoin = "round";
-          ctx.beginPath();
-          for (let u = 0, i = 0; u <= f; u += 22, i++) ctx.lineTo(...at(u, [0, 8, -6, 10, -9, 4][i % 6]));
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-    } else if (!over) {
-      // Dust drawn inward along the floor
-      ctx.lineCap = "round";
-      for (let i = 0; i < 9; i++) {
-        const part = (time * 0.9 + i / 9) % 1, a = i * 2.4 - time * 1.5 - part * 2, r = k.reach * (1 - part * 0.8);
-        ctx.strokeStyle = `rgba(216, 245, 238, ${(0.4 * Math.sin(Math.PI * part)).toFixed(3)})`;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(x, Y(y), r, r * TILT, 0, a, a + 0.55); ctx.stroke();
-      }
-      ctx.strokeStyle = "rgba(216, 245, 238, 0.22)";
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(x, Y(y), k.reach, k.reach * TILT, 0, 0, 7); ctx.stroke();
-      drawGlow(x, Y(y), 90, "#d8f5ee", 0.35);
-    }
-  }
-}
-
-// The pieces that stand up, sorted together with the tanks
-function castItems(items) {
-  for (const c of casts) {
-    const t = time - c.at, k = partList[c.id].cast, over = castOver(c);
-    const [cx, cy] = castCenterOf(c), cos = Math.cos(c.a), sin = Math.sin(c.a);
-    if (!nearCamera(cx, cy, 700)) continue;
-    if (c.id === "flame" && !over) {
-      const r = flameReach(c), left = 1 - 0.6 * t / k.life;
-      for (let i = 0; i < 44; i++) {
-        const a = i * Math.PI * 2 / 44, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
-        items.push({ y, draw: () => drawTongue(x, Y(y), 28, (50 + 14 * Math.sin(time * 30 + i * 2.3)) * left, "#ff5a1f", "#ffd36b", 0.9) });
-      }
-    }
-    if (burning(c)) {
-      const left = Math.min(1, (k.life + k.floor.last - t) * 2);
-      for (let i = 1; i < 30; i++) {
-        const a = i * 2.39996, far = Math.sqrt(i / 30) * k.size * 0.95, x = c.x + Math.cos(a) * far, y = c.y + Math.sin(a) * far;
-        const high = (17 + 9 * Math.sin(time * 11 + i * 2.3)) * left;
-        items.push({ y, draw: () => drawTongue(x, Y(y), 17, high, i % 3 ? "#ff5a1f" : "#ff8a35", "#ffd98a", 0.85) });
-      }
-    }
-    if (c.id === "water" && !over) {
-      // A bowed wall of water, highest in the middle, with foam along the top
-      const end = Math.min(1, (k.range - castFront(c)) / 90), grow = Math.min(1, t * 6) * end;
-      for (let i = -5; i <= 5; i++) {
-        const v = i / 5.5 * k.wide / 2, u = -24 * (i / 5) ** 2, x = cx + u * cos - v * sin, y = cy + u * sin + v * cos;
-        const high = Math.max(1, (42 - 20 * (i / 5) ** 2 + 4 * Math.sin(time * 12 + i)) * grow);
-        items.push({ y, draw: () => {
-          ctx.globalAlpha = 0.85;
-          drawBox({ x, y, angle: c.a, len: 22, wide: k.wide / 10.4, z0: 0, z1: high, lx: 0, ly: 0, round: 3 }, { top: "#a5dcff", side: "#2f86d6" });
-          drawBox({ x: x + cos * 9, y: y + sin * 9, angle: c.a, len: 12, wide: k.wide / 10.4, z0: high * 0.75, z1: high + 4, lx: 0, ly: 0, round: 3 }, { top: "#f4fbff", side: "#b9e2ff" });
-          ctx.globalAlpha = 1;
-        } });
-      }
-    }
-    if (c.id === "earth") {
-      for (let i = 0; i * 32 < k.range - 20; i++) {
-        const u = 40 + i * 32, age = t - u / k.speed;
-        if (age < 0) break;
-        const high = Math.min(1, age * 14) * Math.max(0, Math.min(1, (1.1 - age) * 4));
-        if (high <= 0) continue;
-        for (const [v, size] of [[(i % 2 ? 1 : -1) * 9, 1], [(i % 2 ? -1 : 1) * 24, 0.6]]) {
-          const x = c.x + u * cos - v * sin, y = c.y + u * sin + v * cos;
-          items.push({ y, draw: () => drawSpike(x, y, 30 * size, 52 * size * high) });
-        }
-      }
-    }
-    if (c.id === "earth") {
-      // The burst at the end: a crown of tall rocks
-      const age = t - k.range / k.speed, high = Math.min(1, age * 12) * Math.max(0, Math.min(1, (1 - age) * 4));
-      if (age > 0 && high > 0) for (let i = 0; i < 9; i++) {
-        const [ex, ey] = castEnd(c), a = i * 2.39996, far = Math.sqrt(i / 9) * k.burst * 0.85, x = ex + Math.cos(a) * far, y = ey + Math.sin(a) * far;
-        items.push({ y, draw: () => drawSpike(x, y, 34 - far * 0.12, (78 - far * 0.5) * high) });
-      }
-    }
-    if (c.id === "air" && !over) items.push({ y: cy, draw: () => drawWhirlwind(cx, cy, Math.min(1, t * 4, (k.life - t) * 3)) });
-  }
-}
-
-function drawWhirlwind(x, y, power) {
-  ctx.lineCap = "round";
-  drawGlow(x, Y(y), 100 * power, "#d8f5ee", 0.4);
-  for (let i = 0; i < 12; i++) {
-    const z = i * 10 * power, r = (13 + i * 5.6) * power, sway = Math.sin(time * 3 + i * 0.45) * i * 1.1;
-    // A dark band first, so the light ones have a body to stand on
-    ctx.strokeStyle = `rgba(92, 128, 130, ${(0.2 * power).toFixed(3)})`;
-    ctx.lineWidth = 11;
-    ctx.beginPath(); ctx.ellipse(x + sway, Y(y, z), r, r * 0.42, 0, 0, 7); ctx.stroke();
-    for (const far of [0, 2.1, 4.2]) {
-      const a = time * (10 - i * 0.5) + i * 0.8 + far;
-      ctx.strokeStyle = `rgba(232, 252, 247, ${((0.3 + 0.08 * (i % 3)) * power).toFixed(3)})`;
-      ctx.lineWidth = 3.5 + i * 0.45;
-      ctx.beginPath();
-      ctx.ellipse(x + sway, Y(y, z), r, r * 0.42, 0, a, a + 1.5);
-      ctx.stroke();
-    }
-  }
-  // Rubble carried around
-  for (let i = 0; i < 7; i++) {
-    const a = time * (5 + i % 3) + i * 0.9, z = 12 + (i * 17 % 90), r = (24 + z * 0.55) * power;
-    ctx.fillStyle = i % 2 ? "#aab4c0" : "#6d7684";
-    const s = 4 + i % 3;
-    ctx.fillRect(x + Math.cos(a) * r, Y(y, z * power) + Math.sin(a) * r * 0.42, s, s);
+    const a = 0.3 + i * 0.64, high = (17 + 5 * Math.sin(time * 13 + i * 2.1)) * left;
+    drawFlame(x + Math.cos(a) * r, Y(y + Math.sin(a) * r * 0.9, i % 2 ? 6 : 2), high);
   }
 }

@@ -40,7 +40,8 @@ function paintTankOn(canvas, tank, colors, zoom, drop = 8, scale = uiScale) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * w / 2, dpr * (h / 2 + drop * zoom));
-  try { paintBlock({ x: 0, y: 0, vx: 0, vy: 0, ...tank }, colors); } finally { ctx = main; }
+  tankPictures.off = true; // larger than in the arena, so without its pictures
+  try { paintBlock({ x: 0, y: 0, vx: 0, vy: 0, ...tank }, colors); } finally { ctx = main; tankPictures.off = false; }
 }
 
 // ---------- Classes ----------
@@ -160,6 +161,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.30", "Elements change every shot"],
   ["0.29", "The lake, bots, leaderboard, revenge"],
   ["0.28", "Four elements at level 40"],
   ["0.27", "Every part belongs to one class"],

@@ -20,6 +20,7 @@ function wonFight(victim, level) {
 
 const short = (n) => (n < 1000 ? String(n) : (n / 1000).toFixed(n < 10000 ? 1 : 0) + "k");
 
+const BOARD_ROWS = 5; // the best five and nobody else
 let boardAt = 0;
 function updateBoard() {
   // One small sign for the connection: a dot and the number of players
@@ -36,9 +37,7 @@ function updateBoard() {
   if (!show) return;
   const rows = [{ name: net.name, score: build.score, me: true }, ...[...net.remotes.values()].map((r) => ({ name: r.name || "Player", score: r.score || 0, marked: marks.has(r.id) }))]
     .sort((a, b) => b.score - a.score);
-  const most = innerWidth < 640 || innerHeight < 520 ? 3 : 5, top = rows.slice(0, most);
-  const mine = rows.findIndex((r) => r.me);
-  if (mine >= most) top[most - 1] = rows[mine];
+  const top = rows.slice(0, BOARD_ROWS);
   set("rows", JSON.stringify(top.map((r) => [rows.indexOf(r), r.name, short(r.score), r.me, r.marked])), () => {
     el("board").replaceChildren(...top.map((r) => {
       const row = document.createElement("li"), name = document.createElement("span"), score = document.createElement("b");

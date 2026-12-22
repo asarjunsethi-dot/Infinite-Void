@@ -28,7 +28,7 @@ function evolve(choice) {
 function showEvolution(e, colors) {
   e.flash = 1;
   ring(e.x, e.y, glowOf(colors), 130, 0.8);
-  ring(e.x, e.y, "#ffd166", 80, 0.6);
+  ring(e.x, e.y, elementOf(e) ? elementLook[elementOf(e)].glow : "#ffd166", 80, 0.6);
   playSound("evolve", e.x, e.y);
 }
 
@@ -331,7 +331,7 @@ function updateMines() {
     if (gone || m.e.dead || !hasPart(m.e, "mines") || time - m.at > k.life) mines.splice(i, 1);
   }
   if (player.dead || !hasPart(player, "mines")) return;
-  const last = mines.findLast((m) => m.e === player);
+  const last = mines.filter((m) => m.e === player).at(-1);
   if (!player.hidden && time > own.mineAt && Math.hypot(player.vx, player.vy) > 100 && (!last || Math.hypot(last.x - player.x, last.y - player.y) > k.apart)) {
     own.mineAt = time + k.wait;
     layMine(player, ++own.mineId, player.x, player.y);
@@ -371,6 +371,7 @@ function hitDamage(p, e) {
 
 function landed(p, e, amount) {
   if (!p.parts) return;
+  if (p.element) elementLanded(p, e, amount);
   if (p.parts.includes("frost")) chill(e, partList.frost.chill);
   if (p.parts.includes("venom")) poison(e, p.owner, amount * partList.venom.poison.part);
   if (p.parts.includes("leech") && p.owner === net.id && !player.dead) {
@@ -392,7 +393,7 @@ function chill(e, seconds, gun) {
   e.chillUntil = Math.max(e.chillUntil || 0, time + seconds);
   if (gun) e.numbUntil = time + seconds;
 }
-const chillOf = (e) => (time < e.chillUntil ? 0.72 : 1);
+const chillOf = (e) => (time < e.chillUntil ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e));
 const numbOf = (e) => (time < e.numbUntil ? 1.25 : 1);
 
 // Venom and burns: the rest of the damage follows in small steps
@@ -400,7 +401,8 @@ const VENOM = "#a6e36a";
 const venoms = []; // { e, by, step, left, next, color }
 function poison(e, by, amount, color = VENOM, seconds = partList.venom.poison.time) {
   const { every } = partList.venom.poison;
-  venoms.push({ e, by, step: amount * every / seconds, left: Math.round(seconds / every), next: time + every, color });
+  // All steps fall on the same beat, however many hits are at work, so they add up to one number and one message
+  venoms.push({ e, by, step: amount * every / seconds, left: Math.round(seconds / every), next: (Math.floor(time / every) + 1) * every, color });
 }
 function updateVenoms() {
   const due = new Map(); // all steps of one moment on one target, added up
@@ -438,7 +440,7 @@ function applyMagnets(dt) {
     player.y += dy / d * speed * dt;
   }
 }
-// Bots are moved by their host (bots.js): pulled by magnets and whirlwinds, swept along by waves
+// Bots are moved by their host (bots.js)
 function pullAlong(b, dt) {
   const { reach, speed } = partList.magnet.pull;
   for (const e of fieldsOf("magnet")) {
@@ -447,7 +449,6 @@ function pullAlong(b, dt) {
     b.x += dx / d * speed * dt;
     b.y += dy / d * speed * dt;
   }
-  sweep(b, dt);
 }
 function updateColdFields() {
   for (const f of fieldsOf("coldfield")) for (const e of everyone()) {
@@ -494,9 +495,8 @@ function resetParts() {
   player.guard = 1;
   player.drones = null;
   player.rush = 0;
-  player.castAt = -99;
-  player.windUntil = 0;
-  player.heldUntil = 0;
+  player.gustX = player.gustY = 0;
+  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = 0;
   player.chillUntil = player.numbUntil = 0;
   Object.assign(own, { gunAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 });
 }
@@ -522,7 +522,6 @@ function updateParts(dt) {
   updateVenoms();
   updateColdFields();
   updateMines();
-  updateCasts(dt);
   if (player.dead) { own.echoAt = 0; return; }
   updateTurret();
   updateQuake();

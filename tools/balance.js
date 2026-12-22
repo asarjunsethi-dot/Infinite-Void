@@ -37,7 +37,7 @@ function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
   return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
-    fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), castAt: random() * 3, cast: null, heldTill: -9, windTill: -9, floorAt: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
+    fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], fires: [], burntAt: -9, sly: has("ambush") };
 }
@@ -63,6 +63,7 @@ function blast(e, o, id, x, y, now) {
 function burn(o, amount, seconds, now) {
   for (let at = 0.5; at <= seconds; at += 0.5) o.venom.push({ at: now + at, damage: amount * 0.5 / seconds });
 }
+const frostOf = (e, now) => Math.max(0, e.frost - Math.max(0, now - e.frostAt - partList.water.freeze.keep) * partList.water.freeze.melt);
 function cool(e, seconds, now) {
   if (now > e.coldTill) e.coldAt = now;
   e.coldTill = Math.max(e.coldTill, now + seconds);
@@ -79,6 +80,13 @@ function land(p, o, now, shots) {
   }
   hurt(o, amount, now, e, through);
   if (!main) return;
+  if (e.has("flame")) burn(o, amount * partList.flame.burn.part, partList.flame.burn.time, now);
+  if (e.has("water") && now > o.thawTill) {
+    const k = partList.water.freeze;
+    o.frost = frostOf(o, now) + amount / (o.t.health * k.need);
+    o.frostAt = now;
+    if (o.frost >= 1) { o.frost = 0; o.heldTill = now + k.hold; o.thawTill = now + k.hold + k.rest; o.sx = o.sy = 0; cool(o, k.hold, now); o.numbTill = o.heldTill; }
+  }
   if (e.has("frost")) cool(o, partList.frost.chill, now);
   if (e.has("leech")) e.hp = Math.min(e.t.health, e.hp + amount * partList.leech.drink);
   if (e.has("venom")) {
@@ -108,7 +116,7 @@ function duel(buildA, buildB, skill) {
       if (now < e.heldTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (now < e.coldTill ? 0.72 : 1) * (now < e.windTill ? partList.air.cast.gust : 1) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = e.t.speed * (now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
@@ -126,11 +134,13 @@ function duel(buildA, buildB, skill) {
         const t = d / speed + late;
         return Math.atan2(py + vy * t - e.y, px + vx * t - e.x);
       };
+      // A frozen tank is much easier to hit than one that strafes. How much is an assumption, not a measurement
+      const off = now < o.heldTill - partList.water.freeze.hold + s.delay || now > o.heldTill ? e.off : e.off * 0.4;
       if (now - e.shotAt > 0.22) e.spread = Math.max(0, e.spread - 3.5 * DT);
       e.fire -= DT;
       if (e.fire <= 0 && d < e.t.range + o.c.radius) {
         e.fire += e.t.rate * (now < e.numbTill ? 1.25 : 1); e.fire = Math.max(e.fire, 0);
-        const middle = lead(e.t.pellet, s.delay) + e.off + (random() * 2 - 1) * e.spread * 0.07;
+        const middle = lead(e.t.pellet, s.delay) + off + (random() * 2 - 1) * e.spread * 0.07;
         e.spread = Math.min(1, e.spread + e.c.spread);
         const gain = e.sly ? partList.ambush.sly : 1;
         e.sly = false;
@@ -145,10 +155,18 @@ function duel(buildA, buildB, skill) {
           shoot(e, middle, { damage: g.damage * e.gain, speed: g.pellet, range: g.range, splash: g.splash }, g.start);
         }
         e.shotAt = now;
+        // Wind carries whoever moves away from where they aim. The pieces of a rock never hit the same tank, so
+        // they are not simulated
+        const away = -(mx * dx + my * dy) / d;
+        if (e.has("air") && away > 0.1) {
+          const k = partList.air.wind, push = k.speed * k.fade * e.t.rate * away;
+          e.sx -= dx / d * push; e.sy -= dy / d * push;
+          const f = Math.min(1, k.most / Math.hypot(e.sx, e.sy)); e.sx *= f; e.sy *= f;
+        }
       }
       if (e.echoAt && now >= e.echoAt) {
         e.echoAt = 0;
-        const middle = lead(e.t.pellet, s.delay) + e.off;
+        const middle = lead(e.t.pellet, s.delay) + off;
         for (let i = 0; i < e.c.pellets; i++) {
           shoot(e, middle - e.c.cone + 2 * e.c.cone / (e.c.pellets - 1) * i, { damage: e.t.damage * partList.echo.echo.part, speed: e.t.pellet, range: e.t.range, main: true }, e.c.muzzle);
         }
@@ -159,43 +177,7 @@ function duel(buildA, buildB, skill) {
       }
       if (e.has("coldfield") && d < partList.coldfield.field) { cool(o, 0.25, now); o.numbTill = now + 0.25; }
       if (e.has("repair")) e.hp = Math.min(e.t.health, e.hp + partList.repair.mend * e.t.health * DT);
-      // Elements, used as soon as the other one is well inside their reach
-      const element = e.c.parts?.find((id) => partList[id].cast);
-      if (element) {
-        const k = partList[element].cast;
-        if (!e.cast && now > e.castAt && d < (k.range || (element === "air" ? 260 : k.size)) * 0.75) {
-          e.castAt = now + k.wait;
-          if (k.gust) e.windTill = now + k.gustTime;
-          e.cast = { x: e.x, y: e.y, a: lead(k.speed || 1e9, s.delay) + e.off, at: now, last: -999 };
-        }
-        const c = e.cast, age = c && now - c.at;
-        if (c && age > (k.life || k.range / k.speed)) {
-          // What is left at the end: fire on the floor, and the burst of rock
-          const f = k.floor;
-          if (!f || age > k.life + f.last) e.cast = null;
-          if (f && now - e.floorAt > f.every && Math.hypot(o.x - c.x, o.y - c.y) < k.size) { e.floorAt = now; hurt(o, f.damage * e.gain, now, e); }
-          if (k.burst && !c.hits && Math.hypot(o.x - c.x - Math.cos(c.a) * k.range, o.y - c.y - Math.sin(c.a) * k.range) < k.burst + o.c.radius) { hurt(o, k.damage * e.gain, now, e); o.heldTill = now + k.hold; }
-        }
-        else if (c) {
-          const f = age * k.speed, cos = Math.cos(c.a), sin = Math.sin(c.a), ox = o.x - c.x, oy = o.y - c.y, R = o.c.radius;
-          const u = ox * cos + oy * sin, v = oy * cos - ox * sin;
-          const hit = element === "flame" ? Math.hypot(ox, oy) < k.size * (1 - (1 - age / k.life) ** 2) + R
-            : element === "air" ? Math.hypot(u - f, v) < k.core + R : Math.abs(u - f) < k.deep + R && Math.abs(v) < k.wide / 2 + R;
-          if (hit && now - c.last > (k.every || 99) && (c.hits = (c.hits || 0) + 1) <= (k.most || 1)) {
-            c.last = now;
-            hurt(o, k.damage * e.gain, now, e);
-            if (k.burn) burn(o, k.burn * e.gain, k.time, now);
-            if (k.chill) cool(o, k.chill, now);
-            if (k.hold) o.heldTill = now + k.hold;
-            if (k.push) { o.sx = cos * k.push; o.sy = sin * k.push; }
-          }
-          if (element === "air") {
-            const px = c.x + f * cos - o.x, py = c.y + f * sin - o.y, far = Math.hypot(px, py) || 1;
-            if (far < k.reach) { o.x += px / far * Math.min(far, k.pull * DT); o.y += py / far * Math.min(far, k.pull * DT); }
-          }
-        }
-      }
-      e.x += e.sx * DT; e.y += e.sy * DT; e.sx *= 1 - 3.5 * DT; e.sy *= 1 - 3.5 * DT;
+      e.x += e.sx * DT; e.y += e.sy * DT; e.sx *= 1 - partList.air.wind.fade * DT; e.sy *= 1 - partList.air.wind.fade * DT;
       if (e.has("mines")) {
         const k = partList.mines.mine;
         if (now > e.mineAt) { e.mineAt = now + k.wait; e.mines.push([e.x, e.y, now]); if (e.mines.length > k.most) e.mines.shift(); }

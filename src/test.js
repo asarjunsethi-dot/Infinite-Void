@@ -10,7 +10,7 @@ function startTest() {
   net.remotes.clear();
   fieldBefore = { at: time, slots: shapes.map((s) => [s.gen, s.hp, s.wait]) };
   setLevel(MAX_LEVEL);
-  casts.length = trails.length = projectiles.length = 0;
+  trails.length = projectiles.length = 0;
   enterArena(true);
   document.body.classList.add("testing");
   toggleTree(true);
@@ -26,7 +26,7 @@ function stopTest() {
     const [gen, hp, wait] = fieldBefore.slots[i];
     resetShape(s, gen, hp, Math.max(0, wait - gone));
   });
-  shards.length = projectiles.length = casts.length = trails.length = venoms.length = mines.length = outbox.hits.length = outbox.taken.length = 0;
+  shards.length = projectiles.length = trails.length = venoms.length = mines.length = outbox.hits.length = outbox.taken.length = 0;
   takenShards.clear();
   fieldBefore = null;
   net.alone = false;

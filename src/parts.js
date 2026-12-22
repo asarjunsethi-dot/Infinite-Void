@@ -68,15 +68,15 @@ const partList = {
   echo: { name: "Second volley", line: "A weaker second shot", cost: "Slower shots",
     change: { rate: 1.1 }, echo: { part: 0.3, wait: 0.14 } },
 
-  // Elements, for every class. cast: the attack
-  flame: { name: "Fire", line: "Sets everything around you ablaze", cost: "Every 8 seconds",
-    cast: { damage: 26, wait: 8, life: 0.45, size: 220, speed: 0, burn: 18, time: 2, floor: { last: 2.4, every: 0.5, damage: 5 } } },
-  water: { name: "Water", line: "A tidal wave that sweeps tanks away", cost: "Every 8 seconds",
-    cast: { damage: 27, wait: 8, range: 560, speed: 620, wide: 200, deep: 22, push: 560, chill: 1.6 } },
-  earth: { name: "Earth", line: "The ground splits, holds and bursts", cost: "Every 9 seconds",
-    cast: { damage: 26, wait: 9, range: 440, speed: 900, wide: 64, deep: 26, hold: 0.9, burst: 85 } },
-  air: { name: "Air", line: "A tornado pulls them in, wind carries you", cost: "Every 9 seconds",
-    cast: { damage: 17, wait: 8, life: 2.8, speed: 200, core: 80, reach: 240, pull: 185, every: 0.35, most: 5, gust: 1.3, gustTime: 3 } },
+  // Elements, for every class. They change the shots of the main gun (elements.js) and have no price of their own
+  flame: { name: "Fire", line: "Burning shots that keep on hurting", cost: "",
+    burn: { part: 0.24, time: 2 } }, // the part of the damage that follows, over `time` seconds
+  water: { name: "Water", line: "Icicles that build up until they freeze", cost: "",
+    freeze: { need: 0.3, hold: 1, rest: 1.6, keep: 1, melt: 0.5, slow: 0.25 } }, // damage to freeze (as a part of full health), seconds frozen and safe after it
+  earth: { name: "Earth", line: "Rocks that split into pieces on impact", cost: "",
+    change: { damage: 1.1 }, split: { count: 6, few: 2, part: 0.35, speed: 520, range: 150 } }, // few: for guns with many pellets
+  air: { name: "Air", line: "Shots that carry you away from your aim", cost: "",
+    change: { pellet: 1.2, damage: 1.06 }, wind: { speed: 180, fade: 3.5, most: 460 } }, // extra speed while you shoot and move away from your aim
 };
 const elementIds = ["flame", "water", "earth", "air"];
 
@@ -96,13 +96,14 @@ function formOf(c, evo) {
   const key = c.id + evo.join("");
   let form = forms.get(key);
   if (!form) {
-    form = { ...c, parts: evo.map((choice, i) => nextParts(c.id, evo.slice(0, i))[choice]) };
+    form = { ...c, key, parts: evo.map((choice, i) => nextParts(c.id, evo.slice(0, i))[choice]) };
     for (const id of form.parts) {
       const part = partList[id];
       for (const k in part.change) form[k] *= part.change[k];
       for (const k in part.add) form[k] = (form[k] || 0) + part.add[k];
     }
     form.health = Math.round(form.health);
+    form.element = form.parts.find((id) => elementIds.includes(id));
     forms.set(key, form);
   }
   return form;
@@ -152,14 +153,22 @@ const looks = {
   echo: { top: [[-3, 0, 10, 22, 20, 25, gunmetal], ...both([[12, 6.5, 18, 6, 19, 24, gunmetal], [21, 6.5, 4, 8.5, 18, 25, steel]])] },
 };
 const roundOutline = (n, len, wide) => Array.from({ length: n }, (_, k) => [Math.cos((k + 0.5) * Math.PI * 2 / n) * len / 2, Math.sin((k + 0.5) * Math.PI * 2 / n) * wide / 2]);
-const outlineOf = {
+const outlines = {
+  box: (len, wide) => [[len / 2, -wide / 2], [len / 2, wide / 2], [-len / 2, wide / 2], [-len / 2, -wide / 2]],
   disc: (len, wide) => roundOutline(10, len, wide),
   hex: (len, wide) => roundOutline(6, len, wide),
   wedge: (len, wide) => [[len / 2, 0], [-len / 2, wide / 2], [-len / 2, -wide / 2]],
 };
+const outlineCache = new Map(); // the same few shapes are used over and over
+function outlineOf(kind = "box", len, wide) {
+  const key = kind + len + "/" + wide;
+  let outline = outlineCache.get(key);
+  if (!outline) outlineCache.set(key, outline = outlines[kind](len, wide));
+  return outline;
+}
 const partBox = (t, angle, [u, v, len, wide, z0, z1, colors, kind]) => {
   const at = t.around(angle, u, v), solid = { x: at[0], y: at[1], angle, z0, z1, lx: t.lx, ly: t.ly };
-  return { y: at[1], z: z0, draw: () => (kind ? drawPrism({ ...solid, outline: outlineOf[kind](len, wide), round: 1 }, colors) : drawBox({ ...solid, len, wide, round: 2 }, colors)) };
+  return { y: at[1], z: z0, draw: () => { solid.outline = outlineOf(kind, len, wide); drawSmallPrism(solid, colors); } };
 };
 const stacked = (list) => list.sort((q, r) => q.z - r.z || q.y - r.y);
 const jetColors = (c) => (c.parts?.includes("fire") ? ["#3f7bff", "#8fd0ff", "#f2fbff"] : ["#ff7a3a", "#ffb36b", "#fff3cf"]);
@@ -183,10 +192,9 @@ function drawJet(x, y, angle, len, wide, colors) {
 }
 
 // Parts fixed around the body. `far` ones are painted before the body, the others after it.
-// t: { x, y, lx, ly, around } from paintBlock
-function paintLowParts(p, c, t, far) {
-  const a = p.bodyAngle || 0, s = c.size;
-  const list = [];
+// t: { x, y, lx, ly, around } from tanks.js
+function paintLowParts(c, t, a, far) {
+  const s = c.size, list = [];
   for (const id of c.parts || []) {
     for (const box of looks[id]?.body || []) list.push(partBox(t, a, box));
     if (id === "spikes") {
@@ -197,45 +205,46 @@ function paintLowParts(p, c, t, far) {
         for (const [v, len] of [[-s * 0.27, 13], [0, 18], [s * 0.27, 13]]) list.push(partBox(t, angle, [s / 2 + 4 + len / 2, v, len, 9, 2, 8, steel, "wedge"]));
       }
     }
-    if (id === "boost") {
-      const rush = p.rush ?? 0.5, flicker = calmMotion.matches ? 1 : 0.88 + 0.12 * Math.sin(time * 40);
-      for (const v of [-21, 21]) {
-        const out = t.around(a, -18, v);
-        list.push({ y: out[1], draw: () => {
-          drawGlow(out[0], Y(out[1], 5), 12 + 16 * rush, jetColors(c)[0], 0.35 + 0.5 * rush);
-          drawJet(out[0], Y(out[1], 5), a + Math.PI, (9 + 30 * rush) * flicker, 9 + 3 * rush, jetColors(c));
-        } });
-      }
-    }
   }
   for (const it of list.filter((it) => it.y < t.y === far).sort((q, r) => q.y - r.y)) it.draw();
-  if (far) return;
-  for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.deck || []).map((shape) => partBox(t, a, shape))))) it.draw();
-  for (const id of c.parts || []) for (const [u, v, z, size, color] of looks[id]?.glows || []) {
-    const at = t.around(a, u, v);
-    drawGlow(at[0], Y(at[1], z), size, color, 0.8);
+  if (!far) for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.deck || []).map((shape) => partBox(t, a, shape))))) it.draw();
+}
+
+// The flames of the engines, before or after the body like the engines themselves
+function paintJets(p, c, t, far) {
+  if (!c.parts?.includes("boost")) return;
+  const a = p.bodyAngle || 0, rush = p.rush ?? 0.5, flicker = calmMotion.matches ? 1 : 0.88 + 0.12 * Math.sin(time * 40);
+  for (const v of [-21, 21]) {
+    const out = t.around(a, -18, v);
+    if (out[1] < t.y !== far) continue;
+    drawGlow(out[0], Y(out[1], 5), 12 + 16 * rush, jetColors(c)[0], 0.35 + 0.5 * rush);
+    drawJet(out[0], Y(out[1], 5), a + Math.PI, (9 + 30 * rush) * flicker, 9 + 3 * rush, jetColors(c));
+  }
+}
+
+// The lights on parts: `glows` around the body, `tops` on the turret, which leans further
+function paintGlows(c, t, angle, kind) {
+  const lean = kind === "tops" ? 1 : 0;
+  for (const id of c.parts || []) for (const [u, v, z, size, color] of looks[id]?.[kind] || []) {
+    const at = t.around(angle, u, v);
+    drawGlow(at[0] + t.lx * lean, Y(at[1], z) + t.ly * lean, size, color, 0.8);
   }
 }
 
 // Parts fixed to the turret, painted last
-function paintHighParts(p, c, t, colors) {
-  const h = player.height, all = c.parts || [];
-  for (const it of stacked(all.flatMap((id) => (looks[id]?.top || []).map((shape) => partBox(t, p.angle, shape))))) it.draw();
-  for (const id of all) {
-    for (const [u, v, z, size, color] of looks[id]?.tops || []) {
-      const at = t.around(p.angle, u, v);
-      drawGlow(at[0] + t.lx, Y(at[1], z) + t.ly, size, color, 0.8);
-    }
-    if (id === "turret") {
-      // A small gun house of its own, with two barrels and an eye that lights up when it has a target
-      const g = p.gunAngle ?? p.angle;
-      const pieces = [[0, 0, 13, 12, h + 2, h + 8, { top: shade(colors.top, 1.1), side: colors.side }], [-7.5, 0, 4, 8, h + 2, h + 6, gunmetal],
-        ...both([[11, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
-      for (const it of pieces.sort((q, r) => q.y - r.y)) it.draw();
-      const eye = t.around(g, 4, 0);
-      drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, p.gunBusy ? 9 : 5, p.gunBusy ? "#ff6b6b" : "#8fd3ff", 0.9);
-    }
-  }
+function paintHighParts(c, t, a) {
+  for (const it of stacked((c.parts || []).flatMap((id) => (looks[id]?.top || []).map((shape) => partBox(t, a, shape))))) it.draw();
+}
+
+// The auto turret: a small gun house of its own, with two barrels and an eye that lights up when it has a target
+function paintGunHouse(p, c, t, colors) {
+  if (!c.parts?.includes("turret")) return;
+  const h = player.height, g = p.gunAngle ?? p.angle;
+  const pieces = [[0, 0, 13, 12, h + 2, h + 8, { top: shade(colors.top, 1.1), side: colors.side }], [-7.5, 0, 4, 8, h + 2, h + 6, gunmetal],
+    ...both([[11, 3, 12, 3, h + 3.5, h + 6.5, gunmetal], [16.5, 3, 2.5, 4.2, h + 3, h + 7, steel]])].map((shape) => partBox(t, g, shape));
+  for (const it of pieces.sort((q, r) => q.y - r.y)) it.draw();
+  const eye = t.around(g, 4, 0);
+  drawGlow(eye[0] + t.lx, Y(eye[1], h + 9) + t.ly, p.gunBusy ? 9 : 5, p.gunBusy ? "#ff6b6b" : "#8fd3ff", 0.9);
 }
 
 // The bubble: a clear dome over the whole tank. Seen from above at a slant, a dome is a round top
@@ -287,8 +296,8 @@ function paintBubble(p, c, x, y) {
 function drawDrone(d, colors) {
   drawFootprint(d.x, d.y, d.angle, [[8, -8], [8, 8], [-8, 8], [-8, -8]]);
   const z = 16 + Math.sin(time * 5 + d.i * 3) * 1.5, solid = { x: d.x, y: d.y, lx: 0, ly: 0 };
-  for (const turn of [0.785, 2.356]) drawBox({ ...solid, angle: d.angle + turn, len: 24, wide: 3, z0: z + 1, z1: z + 3, round: 1 }, gunmetal);
-  drawPrism({ ...solid, angle: d.angle, outline: [[9, 0], [3, 5.5], [-7, 4.5], [-7, -4.5], [3, -5.5]], z0: z - 1, z1: z + 6, round: 2 }, colors);
+  for (const turn of [0.785, 2.356]) drawSmallPrism({ ...solid, angle: d.angle + turn, outline: outlineOf("box", 24, 3), z0: z + 1, z1: z + 3 }, gunmetal);
+  drawSmallPrism({ ...solid, angle: d.angle, outline: [[9, 0], [3, 5.5], [-7, 4.5], [-7, -4.5], [3, -5.5]], z0: z - 1, z1: z + 6 }, colors);
   for (let k = 0; k < 4; k++) {
     const a = d.angle + 0.785 + k * Math.PI / 2, x = d.x + Math.cos(a) * 12, y = Y(d.y + Math.sin(a) * 12, z + 5), spin = time * 38 + k;
     ctx.fillStyle = "rgba(205, 211, 223, 0.22)";
