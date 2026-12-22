@@ -380,16 +380,73 @@ function drawHealthBar(e, drop = BAR_DROP) {
   const a = e.barAlpha || 0;
   if (a < 0.02) return;
   ctx.globalAlpha = a;
-  paintBar(e.x - 20, Y(e.y + drop), 40, 4, e, "#ff6b6b");
+  paintBar(e.x - 20, Y(e.y + drop), 40, textSize(4, 3), e, "#ff6b6b");
   ctx.globalAlpha = 1;
 }
 
-function drawNameTag(e, name) {
-  ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
-  ctx.font = "11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(name, e.x, Y(e.y, player.height + NAME_LIFT));
-  ctx.textAlign = "start";
+// Text in the arena shrinks with it, but never below what can be read on a phone. In world units
+const textSize = (normal, least) => Math.max(normal, least / view.scale);
+const textWidths = new Map(); // at 100 pixels, because measuring is slow
+function widthOf(text, size, weight = "") {
+  const key = weight + text;
+  if (!textWidths.has(key)) {
+    if (textWidths.size > 400) textWidths.clear();
+    ctx.font = `${weight} 100px system-ui, sans-serif`;
+    textWidths.set(key, ctx.measureText(text).width);
+  }
+  return textWidths.get(key) * size / 100;
+}
+const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+// Names of tanks that stand together are stacked: the one in front keeps its place and those behind move up, eased so
+// that they never jump. A thin line then leads down to the tank. Returns the boxes, so numbers can stay clear of them
+let nameBoxes = [];
+function drawNames(list) {
+  const size = textSize(11, 10.5), edge = view.w / 2 - 6;
+  nameBoxes = [];
+  for (const e of [...list].sort((p, q) => q.y - p.y || (p.id < q.id ? -1 : 1))) {
+    const text = (e.name || "Player") + (e.level ? ` · ${e.level}` : ""), half = widthOf(text, size) / 2;
+    const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT);
+    const signs = marks.has(e.id) || icedNow(e) || frostOf(e) > 0.03 ? 24 : 0; // room for what stands above a name
+    const box = { x0: x - half - 3, x1: x + half + 3, y0: y - size - signs, y1: y + size * 0.25 };
+    for (let i = 0, other; i < 12 && (other = nameBoxes.find((b) => overlaps(box, b))); i++) {
+      const up = box.y1 - other.y0 + 0.5;
+      box.y0 -= up; box.y1 -= up;
+    }
+    nameBoxes.push(box);
+    const lift = y + size * 0.25 - box.y1;
+    e.nameLift = e.nameLift === undefined ? lift : e.nameLift + (lift - e.nameLift) * 0.35;
+    if (Math.abs(lift - e.nameLift) < 0.3) e.nameLift = lift;
+    e.nameY = y - e.nameLift;
+    if (e.nameLift > size) {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(e.x, e.nameY + size * 0.35); ctx.lineTo(e.x, y); ctx.stroke();
+    }
+    const p = namePicture(text, size, half);
+    ctx.drawImage(p, x - half - 2, e.nameY - size * 1.2, half * 2 + 4, size * 1.6);
+  }
+}
+
+// Text is slow to draw, so a name is written once and copied
+const namePictures = new Map();
+function namePicture(text, size, half) {
+  const res = Math.ceil(view.scale * view.dpr * 4) / 4, tall = Math.round(size), key = `${text}/${tall}/${res}`;
+  let p = namePictures.get(key);
+  if (p) return p;
+  if (namePictures.size > 80) namePictures.clear();
+  p = document.createElement("canvas");
+  p.width = Math.ceil((half * 2 + 4) * res);
+  p.height = Math.ceil(size * 1.6 * res);
+  const g = p.getContext("2d");
+  g.scale(p.width / (half * 2 + 4), p.height / (size * 1.6));
+  g.font = `${size}px system-ui, sans-serif`;
+  g.fillStyle = "rgba(0, 0, 0, 0.55)"; // readable over grass and pale shapes too
+  g.fillText(text, 2.8, size * 1.2 + 0.8);
+  g.fillStyle = "rgba(255, 255, 255, 0.8)";
+  g.fillText(text, 2, size * 1.2);
+  namePictures.set(key, p);
+  return p;
 }
 
 // How close someone is to freezing: a ring above the name that fills with every icicle, empties again when no
@@ -415,10 +472,10 @@ function drawFrostSign(e, y) {
 // Names and bars are drawn after the grass and blocks, so they are never cut in half
 function drawLabels() {
   const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r) && nearCamera(r.x, r.y, 80));
+  drawNames(list);
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
-    drawNameTag(e, (e.name || "Player") + (e.level ? ` · ${e.level}` : ""));
-    drawFrostSign(e, Y(e.y, player.height + NAME_LIFT) - 22);
+    drawFrostSign(e, e.nameY - 22);
     if (marks.has(e.id)) drawMarkSign(e);
   }
   for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) {
@@ -444,17 +501,24 @@ function drawShield(e) {
 function drawPopups() {
   const lingering = [FLAME, VENOM, BURN, ICE, BLOOD]; // below the numbers of direct hits, so neither covers the other
   if (!prefs.numbers) return;
-  ctx.font = "bold 13px system-ui, sans-serif";
+  const size = textSize(13, 12), boxes = [];
   for (const p of popups) {
     // Right of the block, between the heights of the name and the bar
     const gained = p.color === HEAL; // on the left, so it never covers what was lost
-    const x = p.target.x + (gained ? -46 : 30), y = Y(p.target.y, (lingering.includes(p.color) ? -26 : 4) + p.age * 30);
+    const text = p.text || (gained ? "+" : "-") + Math.round(p.amount), wide = widthOf(text, size, "bold");
+    const x = p.target.x + (gained ? -16 - wide : 30), y = Y(p.target.y, (lingering.includes(p.color) ? -26 : 4) + p.age * 30);
+    // Each number takes the nearest free line, keeps it while it stays free, and glides to another when a tank moves in
+    const boxAt = (line) => ({ x0: x - 1, x1: x + wide + 2, y0: y - line * size - size * 0.8, y1: y - line * size + size * 0.15 });
+    const free = (line) => { const at = boxAt(line); return !boxes.some((b) => overlaps(at, b)) && !nameBoxes.some((b) => overlaps(at, b)); };
+    if (p.line === undefined || !free(p.line)) p.line = [0, -1, 1, -2, 2, -3, 3, -4, 4, 5].sort((a, b) => Math.abs(a - (p.line || 0)) - Math.abs(b - (p.line || 0))).find(free) ?? 0;
+    p.up = p.up === undefined ? p.line : p.up + (p.line - p.up) * 0.35;
+    boxes.push(boxAt(p.line));
+    ctx.font = `bold ${size}px system-ui, sans-serif`;
     ctx.globalAlpha = 1 - (p.age / 0.8) ** 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-    const text = p.text || (gained ? "+" : "-") + Math.round(p.amount);
-    ctx.fillText(text, x + 1, y + 1);
+    ctx.fillText(text, x + 1, y - p.up * size + 1);
     ctx.fillStyle = p.color;
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, x, y - p.up * size);
   }
   ctx.globalAlpha = 1;
 }

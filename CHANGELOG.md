@@ -2,6 +2,14 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.39.0 (2026-12-22)
+
+- **No texts on top of each other**: messages share one column, on narrow windows above your health instead of over the corner buttons. The open skill tree puts away the leaderboard, messages and whatever else stood in its way.
+- **Names of tanks close together** are stacked, with a thin line down to the tank. Damage numbers glide to a free place beside names and other numbers.
+- **Phones**: names and numbers in the arena no longer shrink with the screen. The first hint and a message never show at once. "Upgrades" stands clear of the leaderboard. On small phones the tree breaks long names into two lines.
+- Messages and the leaderboard have a darker backing, readable over grass and tanks.
+- **Smoother crowds**: with many turning tanks the game threw its stored pictures away and painted them again all the time. Now it stores only what is shown again.
+
 ## 0.38.2 (2026-12-22)
 
 - **Skill tree**: pointing at a part (or tapping it on a phone) lights its whole path, from the part of level 10 to the forms of levels 65 and 90, and fades the rest. The row of elements hid which part leads to which form.

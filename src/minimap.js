@@ -17,7 +17,7 @@ function drawMinimap() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, s, s);
 
-  ctx.fillStyle = "rgba(12, 14, 18, 0.55)"; // dark backing, readable over grass
+  ctx.fillStyle = "rgba(12, 14, 18, 0.75)"; // dark backing, readable over grass
   ctx.beginPath();
   ctx.roundRect(0.5, 0.5, s - 1, s - 1, 6);
   ctx.fill();
