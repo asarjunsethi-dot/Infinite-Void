@@ -80,6 +80,7 @@
 
   <dialog tabindex="-1" id="settings" aria-label="Settings">
     <div id="mainPage">
+      <h2>Settings</h2>
       <div id="levels">
         <label class="row">Volume<input id="volume" class="slider" type="range" min="0" max="100" step="5" /></label>
         <label class="row">Music<input id="music" class="slider" type="range" min="0" max="100" step="5" /></label>
@@ -89,6 +90,7 @@
       <p id="touchNote">For full screen: Share, then Add to Home Screen.</p>
     </div>
     <div id="keyPage" hidden>
+      <h2>Controls</h2>
       <div id="keyList"></div>
       <p id="keyNote" aria-live="polite"></p>
       <button id="resetKeys" class="plain" type="button">Reset</button>
@@ -96,7 +98,7 @@
     <button id="settingsDone" class="go" type="button">Done</button>
   </dialog>
 
-  <dialog tabindex="-1" id="history" aria-label="Version history"><div id="historyList"></div><button id="historyDone" class="go" type="button">Done</button></dialog>
+  <dialog tabindex="-1" id="history" aria-label="Version history"><h2>Updates</h2><div id="historyList"></div><button id="historyDone" class="go" type="button">Done</button></dialog>
 
   <div id="down" class="screen">
     <p id="downBy"></p>

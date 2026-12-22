@@ -58,6 +58,21 @@ function resize() {
   view.dpr = Math.min(2, window.devicePixelRatio || 1) * quality.now;
   canvas.width = Math.round(innerWidth * view.dpr);
   canvas.height = Math.round(innerHeight * view.dpr);
+  applyFrost();
+}
+// A device that needs fewer pixels, or was slow on the blurred title, gets panes without blur (style.css)
+const frost = { frames: 0, sum: 0, slow: false };
+function applyFrost() {
+  document.body.classList.toggle("noFrost", prefs.quality === "auto" ? frost.slow || quality.now < 0.95 : quality.now < 0.7);
+}
+// The title is where the blur covers the whole screen, so it shows soonest whether a device can afford it
+function watchFrost(ms) {
+  if (frost.slow || prefs.quality !== "auto" || phase !== "title" || ms > 250) return;
+  frost.sum += ms;
+  if (++frost.frames < 40) return;
+  frost.slow = frost.sum / frost.frames > Math.max(24, 1000 / (prefs.fps || 60) + 8);
+  frost.frames = frost.sum = 0;
+  if (frost.slow) applyFrost();
 }
 addEventListener("resize", resize);
 function applyQuality() {
@@ -455,6 +470,7 @@ function frame(now) {
   countFrames(now);
   if (now - last > 1000) quietBots(); // back from sleep: what we knew about the bots is old
   keepSmooth(now - last);
+  watchFrost(now - last);
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
   last = now;
   time += dt;

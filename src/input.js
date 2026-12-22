@@ -12,6 +12,10 @@ const actions = [
   { id: "shoot", name: "Shoot", key: "Mouse0" },
   { id: "focus", name: "Focus", key: "Mouse2" },
   { id: "auto", name: "Auto fire", key: "KeyE" },
+  { id: "upgrades", name: "Show upgrades", key: "KeyU" },
+  { id: "tree", name: "Skill tree", key: "Tab" },
+  { id: "sound", name: "Sound", key: "KeyM" },
+  // The second column of the settings starts here: how the tank grows
   { id: "stat0", name: "Power", key: "Digit1" },
   { id: "stat1", name: "Tempo", key: "Digit2" },
   { id: "stat2", name: "Armor", key: "Digit3" },
@@ -20,9 +24,6 @@ const actions = [
   { id: "evolve1", name: "Evolution 2", key: "KeyR" },
   { id: "evolve2", name: "Evolution 3", key: "KeyF" },
   { id: "evolve3", name: "Evolution 4", key: "KeyC" },
-  { id: "upgrades", name: "Show upgrades", key: "KeyU" },
-  { id: "tree", name: "Skill tree", key: "Tab" },
-  { id: "sound", name: "Sound", key: "KeyM" },
 ];
 // Second keys that also work, as long as the player has not given them to something else
 const spareKeys = {

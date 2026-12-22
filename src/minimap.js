@@ -19,7 +19,7 @@ function drawMinimap() {
 
   ctx.fillStyle = "rgba(12, 14, 18, 0.75)"; // dark backing, readable over grass
   ctx.beginPath();
-  ctx.roundRect(0.5, 0.5, s - 1, s - 1, 6);
+  ctx.roundRect(0.5, 0.5, s - 1, s - 1, 12);
   ctx.fill();
 
   const dot = (e, r, color) => {

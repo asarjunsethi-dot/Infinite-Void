@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.41.0 (2026-12-22)
+
+- **A clear new look** for the title, respawn, stats, evolution, settings, controls, customize, updates and the skill tree: thin words and lines on clear rounded panes, with the arena softly blurred behind them. Gold marks only what is chosen or on.
+- The stats, and the choices of an evolution, share one pane instead of a box each.
+- **Controls**: the keys are plain words in two groups, what you do in a fight and how your tank grows.
+- Settings, controls and updates have a heading. The title steps aside while a window is open.
+- **Speed**: low quality has no blur. Automatic quality takes it away on a device that is slow on the title or in a fight.
+- Fixed: the list of updates opened at its end in low windows.
+
 ## 0.40.2 (2026-12-22)
 
 - Fixed: the description in the skill tree lay on your health bar in short windows, with the tools of the tester on. The tree closes up there, and your health steps aside whenever a text would still reach it.
