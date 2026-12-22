@@ -18,16 +18,16 @@ const atOrigin = pointAt(0, 0);
 
 // Body, corner posts and everything bolted around them, around (0, 0)
 function paintLower(c, colors, angle, lx, ly, shadow) {
-  const s = c.size, h = player.height, deck = player.deck, upper = colors.turret || colors, alloy = alloyOf(colors);
+  const s = c.size, h = player.height, deck = player.deck, upper = colors.turret || colors;
   const mount = { x: 0, y: 0, lx, ly, around: atOrigin };
   const posts = c.posts ? square(s / 2 - 2, s / 2 - 2).map(([u, v]) => atOrigin(angle, u, v)).sort((a, b) => a[1] - b[1]) : [];
   if (shadow) drawFootprint(0, 0, angle, square(s / 2 + (c.posts ? 3 : 0), s / 2 + (c.posts ? 3 : 0)));
-  const post = ([x, y], z0, z1) => drawBox({ x, y, angle, len: 13, wide: 13, z0, z1, lx, ly, round: 2, alloy },
+  const post = ([x, y], z0, z1) => drawBox({ x, y, angle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
     { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
   // The far posts are painted before the near side of the body covers them
   paintLowParts(c, mount, angle, true);
   for (const at of posts) post(at, 0, deck);
-  const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: 0, z1: deck, lx, ly, alloy, stamp: stampOf(colors, colors, upper) }, { top: shade(colors.top, 0.86), side: colors.side });
+  const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: 0, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
   // Shade the turret casts on the deck
   const under = Math.min(s / 2 - 3, Math.max(...c.turret) / 2 + 2);
   fillPoly(square(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
@@ -37,22 +37,22 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
 
 // Turret, barrels and what sits on them, around (0, 0). slide: how far the barrels are pushed back by a shot
 function paintUpper(c, colors, angle, slide) {
-  const h = player.height, upper = colors.turret || colors, alloy = alloyOf(colors), roof = stampOf(colors, upper, colors), [tl, tw] = c.turret;
+  const h = player.height, upper = colors.turret || colors, roof = stampOf(colors), [tl, tw] = c.turret;
   const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const barrels = c.barrels.map((b) => ({ b, at: atOrigin(angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {
-      drawBox({ x: at[0], y: at[1], angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx: 0, ly: 0, round: 2, alloy }, dark);
+      drawBox({ x: at[0], y: at[1], angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx: 0, ly: 0, round: 2 }, dark);
     }
   };
   if (Math.sin(angle) < 0) drawBarrels();
-  const turret = drawBox({ x: 0, y: 0, angle, len: tl, wide: tw, z0: player.deck, z1: h, lx: 0, ly: 0, alloy }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
+  const turret = drawBox({ x: 0, y: 0, angle, len: tl, wide: tw, z0: player.deck, z1: h, lx: 0, ly: 0 }, { top: shade(upper.top, 1.06), side: shade(upper.side, 1.05) });
   if (roof) {
     const half = Math.min(tl, tw) * 0.36, corner = (u, v) => turret.place(u, v, h, 1);
     dressFace(roof, corner(half, -half), corner(half, half), corner(-half, -half));
   } else fillPoly(square(Math.min(4, tl / 5), tw / 5).map(([u, v]) => turret.place(u - 2, v, h, 1)), shade(upper.side, 0.8), 3);
   if (Math.sin(angle) >= 0) drawBarrels();
-  paintHighParts(c, mount, angle);
+  paintHighParts(c, mount, angle, slide);
 }
 
 // How far the pieces of a form reach from its middle, so its pictures are no larger than they must be
@@ -62,7 +62,7 @@ function reachOf(c, high) {
   let far = reaches.get(key);
   if (!far) {
     far = high ? Math.max(c.muzzle, ...c.barrels.map((b) => b.from + b.len)) : c.size * 0.75 + 4;
-    for (const id of c.parts || []) for (const list of high ? [looks[id]?.top] : [looks[id]?.body, looks[id]?.deck]) {
+    for (const id of c.shown || []) for (const list of high ? [looks[id]?.top] : [looks[id]?.body, looks[id]?.deck]) {
       for (const [u, v, len, wide] of list || []) far = Math.max(far, Math.hypot(Math.abs(u) + len / 2, Math.abs(v) + wide / 2));
     }
     if (!high && c.parts?.includes("spikes")) far = c.size / 2 + 26;
@@ -72,7 +72,7 @@ function reachOf(c, high) {
 }
 
 // And how high the upper half stands
-const topOf = (c) => 3 + Math.max(player.height, ...(c.parts || []).flatMap((id) => (looks[id]?.top || []).map((shape) => shape[5])));
+const topOf = (c) => 3 + Math.max(player.height, ...(c.shown || []).flatMap((id) => (looks[id]?.top || []).map((shape) => shape[5])));
 
 // The picture of one half at one step of its turn. tint: the same shape in one see-through color
 function tankPicture(key, far, up, paint, tint) {
@@ -141,14 +141,16 @@ function paintBlock(p, colors) {
   // Lean: the top trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012)), ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
-  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "," + (colors.alloy || 0) + "|";
+  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "|";
   const tints = [];
   const cold = time < p.chillUntil ? 0.4 : 0.35 * frostOf(p);
   if (cold > 0.02) tints.push([ICE_TINT, cold]); // slowed by cold
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);
 
+  paintSaw(p, c, x, y);
   paintAura(p, x, y, true);
+  paintShards(p, x, y, c.size / 2, true);
   paintFrost(p, x, y, true);
   paintJets(p, c, mount, true);
   // The body is only ten high, so its lean needs few steps
@@ -158,16 +160,17 @@ function paintBlock(p, colors) {
   paintGlows(c, mount, bodyAngle, "glows");
 
   // Barrels slide back into the turret when they fire
-  const slide = Math.round(2 * (p.muzzle || 0)) / 2 * 5;
+  const slide = Math.round(4 * (p.slide || 0)) / 4 * c.slide;
   paintHalf(look + "high" + slide, x + lx * 0.8, y + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints);
   paintGlows(c, mount, p.angle, "tops");
-  paintGunHouse(p, c, mount, upper);
+  paintGunHouses(p, c, mount, upper);
 
   // Muzzle flash, for a few frames after a shot
   if (p.muzzle > 0.05) {
     const [mx, my] = mount.around(p.angle, c.muzzle + 6, 0);
-    drawGlow(mx, Y(my, shot.height), (26 + c.kick * 2) * p.muzzle, c.element ? elementLook[c.element].streak : "#ffe2a0", 0.9 * p.muzzle);
+    drawGlow(mx, Y(my, shot.height), (26 + c.kick * 1.4) * p.muzzle, c.element ? elementLook[c.element].streak : "#ffe2a0", 0.9 * p.muzzle);
   }
+  paintShards(p, x, y, c.size / 2, false);
   paintBurning(p, x, y, c.size / 2 + 3);
   paintFrost(p, x, y, false);
   paintAura(p, x, y, false);

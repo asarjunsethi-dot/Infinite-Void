@@ -43,7 +43,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order. Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions` and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
@@ -51,7 +51,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
 | `src/bots.js` | Drones and tanks of the computer: `botKinds` (all numbers), the host that moves them, their messages, their aim |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
-| `src/skins.js` | Stamps (turret roof and body sides) and alloys (`alloy` and `stamp` on a solid in `drawPrism`) |
+| `src/skins.js` | Stamps, on the turret roof only |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun): `testBuild`, the row of classes in the tree |
@@ -61,9 +61,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
 | `src/input.js` | Mouse, keyboard and touch turned into one `input` object. The `actions` list and the keys in use (`binds`). Add new controls here |
-| `src/aim.js` | Aim direction, spread, focus, target finding, reticle |
+| `src/aim.js` | Aim direction, spread, focus, target finding, reticle, Mark (`updateMark`, `steer`) |
 | `src/net.js` | Multiplayer over Supabase Realtime broadcast; falls back to a BroadcastChannel local mode linking tabs |
-| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick`), health bars |
+| `src/combat.js` | Hitboxes, collision, health, damage, regeneration, respawn, where a life starts (`clearSpot`), recoil (`kick` is only seen, `pushBack` moves the tank), the great bubble (`coverOf`), health bars |
 | `src/bushes.js` | Grass patches as stepped green blocks, hiding check `isInBush`, spring physics |
 | `src/projectiles.js` | Shooting, glowing pellets, swept hit checks via `pelletHit` |
 | `src/minimap.js` | Minimap: the lake and dots, no directions. Marked players always show |
@@ -82,7 +82,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   that ends early if you shoot
 - Range is measured from the shooter's center; clicking is never faster than holding
 - Aim (`aimRules`): spread grows per shot (class `spread`) up to 4 degrees, focus keeps 15% of it at 60% speed
-- Points: one every second level (20 by level 40), six ranks per stat
+- Points: one every second level up to 40, then one every tenth (20 by level 40, 22 by level 65), six ranks per stat
 - View: every screen shows an area of 1280 by 720 units
 - Lake: radius 540, speed times 0.62, 27 hexagons of four sizes (`lakeStock`), back within 5 to 40 seconds. Bots: up to 14
 - New player shield: 300 seconds (`combat.rookie`). Knock out: 60 + 40 per level + 1.5 per level squared, up to half more against higher levels, double for revenge
@@ -90,7 +90,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30). A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
+- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65).
+- Recoil (class `push`, `kick`, `slide`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
+- A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
 ## Skill tree plan (chosen by the user on 2026-12-21)
@@ -103,9 +105,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Elements (done, 0.28.0, rebuilt in 0.30.0): at level 40, fire, water, earth or air, the same four for every class (asked by the user as one set).
   Since 0.30.0 they change the main shots and there is no special attack or key any more (asked by the user).
   `evo` holds 0 to 3 for the third choice.
-- Not built, only if the user asks: named combo bonuses, named final forms.
+- Final forms (done, 0.33.0): at level 65 the part of level 10 grows by itself, because there is nothing to choose (`growUp`). `evo` gets a fourth
+  entry, always 0. The first part stays in `parts` and the form is added, so `hasPart` is true for both. A tester picks it in the tree.
+- Not built, only if the user asks: named combo bonuses.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 40, 6 ranks per stat, and each path carries a built in weakness.
+- Limits: level cap 65, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
@@ -179,9 +183,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.32.0: the user asked to replace test mode with tools for the name Arjun, inside the real arena. The name is public and no lock: others can copy it.
   The user was told. A tester raises their level with the parts, because other players believe no more parts than a level allows.
 
+- 0.33.0 (asked by the user): alloys removed, stamps on the turret roof only, recoil Sniper and Shotgun over Normal over Tank.
+- The great bubble is the one exception to the hitbox rule: it stops shots that would miss the tank, but only the bubble pays for those (`grazes`).
+- Mark bends shots by 1.2 radians per second at most. This number decides its strength: at 1.5 it won 82 percent in simulation, at 1 about 55.
+- Stealth also hides from the revenge arrow at the edge of the screen ("cannot be seen in the radar at all"). The sign above the tank stays.
+
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-9`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-10`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -262,7 +271,16 @@ Current version: see the top entry of `CHANGELOG.md`.
   emulated phone and their absence for others, 72 builds. Real server (test channel, two browsers): all four elements, freezing agrees. Eight tanks
   that all burn cost about 4 ms more per frame than in 0.31.0 without a graphics card, frozen ones 7 ms less (noisy).
 
+- 2026-12-22 (0.33.0): local mode, two players: all eight final forms, recoil of each class and the same at 20, 60 and 240 frames, false claims, 88 builds,
+  tester tools, tree at five sizes, customize window. Real server (test channel, two browsers): twin turrets, saw, icicles, fang, mark, great
+  bubble, both sides agree on health within 5. Not over the real server: Stealth and Hydro boost. Frame time of eight tanks unchanged at level 40 (about 14 ms
+  without a graphics card), 20 with final forms. Balance by simulation only.
+
 ## Open items
+
+- Final forms by simulation, against the same tank without the last step: Great bubble 72, Mark 64, Fang 61, Icicle blast 56, Twin turrets 54, Spinning saw 51
+  percent. Hydro boost and Stealth cannot show in a duel. Mark beats a Sniper with Stealth 80 to 22.
+- How long the climb from 40 to 65 takes is not measured. A knock out at 65 leaves level 32, so the element and the final form are lost.
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
 - Not simulated: how hard the lake bots are, and how fast the lake gives levels.

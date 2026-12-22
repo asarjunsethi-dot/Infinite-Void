@@ -71,7 +71,7 @@ function updateEvolution() {
   setClass("evolve", "four", options?.length === 4);
   if (options && !input.help) cards.slice(0, options.length).forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length > 2 ? 96 : 84), 5, 1);
+    paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length === 1 ? 126 : options.length > 2 ? 96 : 84), 5, 1);
   });
   return !!options;
 }

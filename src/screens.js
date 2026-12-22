@@ -2,7 +2,7 @@
 // The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
-const profile = { name: "", color: net.color, turret: net.color, stamp: 0, alloy: 0, cls: 0 };
+const profile = { name: "", color: net.color, turret: net.color, stamp: 0, cls: 0 };
 const PROFILE_KEY = "infinite-void-profile";
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -11,7 +11,6 @@ try {
     if (playerColors[saved.color]) profile.color = saved.color;
     profile.turret = playerColors[saved.turret] ? saved.turret : profile.color;
     if (stampList[saved.stamp]) profile.stamp = saved.stamp;
-    if (alloyList[saved.alloy]) profile.alloy = saved.alloy;
     if (classList[saved.cls]) profile.cls = saved.cls;
   }
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
@@ -24,7 +23,6 @@ function applyProfile() {
   net.color = profile.color;
   net.turret = profile.turret;
   net.stamp = profile.stamp;
-  net.alloy = profile.alloy;
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* see above */ }
 }
 
@@ -63,7 +61,7 @@ const picks = classList.map((c, i) => {
 function paintClasses() {
   picks.forEach(({ picture }, i) => {
     // The chosen tank looks around; the others hold still and are painted only when they change
-    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.stamp, profile.alloy, picture.clientWidth, picture.clientHeight, uiScale].join();
+    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.stamp, picture.clientWidth, picture.clientHeight, uiScale].join();
     if (look && picture.dataset.look === look) return;
     picture.dataset.look = look;
     const sweep = i === profile.cls && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
@@ -125,33 +123,32 @@ function choosePaint(part, i) {
   profile[part] = i;
   swatches.color[profile.color].checked = swatches.turret[profile.turret].checked = true;
   applyProfile();
-  paintSkins();
+  paintStamps();
 }
 
-// Stamps and alloys, each shown on a small square of your own colors
-const skinPicks = [["stamp", "stamps", stampList], ["alloy", "alloys", alloyList]].flatMap(([key, box, list]) => list.map(({ name }, i) => {
+// Stamps, each shown on a small square of your own colors
+const stampPicks = stampList.map(({ name }, i) => {
   const swatch = document.createElement("label"), pick = document.createElement("input"), picture = document.createElement("canvas");
   swatch.className = "swatch";
   swatch.title = name;
   pick.type = "radio";
-  pick.name = key;
+  pick.name = "stamp";
   pick.setAttribute("aria-label", name);
-  pick.addEventListener("change", () => { profile[key] = i; applyProfile(); paintSkins(); });
+  pick.addEventListener("change", () => { profile.stamp = i; applyProfile(); paintStamps(); });
   picture.width = picture.height = 56;
   swatch.append(pick, picture);
-  el(box).append(swatch);
-  return { key, box, list, i, pick, picture };
-}));
-function paintSkins() {
+  el("stamps").append(swatch);
+  return { i, pick, picture };
+});
+function paintStamps() {
   const colors = paintOf(profile);
-  for (const { key, box, list, i, pick, picture } of skinPicks) {
-    pick.checked = profile[key] === i;
-    if (pick.checked) el(box).querySelector("legend").textContent = list[i].draw ? list[i].name : key === "alloy" ? "Alloy" : "Stamp";
+  for (const { i, pick, picture } of stampPicks) {
+    pick.checked = profile.stamp === i;
+    if (pick.checked) el("stamps").querySelector("legend").textContent = i ? stampList[i].name : "Stamp";
     const g = picture.getContext("2d");
-    g.fillStyle = colors.top;
+    g.fillStyle = (colors.turret || colors).top; // the roof it sits on
     g.fillRect(0, 0, 56, 56);
-    if (key === "alloy") { if (alloyList[i].draw) g.drawImage(alloyOf({ alloy: i }).roof, 0, 0, 56, 56); continue; }
-    if (stampList[i].draw) g.drawImage(stampOf({ stamp: i, alloy: 0 }, colors, colors.turret), 9, 9, 38, 38);
+    if (i) g.drawImage(stampOf({ ...colors, stamp: i }), 9, 9, 38, 38);
   }
 }
 
@@ -161,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.33", "Final forms at level 65"],
   ["0.32", "Molten fire, icebergs"],
   ["0.31", "Full screen, and a calmer screen while you fight"],
   ["0.30", "Elements change every shot"],

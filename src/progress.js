@@ -1,14 +1,14 @@
 // Progress: experience, levels, and four stats.
 // The class (classes.js) sets the starting numbers; ranks multiply them.
-// Every second level gives one point. Each stat has six ranks, and a full tank has 20 points for
-// 24 places, so every build has to leave something out.
+// Every second level gives one point up to level 40, and every tenth after it. Each stat has six ranks, and a
+// full tank has 22 points for 24 places, so every build has to leave something out.
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
 // Uses player, combat, time, effects and showBanner from the other files.
 
-const MAX_LEVEL = 40;
+const MAX_LEVEL = 65;
 const MAX_RANK = 6;
 const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
-const pointsAt = (level) => Math.floor(level / 2);       // points earned in total by this level
+const pointsAt = (level) => Math.floor(Math.min(level, 40) / 2) + Math.floor(Math.max(0, level - 40) / 10); // points earned in total by this level
 const knockOutXp = (level) => Math.round(60 + 40 * level + 1.5 * level * level); // what a player of this level is worth (bounty in board.js adds to it)
 
 // effect: what n ranks do to the numbers of class c. note: the one line shown with the skill tree

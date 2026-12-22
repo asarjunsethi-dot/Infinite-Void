@@ -29,9 +29,9 @@ function drawMinimap() {
     ctx.fill();
   };
   dot({ x: 0, y: 0 }, lake.radius * scale, "rgba(79, 160, 214, 0.28)");
-  // Players you can see, and whoever is marked for revenge wherever they are
+  // Players you can see, and whoever is marked for revenge wherever they are. Never anyone with Stealth
   for (const r of net.remotes.values()) {
-    if (r.dead) continue;
+    if (r.dead || hasPart(r, "stealth")) continue;
     if (marks.has(r.id)) { dot(r, 5 + Math.sin(time * 5), "rgba(255, 107, 107, 0.3)"); dot(r, 2.6, "#ff6b6b"); }
     else if (canSee(r)) dot(r, 2.2, "rgba(255, 255, 255, 0.6)");
   }

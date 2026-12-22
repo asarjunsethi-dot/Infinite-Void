@@ -9,6 +9,8 @@ const aim = {
   focus: 0,           // 0 to 1, eases in and out
   target: null,       // the first thing a shot fired now would hit
   distance: 0,        // from the player to the cursor
+  mark: null,         // the target marked by a Sniper with Mark
+  markUntil: 0,
 };
 const aimRules = {
   rest: 0.22,         // seconds without a shot before the aim settles
@@ -23,7 +25,7 @@ const spreadAngle = () => aim.spread * aimRules.widest * (1 - (1 - aimRules.focu
 function updateAim(dt) {
   aim.focus += ((input.focus && !player.dead ? 1 : 0) - aim.focus) * (1 - Math.exp(-12 * dt));
   if (time - player.lastShot > aimRules.rest) aim.spread = Math.max(0, aim.spread - aimRules.settle * dt);
-  if (player.dead) { aim.target = null; return; }
+  if (player.dead) { aim.target = aim.mark = null; return; }
 
   if (input.touch) {
     // On touch screens the turret follows the thumb, or the way you walk when it is lifted
@@ -39,6 +41,59 @@ function updateAim(dt) {
     if (aim.distance > 6) player.angle = Math.atan2(my, mx);
   }
   aim.target = findTarget();
+  updateMark();
+}
+
+// ---------- Mark (level 65, Sniper) ----------
+// Whatever the cursor rests on is marked, and stays so for a moment after. Shots that would pass close turn
+// toward it. The target travels with the shot message, so every game bends the shot the same way.
+const markable = (e) => (e.kind ? standing(e) : !e.dead && canSee(e) && everyone().includes(e)) && nearCamera(e.x, e.y, 60);
+function updateMark() {
+  if (!hasPart(player, "mark")) { aim.mark = null; return; }
+  let found = null;
+  if (input.touch) found = aim.target?.e; // a thumb cannot hover, so the line of fire decides
+  else {
+    const at = screenToWorld(mouse.x, mouse.y, shot.height);
+    let nearest = Infinity;
+    for (const e of [...foes(), ...shapes]) {
+      const d = Math.hypot(e.x - at.x, e.y - at.y) - (e.radius || combat.radius);
+      if (d < 16 && d < nearest && markable(e)) { nearest = d; found = e; }
+    }
+  }
+  if (found) {
+    if (found !== aim.mark) { aim.markAt = time; playSound("mark"); }
+    aim.mark = found;
+    aim.markUntil = time + partList.mark.seek.hold;
+  } else if (aim.mark && (time > aim.markUntil || !markable(aim.mark))) aim.mark = null;
+}
+const markedTarget = () => aim.mark;
+
+// Turns a pellet toward its target, only when it would pass close and never back again
+function steer(p, dt) {
+  const t = p.seek, k = partList.mark.seek, x = t.x - p.x, y = t.y - p.y, ahead = x * p.dx + y * p.dy, aside = p.dx * y - p.dy * x;
+  if (t.dead || (t.kind && !standing(t)) || ahead <= 0 || p.done?.has(t)) { p.seek = null; return; }
+  if (Math.abs(aside) > k.near + (t.radius || combat.radius)) return;
+  const most = k.turn * dt, turn = Math.max(-most, Math.min(most, Math.atan2(aside, ahead))), cos = Math.cos(turn), sin = Math.sin(turn);
+  [p.dx, p.dy] = [p.dx * cos - p.dy * sin, p.dx * sin + p.dy * cos];
+}
+
+// Four corners around the marked target, closing in as it is marked
+function drawMark() {
+  const e = aim.mark;
+  if (!e || player.dead) return;
+  const r = (e.radius || combat.radius) + 9 + 22 * Math.max(0, 1 - (time - aim.markAt) * 6), x = e.x, y = Y(e.y, 8);
+  ctx.globalAlpha = Math.min(1, (aim.markUntil - time) * 2);
+  ctx.lineCap = "round";
+  for (const [wide, color] of [[5, "rgba(0, 0, 0, 0.45)"], [2.5, "#ff5a5a"]]) {
+    ctx.lineWidth = wide;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      ctx.moveTo(x + sx * (r - 9), y + sy * r); ctx.lineTo(x + sx * r, y + sy * r); ctx.lineTo(x + sx * r, y + sy * (r - 9));
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
 // The first visible thing on the line of fire, within range
@@ -101,7 +156,7 @@ function drawAimGuides() {
     }
   }
   const t = aim.target;
-  if (!t) return;
+  if (!t || t.e === aim.mark) return; // a mark has corners of its own
   ctx.strokeStyle = t.foe ? "rgba(255, 107, 107, 0.75)" : "rgba(255, 255, 255, 0.28)";
   ctx.lineWidth = 2;
   ctx.beginPath();

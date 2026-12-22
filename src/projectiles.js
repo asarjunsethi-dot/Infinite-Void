@@ -31,11 +31,13 @@ function updateShooting(dt) {
 // One shot with every pellet of the class. kind: 0, SLY or ECHO (evolve.js)
 function fireVolley(kind) {
   const angles = aimedShot(), power = { ...tune, damage: tune.damage * volleyGain(player, kind) };
-  for (const a of angles) projectiles.push(makePellet(player, net.id, a, power));
-  sendShot(angles, kind);
+  const seek = markedTarget();
+  for (const a of angles) projectiles.push({ ...makePellet(player, net.id, a, power), seek });
+  sendShot(angles, kind, seek);
   playShot(player);
   kick(player, -Math.cos(player.angle), -Math.sin(player.angle), classOf(player).kick); // recoil: the block jolts back
-  player.muzzle = 1;
+  pushBack(classOf(player).push * (kind === ECHO ? partList.echo.echo.part : 1));       // and moves for real
+  player.muzzle = player.slide = 1;
 }
 
 // A pellet leaving the barrel of a tank. Range is measured from the center of the shooter.
@@ -57,6 +59,7 @@ function updateProjectiles(dt) {
     const x0 = p.x, y0 = p.y;
     // The last step is cut short, so the reach is exact at any frame rate
     const step = Math.min(p.speed * dt, p.range - p.dist);
+    if (p.seek) steer(p, step / p.speed);
     p.x += p.dx * step;
     p.y += p.dy * step;
     p.dist += step;

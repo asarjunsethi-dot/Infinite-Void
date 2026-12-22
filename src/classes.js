@@ -6,7 +6,8 @@
 //   health, regen (per second), speed, body (crash damage), radius (round hitbox)
 //   damage (per pellet), pellets (per shot), rate (seconds between shots), pellet (its speed), range
 //   cone (radians to each side that a multi pellet shot fans out), spread (added per shot, see aim.js)
-//   zoom (below 1 shows more of the arena), look (how far focusing looks ahead), kick (recoil)
+//   zoom (below 1 shows more of the arena), look (how far focusing looks ahead), kick (jolt of a shot, only seen),
+//   push (how far a shot really shoves you back, in units), slide (how far the barrel jumps back)
 // line: the tradeoff in a few words, shown on the title screen for the chosen class
 // Model (all built from the same boxes; lengths in world units)
 //   size (body side), turret [length, width], posts (armor blocks on the corners),
@@ -17,7 +18,7 @@ const classList = [
     id: "normal", name: "Normal", line: "No weakness, no strength",
     health: 100, regen: 13, speed: 320, body: 6, radius: 20,
     damage: 8, pellets: 1, rate: 0.16, pellet: 950, range: 470,
-    cone: 0, spread: 0.16, zoom: 1, look: 150, kick: 4,
+    cone: 0, spread: 0.16, zoom: 1, look: 150, kick: 5, push: 2.5, slide: 5,
     size: 34, turret: [21, 21], posts: false, muzzle: 27, streak: 80, bore: 5.5,
     barrels: [{ from: 10, len: 17, wide: 9, side: 0 }],
   },
@@ -25,7 +26,7 @@ const classList = [
     id: "tank", name: "Tank", line: "Most health, but slow",
     health: 170, regen: 15, speed: 285, body: 14, radius: 24,
     damage: 8, pellets: 1, rate: 0.19, pellet: 870, range: 440,
-    cone: 0, spread: 0.12, zoom: 1, look: 110, kick: 3,
+    cone: 0, spread: 0.12, zoom: 1, look: 110, kick: 2.5, push: 1, slide: 3,
     size: 38, turret: [26, 26], posts: true, muzzle: 27, streak: 60, bore: 7,
     barrels: [{ from: 12, len: 15, wide: 14, side: 0 }],
   },
@@ -33,7 +34,7 @@ const classList = [
     id: "sniper", name: "Sniper", line: "Longest range, least health",
     health: 75, regen: 11, speed: 290, body: 4, radius: 18,
     damage: 32, pellets: 1, rate: 0.78, pellet: 1250, range: 660,
-    cone: 0, spread: 0.5, zoom: 0.9, look: 270, kick: 9,
+    cone: 0, spread: 0.5, zoom: 0.9, look: 270, kick: 14, push: 18, slide: 13,
     size: 29, turret: [20, 14], posts: false, muzzle: 44, streak: 170, bore: 4.5,
     barrels: [{ from: 9, len: 29, wide: 6, side: 0 }, { from: 37, len: 7, wide: 10, side: 0 }],
   },
@@ -41,7 +42,7 @@ const classList = [
     id: "shotgun", name: "Shotgun", line: "Huge close damage, shortest range",
     health: 105, regen: 13, speed: 360, body: 8, radius: 20,
     damage: 8, pellets: 6, rate: 0.72, pellet: 900, range: 310,
-    cone: 0.15, spread: 0, zoom: 1, look: 70, kick: 10,
+    cone: 0.15, spread: 0, zoom: 1, look: 70, kick: 15, push: 16, slide: 9,
     size: 34, turret: [17, 28], posts: false, muzzle: 25, streak: 45, bore: 4.5,
     barrels: [{ from: 8, len: 17, wide: 9, side: -6.5 }, { from: 8, len: 17, wide: 9, side: 6.5 }],
   },
