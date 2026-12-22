@@ -130,40 +130,53 @@ function takeShard(key) {
 // ---------- Messages from other players ----------
 const isCount = (v) => Number.isInteger(v) && v >= 0 && v < 1e6;
 
+// Generations only grow, and no faster than shapes can come back. Any number goes on the title, and for the first news after
+// joining or after this device slept
+const believable = (s, gen) => isCount(gen) && gen >= s.gen && (player.away || gen - s.gen <= 3 + (performance.now() - field.heardAt) / 4000);
+
 function receiveShapeNews(d) {
-  if (Array.isArray(d.k)) for (const [slot, gen, amount] of d.k.slice(0, 40)) {
-    const s = shapes[slot];
-    if (!s || !isCount(gen) || !(amount > 0) || gen < s.gen) continue;
+  if (Array.isArray(d.k)) for (const hit of d.k.slice(0, 40)) {
+    if (!Array.isArray(hit) || !inList(shapes, hit[0])) continue;
+    const [slot, gen, amount] = hit, s = shapes[slot];
+    if (!Number.isFinite(amount) || amount <= 0 || !believable(s, gen)) continue;
+    if (!allowed(d.id, "shapes", 1000, 3000, Math.min(amount, 200))) continue; // or one player could clear the arena at once
     if (gen > s.gen) resetShape(s, gen, s.maxHp, 0);
     s.wait = 0; // they can hit it, so it has already come back
     hurtShape(s, Math.min(amount, 200), false);
   }
-  if (Array.isArray(d.t)) for (const key of d.t.slice(0, 20)) takeShard(String(key).slice(0, 16));
+  if (Array.isArray(d.t)) for (const key of d.t.slice(0, 20)) {
+    const [, slot, gen] = /^(\d{1,3})\.(\d{1,6})$/.exec(key) || [];
+    if (slot && inList(shapes, +slot) && +gen <= shapes[slot].gen) takeShard(key); // never one that is still to come
+  }
 }
 
 // The whole field in one message: generation, health and seconds until it returns, for each slot
 function sendField() {
+  field.heardAt = field.sentAt = performance.now();
   net.send("field", { id: net.id, f: shapes.flatMap((s) => [s.gen, Math.ceil(s.hp), Math.ceil(Math.max(0, s.wait))]) });
 }
 
 function receiveField(d) {
-  if (!Array.isArray(d.f) || d.f.length !== shapes.length * 3) return;
+  if (!Array.isArray(d.f) || d.f.length !== shapes.length * 3 || !net.remotes.has(d.id) || !allowed(d.id, "field", 0.5, 3)) return;
+  let doubts = 0;
   shapes.forEach((s, i) => {
     const [gen, hp, wait] = d.f.slice(i * 3, i * 3 + 3);
-    if (!isCount(gen) || !(hp > 0) || !(wait >= 0) || gen < s.gen) return;
-    if (gen > s.gen) resetShape(s, gen, Math.min(hp, s.maxHp), Math.min(wait, 60));
+    if (!Number.isFinite(hp) || hp <= 0 || !Number.isFinite(wait) || wait < 0) return;
+    if (!believable(s, gen)) { if (gen > s.gen) doubts++; return; }
+    if (gen > s.gen) resetShape(s, gen, Math.min(hp, s.maxHp), Math.min(wait, shapeKinds[s.kind].back));
     else s.hp = Math.min(s.hp, hp);
   });
+  if (!doubts) field.heardAt = performance.now(); // otherwise more is believed as time goes by, so two honest games always agree in the end
 }
 
 // One player (the lowest id) repeats the field now and then, which repairs any lost message.
 // When someone opens the title or joins, the lowest id among those already here sends it right away,
 // so a newcomer knows where every shape stands before a place to start is chosen.
-const field = { timer: 5, asked: false };
+const field = { timer: 5, asked: false, heardAt: -Infinity, sentAt: -Infinity };
 function welcome(newcomer) {
   if (player.away) return; // the title screen only listens
   const others = [...net.remotes.keys()].filter((id) => id !== newcomer);
-  if (others.every((id) => net.id < id)) { field.asked = true; field.timer = Math.min(field.timer, 0.3); }
+  if (others.every((id) => net.id < id)) { field.asked = true; field.timer = Math.min(field.timer, Math.max(0.3, 2 - (performance.now() - field.sentAt) / 1000)); }
 }
 
 function updateFieldSharing(dt) {

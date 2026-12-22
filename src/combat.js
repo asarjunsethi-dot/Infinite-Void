@@ -76,6 +76,7 @@ function confirmHit(target, blocked, amount) {
     else popups.push({ target, text: "Blocked", color: "#8fd3ff", age: 0 });
     return;
   }
+  target.struckAt = time; // a knock out only pays for someone you hurt (net.js)
   effects.hitMarker = 1;
   playSound("hit");
   popup(target, Math.round(amount), "#ffffff");

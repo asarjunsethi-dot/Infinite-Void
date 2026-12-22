@@ -178,8 +178,8 @@ function launchDrone(e, d, target, damage) {
 }
 
 function receiveDrone(r, m) {
-  const d = r.drones?.[m.i];
-  if (!d || !hasPart(r, "drones")) return;
+  const d = inList(r.drones || [], m.i) && r.drones[m.i];
+  if (!d || !hasPart(r, "drones") || !allowed(r.id, "drone", ...inBunches(r.drones.length / partList.drones.drone.wait))) return;
   const target = targetOf(m.t);
   if (target) launchDrone(r, d, target, limited(m.m, partList.drones.drone.damage, partList.drones.drone.damage * mostGain("damage")));
 }
@@ -398,13 +398,12 @@ function receiveBurst(r, d) {
   if (masterWaits[burstKinds[d.k]]) { receiveMaster(r, burstKinds[d.k], d); return; }
   const id = burstKinds[d.k], blast = id && numberOf(r, id, "blast");
   if (!blast || !hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
-  if (id !== "mines" && time - (r.burstAt ?? -9) < blast.wait * 0.6) return; // not more often than the part allows. Each mine goes off once anyway
   if (id === "mines") {
     const at = mines.findIndex((m) => m.e === r && m.i === d.i);
-    if (at < 0) return; // only a mine that was really laid
+    if (at < 0 || time - mines[at].at < numberOf(r, "mines", "mine").arm * 0.6) return; // only a mine that was really laid, and is ready
     mines.splice(at, 1);
   } else if (Math.hypot(d.x - r.x, d.y - r.y) > 200) return;
-  r.burstAt = time;
+  if (id !== "mines" && !allowed(r.id, id, 1 / (blast.wait * 0.6), 1)) return; // not more often than the part allows
   burstAt(r, id, d.x, d.y, limited(d.m, blast.damage, blast.damage * mostGain("damage")));
 }
 
@@ -446,8 +445,8 @@ function updateFlurry() {
 function receiveFlurry(r, d) {
   const k = partList.icicles.flurry;
   if (!hasPart(r, "icicles") || ![d.x, d.y, d.a].every(Number.isFinite) || Math.hypot(d.x - r.x, d.y - r.y) > 200) return;
-  if (time - (r.burstAt ?? -9) < k.wait * 0.6) return;
-  r.burstAt = r.flurryAt = time;
+  if (!allowed(r.id, "icicles", 1 / (k.wait * 0.6), 1)) return;
+  r.flurryAt = time;
   flurry({ x: d.x, y: d.y, cls: r.cls, evo: r.evo }, r.id, d.a, limited(d.m, k.damage, k.damage * mostGain("damage")));
 }
 // A shard stays in what it hit, keeps hurting, and slows like every hit of Frost
@@ -490,7 +489,7 @@ function layMine(e, i, x, y) {
   if (mine.length > numberOf(e, "mines", "mine").most) mines.splice(mines.indexOf(mine[0]), 1);
 }
 function receiveMine(r, d) {
-  if (!hasPart(r, "mines") || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 200) return;
+  if (!hasPart(r, "mines") || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 200 || !allowed(r.id, "mine", ...inBunches(1 / numberOf(r, "mines", "mine").wait))) return;
   layMine(r, d.i, d.x, d.y);
 }
 function updateMines() {
@@ -611,7 +610,7 @@ function updateVenoms() {
     if (e === player) hurtLocal(by, 0, 0, all, { quiet: true });
     else if (mine && e.kind) hurtShape(e, mine, true);
     else if (mine && e.npc) { popup(e, mine, color); hurtBot(e, mine); }
-    else if (mine && !e.shield) popup(e, mine, color);
+    else if (mine && !e.shield) { e.struckAt = time; popup(e, mine, color); }
   }
 }
 

@@ -210,9 +210,8 @@ function sendMaster(id, x, y, damage, more) {
 }
 function receiveMaster(r, id, d) {
   if (!hasPart(r, id) || ![d.x, d.y, d.m].every(Number.isFinite) || Math.hypot(d.x - r.x, d.y - r.y) > (id === "ricochet" ? 1100 : 250)) return;
-  const at = r.masterAt ||= {};
-  if (time - (at[id] ?? -99) < masterWaits[id]) return;
-  at[id] = time;
+  // Ricochet follows from hits of the main gun, so it comes no more often than those
+  if (!(id === "ricochet" ? allowed(r.id, id, ...inBunches(fastest() / classOf(r).rate)) : allowed(r.id, id, 1 / masterWaits[id], 1))) return;
   const from = { x: d.x, y: d.y }, gain = mostGain("damage");
   const targets = (Array.isArray(d.t) ? d.t : []).slice(0, 4).map(targetOf).filter((t) => t && !t.kind);
   if (id === "ringfire") {
@@ -230,7 +229,7 @@ function receiveMaster(r, id, d) {
   else if (id === "quad") launchSalvo(r.id, from, d.a, targets, limited(d.m, partList.quad.salvo.damage, partList.quad.salvo.damage * gain));
   else if (id === "core") launchCore(r.id, from, targets[0], limited(d.m, partList.core.store.damage, partList.core.store.damage * gain));
   else if (id === "truemirror") sendBack(r.id, from, targets[0], limited(d.m, 1, partList.truemirror.reflect.most));
-  else if (id === "ricochet") launchBolt("ricochet", r.id, from, targets.slice(0, partList.ricochet.bounce.most), limited(d.m, 0, 200));
+  else if (id === "ricochet") launchBolt("ricochet", r.id, from, targets.slice(0, partList.ricochet.bounce.most), limited(d.m, 0, classOf(r).damage * gain * partList.longshot.far[1] * partList.ricochet.bounce.part));
 }
 
 // ---------- Normal ----------

@@ -122,7 +122,7 @@ function botNews() {
 function receiveBotNews(r, d) {
   if (Array.isArray(d.bh) && bots.hosting) for (const hit of d.bh.slice(0, 40)) {
     const b = Array.isArray(hit) && bots.list.find((b) => b.n === hit[0]);
-    if (b && hit[1] > 0) takeBotDamage(b, Math.min(hit[1], 200), r);
+    if (b && Number.isFinite(hit[1]) && hit[1] > 0) takeBotDamage(b, Math.min(hit[1], 200), r);
   }
   if (!Array.isArray(d.bt) && !d.bs && !d.bd) return;
   if (bots.hosting) {
@@ -133,7 +133,9 @@ function receiveBotNews(r, d) {
   bots.heardAt = time;
   if (Array.isArray(d.bs)) for (const s of d.bs.slice(0, 40)) {
     const b = Array.isArray(s) && bots.list.find((b) => b.n === s[0]);
-    if (b && Number.isFinite(s[1])) botShot(b, s[1], Number.isFinite(s[2]) && Number.isFinite(s[3]) ? { x: s[2], y: s[3] } : b);
+    if (!b || !Number.isFinite(s[1]) || !mayAttack(r) || time - b.bornAt < 0.6) continue;
+    const kind = botKinds[b.k], each = 1 / (kind.rate || 5); // a bomb has no rate: it goes off once
+    if (spend(b.pace ||= {}, "shot", each * 1.5, kind.rate ? 2 : 1)) botShot(b, s[1], Number.isFinite(s[2]) && Number.isFinite(s[3]) ? { x: within(s[2], -HALF, HALF), y: within(s[3], -HALF, HALF) } : b);
   }
   // After the shots, because a bomb is lost in the moment it goes off
   if (Array.isArray(d.bd)) for (const n of d.bd.slice(0, 40)) { const b = bots.list.find((b) => b.n === n); if (b) breakBot(b); }
@@ -141,14 +143,14 @@ function receiveBotNews(r, d) {
   const seen = new Set();
   for (let i = 0; i + 9 < d.bt.length && seen.size < MAX_BOTS; i += 10) {
     const [n, k, cls, x, y, a, vx, vy, hp, mood] = d.bt.slice(i, i + 10);
-    if (![n, x, y, a, vx, vy, hp].every(Number.isFinite) || !botKinds[k] || !classList[cls] || bots.gone.has(n)) continue;
+    if (!isCount(n) || ![x, y, a, vx, vy, hp].every(Number.isFinite) || Math.max(Math.abs(x), Math.abs(y)) > HALF || !inList(botKinds, k) || !inList(classList, cls) || bots.gone.has(n)) continue;
     let b = bots.list.find((b) => b.n === n);
     if (!b) {
       bots.list.push(b = makeBot(n, k, cls, x, y));
       arrive(b, paintOfBot(b), true);
     }
     seen.add(n);
-    Object.assign(b, { tx: x, ty: y, ta: a / 100, vx, vy, hp: Math.min(hp, b.maxHp), heard: time });
+    Object.assign(b, { tx: x, ty: y, ta: a / 100, vx: within(vx, -FASTEST, FASTEST), vy: within(vy, -FASTEST, FASTEST), hp: within(hp, 0, b.maxHp), heard: time });
     setMood(b, mood === 1 || mood === 2 ? mood : 0);
   }
   bots.list = bots.list.filter((b) => seen.has(b.n));

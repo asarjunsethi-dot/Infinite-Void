@@ -2,6 +2,21 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.42.0 (2026-12-22)
+
+A security check of the game and its website. Each problem below was first reproduced with a script that plays the attacker, then fixed and tried again.
+
+- Fixed: **one broken message could freeze the game of every player** until they reloaded, for example a color or class that does not exist, or an angle that is no number. Everything that arrives is now checked, and a frame that fails no longer stops the game.
+- Fixed: a cheater could send 100 shots in one moment, or shoot from the other side of the arena. Shots, turrets, rockets, drones, mines, blasts and master forms now count only as often as the tank can really use them, and only from near where it stands. The same holds for bots.
+- Fixed: invented knock outs gave anyone level 90. One now pays once per life, only when you hurt that player within the last 15 seconds.
+- Fixed: one message could make all shapes vanish and break them for good.
+- Fixed: hundreds of invented players could fill the arena. At most 40 others are taken in, and someone new cannot hurt anybody for a second.
+- Fixed: shots piled up while the game was in a hidden tab.
+- Fixed: after a device slept, its shapes could stay different from those of the other players.
+- **Website**: the browser now runs only the game's own scripts and the one library for online play, and refuses that library if a single character of it changes. Other sites can no longer show the game inside their page. Notes and tools are no longer served.
+- Not solved: a cheater can still change their own health, place and speed, or pretend to be another player. That needs a game server.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.41.0 (2026-12-22)
 
 - **A clear new look** for the title, respawn, stats, evolution, settings, controls, customize, updates and the skill tree: thin words and lines on clear rounded panes, with the arena softly blurred behind them. Gold marks only what is chosen or on.
