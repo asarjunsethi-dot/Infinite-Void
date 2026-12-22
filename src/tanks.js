@@ -75,16 +75,29 @@ function reachOf(c, high) {
 // And how high the upper half stands
 const topOf = (c) => 3 + Math.max(player.height, ...(c.shown || []).flatMap((id) => (looks[id]?.top || []).map((shape) => shape[5])));
 
+const sharpness = () => Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
 // The picture of one half at one step of its turn. tint: the same shape in one see-through color
 function tankPicture(key, far, up, paint, tint) {
-  const res = Math.min(3, Math.ceil(view.dpr * view.scale * 4) / 4); // sharp enough for this screen
-  if (tint) key += tint;
-  key += "/" + res;
+  key += tint + "/" + sharpness();
   const { all } = tankPictures;
   let p = all.get(key);
   if (p) { all.delete(key); all.set(key, p); return p; } // moves to the end: used last
-  p = { left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
-  p.canvas = document.createElement("canvas");
+  p = paintPicture(document.createElement("canvas"), far, up, paint, tint);
+  all.set(key, p);
+  tankPictures.pixels += p.canvas.width * p.canvas.height;
+  for (const [old, q] of all) {
+    if (tankPictures.pixels <= TANK_PIXELS || q === p) break;
+    tankPictures.pixels -= q.canvas.width * q.canvas.height;
+    q.canvas.width = q.canvas.height = 0; // gives the memory back at once
+    all.delete(old);
+  }
+  return p;
+}
+// One canvas used again and again, for pictures that are not kept
+const passing = document.createElement("canvas");
+const passingPicture = (key, far, up, paint, tint) => paintPicture(passing, far, up, paint, tint);
+function paintPicture(canvas, far, up, paint, tint) {
+  const res = sharpness(), p = { canvas, left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
   p.canvas.width = Math.ceil(p.w * res);
   p.canvas.height = Math.ceil(p.h * res);
   const main = ctx;
@@ -99,15 +112,24 @@ function tankPicture(key, far, up, paint, tint) {
       ctx.fillRect(-p.left, -p.up, p.w, p.h);
     }
   } finally { ctx = main; }
-  all.set(key, p);
-  tankPictures.pixels += p.canvas.width * p.canvas.height;
-  for (const [old, q] of all) {
-    if (tankPictures.pixels <= TANK_PIXELS || q === p) break;
-    tankPictures.pixels -= q.canvas.width * q.canvas.height;
-    q.canvas.width = q.canvas.height = 0; // gives the memory back at once
-    all.delete(old);
-  }
   return p;
+}
+
+// A crowd that turns and shoots needs more pictures than can be kept. Storing them all would throw out the ones needed next,
+// so a view is stored only if it is still shown a moment later, or if there is room, and at most three in one frame.
+// Any other is painted straight onto the screen
+const glimpsed = new Map();
+let keptAt = 0, keptNow = 0;
+function worthKeeping(key, tint) {
+  key += tint;
+  if (tankPictures.all.has(key + "/" + sharpness())) return true;
+  if (keptAt !== frames) { keptAt = frames; keptNow = 0; }
+  const last = glimpsed.get(key);
+  glimpsed.set(key, frames);
+  if (glimpsed.size > 6000) glimpsed.clear();
+  if (keptNow >= 3 || !(tankPictures.pixels < TANK_PIXELS * 0.9 || last > frames - 12)) return false;
+  keptNow++;
+  return true;
 }
 
 // Paints one half at (x, y), height z in the middle of it. paint(angle, shadow) does the work when there is no picture yet
@@ -126,7 +148,15 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
   if (steps === BODY_STEPS) ctx.translate(x, Y(y, z)); // a copy that is not turned is the fastest
   else ctx.transform(Math.cos(rest), Math.sin(rest) * TILT, -Math.sin(rest) / TILT, Math.cos(rest), x, Y(y, z)); // turned on the floor, seen at a slant
   const show = (tint, strength) => {
-    const p = tankPicture(key + "/" + step, far, up, (shadow) => paint(step * unit, shadow), tint);
+    const keep = worthKeeping(key + "/" + step, tint);
+    if (!keep && !tint && alpha > 0.99) {
+      ctx.save();
+      ctx.translate(0, z);
+      paint(step * unit, true);
+      ctx.restore();
+      return;
+    }
+    const p = (keep ? tankPicture : passingPicture)(key + "/" + step, far, up, (shadow) => paint(step * unit, shadow), tint);
     ctx.globalAlpha = alpha * strength;
     ctx.drawImage(p.canvas, -p.left, z - p.up, p.w, p.h);
   };

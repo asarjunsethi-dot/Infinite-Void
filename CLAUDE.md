@@ -225,6 +225,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.38.1: Quad rockets wait 10 seconds instead of 30 (asked by the user). A shorter `wait` of a master form also needs a look at `masterWaits` in `masters.js`,
   or other players ignore every second attack.
 - 0.38.2: pointing at a part in the tree lights its path (`trailOf` in `tree.js`), because the user could not see which part leads to which form. An element lights nothing: it belongs to every path.
+- 0.39.0 (the user asked that texts never overlap): messages live in `#messages` inside the dock. Never give a text a fixed place of its own over another; put it in a
+  column that flows. Every new state needs a look at narrow desktop windows and the smallest phones (568 by 320, 320 by 568).
+- Texts in the arena go through `textSize` (never below about 10 pixels on the glass). Names are stacked by `drawNames`, numbers find a free line in `drawPopups` (both `combat.js`).
+- `worthKeeping` in `tanks.js`: about 1800 pictures of tanks fit, a crowd needs 5000. Storing all of them makes the store repaint without end.
 - A part must not act before others know of it: `settleIn` in `evolve.js`.
 
 ## Multiplayer setup
@@ -339,8 +343,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-22 (0.38.1): three salvos in a row hurt a second player, local mode and real server (test channel). All sixteen master forms picked by real clicks on the live site.
 
-- 2026-12-22 (0.38.2): the climb from 1 to 90 on every path with every element (28 climbs) gives the parts the user named, and the tree shows the same. Four players with random full builds
+- 2026-12-22 (0.38.2): the climb from 1 to 90 on all 16 paths (28 climbs, not every element on each path) gives the parts the user named, and the tree shows the same. Four players with random full builds
   fighting for 80 seconds (71 builds): no errors, no broken numbers, no list that keeps growing. Boomerang at all four walls. All earlier scripts again, master forms on the real server (test channel).
+
+- 2026-12-22 (0.39.0): 13 states at 19 window sizes (8 mouse, 11 touch) with the longest names: no text or button on another. In a simulated crowd of six tanks touching texts in the arena
+  fell from 163 to 12 per 100 frames, 46 on a phone. Pictures painted in a turning crowd: about 2000 to 600 in 200 frames; the slowest 5 percent of frames 16 to 13 ms (desktop), 22 to 18 (phone size),
+  the average only 3 percent better, without a graphics card. All 16 master forms locally and on the real server (test channel), climbs, 104 builds, bots, touch, tester again. Chromium only, no real phone or Safari.
 
 ## Open items
 

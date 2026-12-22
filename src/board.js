@@ -73,6 +73,6 @@ function drawMarks() {
 }
 // And a small one above their head
 function drawMarkSign(e) {
-  const y = Y(e.y, player.height + NAME_LIFT + 16) + 2 * Math.sin(time * 4);
+  const y = e.nameY - 16 + 2 * Math.sin(time * 4);
   fillPoly([[e.x - 6, y - 6], [e.x + 6, y - 6], [e.x, y + 1]], "#ff6b6b", 2);
 }
