@@ -167,6 +167,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   The twelve new ones and their names are my proposals. In the page they are the table `A` (name, text, length, best moment, function).
 - Level 60 at the user's request: Maelstrom became Hailstorm, Thunderhead became Static charge (no cloud, no rain), Daybreak was redrawn (a sun half sunk into the floor). The level 5 skill of Air is called Sparks now, because Static was taken.
 
+- **Rebuild of the Ascendants, asked by the user on 2026-12-23, NOT approved yet, do not build before the user agrees**: "similar to levels 1-100", each class with its own design, unique upgrades and a new skill tree. Proposal with all pictures: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
+  Sixteen hulls (class decides the hull, element the material), two choices at 5 and at 15, element at 30, the parts grow at 50 and 75, element at 100: 48 class parts, none shared and none like a tank part. It would replace step three (the sixteen skills); the sixteen attacks stay.
+
 ## Decisions already made (and why)
 
 - Art: minimal flat shaded blocks; charcoal arena floating in a black void; no scenery outside.
@@ -314,7 +317,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-19`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-20`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -470,12 +473,14 @@ Current version: see the top entry of `CHANGELOG.md`.
   new attacks (an absurd angle broke other games before the release, now refused); tap and stick on an emulated phone; three players changing ship and class while fighting, one leaving; the tree at 8 mouse and 8 touch sizes with the longest lines; the climb, forged messages, 64 builds, bots, scrolling again.
   Real server (test channel, two browsers, with the headers): all twelve hurt and both agree. Eight ships that never stop attacking cost 20 to 26 ms per frame without a graphics card, eight full tanks 17. Chromium only, no real phone or Safari. Sound not listened to.
 
+- 2026-12-23 (0.48.1): damage per second of all sixteen attacks in the real code against the simulation; all sixteen between two players, frame rates, thrown distance, walls, 150 forged casts, three players changing ships while fighting, the climb, 32 tank builds, awakened forms, title and tree with a mouse; tap and stick on an emulated phone (one tap of Comet missed
+  once with several browsers running, then five of five hit). Real server (test channel, two browsers): Comet, Cluster, Obelisk, Bubble burst, Shrapnel. Chromium only. In tests, never move a player straight through another: they crash and are hurt.
+
 ## Open items
 
-- Ships by simulation (`node tools/balance.js 24 "Ships of a"`), share of duels won against a full tank of the same class at ship level 100 (Fire, Water, Earth, Air): Normal 53, 59, 42, 60 (few duels); Tank 63, 38, 28, 50; Sniper 36, 53, 26, 51; Shotgun 27, 22, 34, 56. Among ships of one class
-  Tidal wave wins 92 and Furnace 9 percent, Shrapnel 79 and Cluster 15. The simulation is rough here: throwing somebody away counts for much, and attacks on several enemies at once count for nothing. Without the skills of step three, which will need lower numbers here.
-  How well people follow a target with a beam is an assumption.
-- A knock out just before 150 costs half the level, about 142000 experience at 149. Not measured how often that happens; softening it from level 100 on was proposed to the user.
+- Ships by simulation (0.48.1, `node tools/balance.js 40 "Sixteen"`), share of duels won at ship level 100 against full tanks of all classes (Fire, Water, Earth, Air): Normal 54, 61, 47, 58; Tank 62, 43, 61, 48; Sniper 51, 56, 61, 54; Shotgun 44, 43, 47, 56. Among the sixteen ships 41 to 58.
+  At ship level 1 among themselves they still differ much (Water pump 18, Furnace 26, Boulder 68, Rift 69). The figures noted for 0.48.0 were partly wrong: slow attacks were not aimed ahead. Damage per second of the simulation now agrees with the real game code within about 20 percent (Bubble burst and Shrapnel
+  from far away do up to half more in the real code). Attacks on several enemies at once still count for nothing.
 
 - Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 65, 63, 49, 59 (0.44.0); Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63.
 - How long the climb to each of the new levels takes in real play is not measured. By simulation the parts stay balanced at their new levels: at 15 and 30, choices of one class win 39 to 61 percent against each other. At 5 Auto turret wins 55 against 35 for Rocket boost,
