@@ -172,8 +172,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   - **0.50.0, asked by the user in four messages**: all Ascendants smaller (`SCALE` in `ships.js`, 0.8; radius 20), attacks in the block style ("similar to how all the water/ice attacks are"), Shotguns with less range, a charge for
     every attack like the Snipers, better tanks, better Shotgun and Tank attacks, and Air "too cluttered". Rule learned: **one clear shape per attack**, few cubes, no branches, frames or whirlwinds. My choices: only the Shotguns of the Ascendants
     lost range, not the plain class; Furnace gathers first and then flows by itself (`fuel`), still aimed by the player; the Comet is a cut block that rolls, though it was once asked to be round; the hitbox shrank with the picture.
-    **Then asked: "keep the beams for all elemental attacks like how they were before".** My reading: Sunbeam and Skylance look exactly as in 0.49.1, Water pump is a thinner Skylance in blue (asked by the user right after; it still hits as wide as before), and Sunbeam and Water pump flow while held, without a charge (`held` in `shipList`, `holdBeam`). Thunder and Arc web are lightning,
-    not beams, and kept their new look, because Air was called cluttered while 0.49.1 was all the user could play. Do not redraw the beams from blocks again.
+    **Then asked: "keep the beams for all elemental attacks like how they were before".** My reading: Sunbeam and Skylance look exactly as in 0.49.1, Water pump is a thinner Skylance in blue (asked by the user right after; it still hits as wide as before), and Sunbeam and Water pump flow while held, without a charge (`held` in `shipList`, `holdBeam`). Do not redraw the beams from blocks again.
+    0.50.1: the user asked for the old Thunder of Zephyr back ("convert zephyr thunder back to that old beam"), so it looks as in 0.49.1, charge included (`strikeBolt`, `charging`). Only Arc web still has the plain lightning (`zig`).
     Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `zig`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
   - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
@@ -498,6 +498,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.50.0): all sixteen tanks looked at from four directions, all attacks from two or more. Local mode, two players: all sixteen attacks hurt and both agree; the same damage at 20, 60 and 240 frames (Sunbeam 10 percent more at 20); 150 forged casts for eleven attacks; three players
   changing tank and class; the climb; taps on an emulated phone for all sixteen; Ice fangs in front, at the edge, beyond, beside and behind; real server (test channel, two browsers): Sunbeam, Furnace, Water pump, Tidal wave, Thunderclap, Skylance, Arc web; the tree at 8 mouse and 8 touch sizes. Eight Ascendants standing cost 22 to 24 ms per frame without a graphics card, attacking 22 to 40 on average, eight full tanks 19 to 20.
   Chromium only, no real phone or Safari. Sound not listened to.
+
+- 2026-12-23 (0.50.1): Thunder compared with 0.49.1 in pictures, with and without a target; two players in local mode and on the real server (test channel) agree on health. Chromium only.
 
 ## Open items
 

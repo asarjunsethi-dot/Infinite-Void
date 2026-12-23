@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.50.1 (2026-12-23)
+
+- **Thunder of Zephyr has its old bolt back**: jagged, glowing lightning with branches, and arcs that gather at the gun while it charges. Its numbers did not change.
+
 ## 0.50.0 (2026-12-23)
 
 - **All Ascendants are smaller**: a fifth less in every direction, with their circle, and as easy or hard to hit as a plain Normal (radius 20 instead of 24).
