@@ -1,6 +1,6 @@
 // Awakened elements at level 100: what the element of level 40 grows into. Each is a real piece of the tank with a skill
 // that works by itself, without a key:
-//   phoenix   (fire)   wings of molten stone: a knock out becomes a blast of fire, once a minute (Shotgun: two)
+//   phoenix   (fire)   wings of ten molten spines: they shoot out at who comes close, burn and grow back
 //   glacier   (water)  plates of ice around the hull: they take damage first, and each one that breaks chills who is near
 //   colossus  (earth)  boulders circling the tank: they throw themselves at enemies and split
 //   tempest   (air)    turbines on the corners: shots of others bend away from the tank
@@ -12,67 +12,55 @@ const awakenedPart = (e, id) => (hasPart(e, id) ? partList[id] : null);
 const fitAwake = (e, id) => awakenedFit(classOf(e), id);
 
 function freshAwakened() {
-  Object.assign(own, { riseAt: 0, plates: partList.glacier.plates.count, crack: 0, plateAt: 0, rocks: partList.colossus.boulders.count, rockAt: 0, throwAt: 0 });
+  Object.assign(own, { featherAt: 0, plates: partList.glacier.plates.count, crack: 0, plateAt: 0, rocks: partList.colossus.boulders.count, rockAt: 0, throwAt: 0 });
   player.ward = 1;
-  player.risenAt = -9;
 }
 freshAwakened();
 
 // ---------- Messages ----------
 // All travel as a burst (evolve.js). For each kind: how often it may come per second, and how many at once
 const awakenedPace = {
-  phoenix: (r) => [1 / (riseWait(classOf(r)) * 0.6), 1],
-  glacier: () => [1 / (partList.glacier.plates.wait * 0.6), partList.glacier.plates.count],
-  colossus: () => [1 / (partList.colossus.boulders.wait * 0.6), partList.colossus.boulders.count],
+  phoenix: [1 / (partList.phoenix.feathers.count * partList.phoenix.feathers.grow * 0.6), 1],
+  glacier: [1 / (partList.glacier.plates.wait * 0.6), partList.glacier.plates.count],
+  colossus: [1 / (partList.colossus.boulders.wait * 0.6), partList.colossus.boulders.count],
 };
 function sendAwakened(id, more) {
   net.send("burst", { id: net.id, k: burstKinds.indexOf(id), x: Math.round(player.x), y: Math.round(player.y), ...more });
 }
 function receiveAwakened(r, id, d) {
-  if (!hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 250 || !allowed(r.id, id, ...awakenedPace[id](r))) return;
-  const at = { x: within(d.x, -HALF, HALF), y: within(d.y, -HALF, HALF) }, gain = mostGain("damage"), stone = partList.colossus.boulders.damage * fitAwake(r, "colossus");
-  if (id === "phoenix") rise(r, at.x, at.y, limited(d.m, partList.phoenix.rise.damage, partList.phoenix.rise.damage * gain));
+  if (!hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 250 || !allowed(r.id, id, ...awakenedPace[id])) return;
+  const at = { x: within(d.x, -HALF, HALF), y: within(d.y, -HALF, HALF) }, gain = mostGain("damage"), stone = partList.colossus.boulders.damage * fitAwake(r, "colossus"), spine = partList.phoenix.feathers.damage * fitAwake(r, "phoenix");
+  if (id === "phoenix" && Number.isFinite(d.a)) flingWings({ ...r, ...at }, r.id, d.a, limited(d.m, spine, spine * gain), glowOf(playerColors[r.color]));
   if (id === "glacier") breakPlate(r, at.x, at.y);
   if (id === "colossus" && Number.isFinite(d.a)) hurl({ ...r, ...at }, r.id, d.a, limited(d.m, stone, stone * gain), glowOf(playerColors[r.color]));
 }
 
 // ---------- Phoenix ----------
-// Called in the moment of a knock out (hurtLocal in combat.js). True when the wings bring you back
-function riseAgain() {
-  const k = awakenedPart(player, "phoenix")?.rise;
-  if (!k || time < own.riseAt) return false;
-  own.riseAt = time + riseWait(classOf(player));
+// The wings are ten spines of molten stone. When someone comes close all of them shoot out in a fan, and grow back one by one
+function updateFeathers() {
+  const k = partList.phoenix.feathers;
+  player.ward = Math.max(0, Math.min(1, 1 - (own.featherAt - time) / (k.count * k.grow)));
+  if (player.ward < 1 || player.hidden) return;
+  const target = autoTarget(k.near);
+  if (!target || (target.kind && time - player.lastShot > 1.5)) return; // on shapes only while you shoot too, like Quake
+  const angle = leadAngle(target, k.speed), damage = k.damage * fitAwake(player, "phoenix") * powerGain();
+  sendAwakened("phoenix", { a: +angle.toFixed(3), m: +damage.toFixed(2) });
+  flingWings(player, net.id, angle, damage);
+  own.featherAt = time + k.count * k.grow;
   player.ward = 0;
-  player.hp = Math.round(tune.health * k.health * fitAwake(player, "phoenix"));
-  // Nothing that was already at work ends the new life at once
-  player.shieldUntil = Math.max(player.shieldUntil, time + 1);
-  player.frost = player.heldUntil = player.stunUntil = player.chillUntil = player.numbUntil = player.deepUntil = player.dragUntil = 0;
-  const damage = k.damage * powerGain();
-  sendAwakened("phoenix", { m: +damage.toFixed(2) });
-  rise(player, player.x, player.y, damage);
-  effects.shake = Math.max(effects.shake, 7);
-  buzz([40, 30, 60]);
-  showBanner("Reborn");
-  return true;
 }
-const magma = (age) => (age < 0.2 ? { top: "#fff3cf", side: "#ff9a3c" } : age < 0.5 ? ember : { top: "#6b3428", side: "#3a1d18" });
-function rise(e, x, y, damage) {
-  const { size } = partList.phoenix.rise, owner = e === player ? net.id : e.id;
-  for (let i = venoms.length - 1; i >= 0; i--) if (venoms[i].e === e) venoms.splice(i, 1);
-  e.aflameUntil = 0;
-  e.risenAt = time;
-  // Whoever stands in it burns as well, as from any hit of Fire
-  const near = (t) => t !== e && !t.dead && Math.hypot(t.x - x, t.y - y) - (t.radius || combat.radius) < size;
-  const open = (t) => (t.kind ? standing(t) : t === player ? !safeFrom(owner) : !t.shield && !(e === player && player.rookie && !t.npc));
-  for (const t of [...everyone(), ...(e === player ? shapes : [])]) if (near(t) && open(t)) ignite(t, owner, damage);
-  explode({ owner, x, y, damage, splash: size, glow: "#ff8a3a" });
-  wave(x, y, "#ff7a2e", size * 1.1, 0.7);
-  wave(x, y, "#fff3cf", size * 0.6, 0.4);
-  for (let i = 0; i < 30; i++) {
-    const a = i * 2.4, r = 26 + size * 0.85 * Math.sqrt(i / 30);
-    erupt(x + Math.cos(a) * r, y + Math.sin(a) * r, r / 600, 8 + Math.random() * 8, 14 + Math.random() * 34 * (1 - r / size / 1.4), 0.8, magma);
+// Each spine is a shot of Fire. The left wing covers the left of the fan and the right wing the right
+function flingWings(e, owner, angle, damage, color) {
+  const k = partList.phoenix.feathers, c = classOf(e);
+  for (let n = 0; n < k.count; n++) {
+    const side = n % 2 ? 1 : -1, i = n >> 1, f = featherOf(e, c, e, i, side, 1);
+    const p = makePellet(e, owner, angle + side * k.cone * (i + 0.5) / (k.count / 2), { damage, pellet: k.speed, range: k.range, start: 24, streak: 0, bore: 4 }, color);
+    // It leaves from its place in the wing, turns and slips into the line of its flight
+    projectiles.push(Object.assign(p, { element: "flame", fit: 1, feather: { i, len: f.len, x: f.x - p.x, y: f.y - p.y, z: f.z, a: f.a } }));
+    burstBits("flame", f.x, f.y, 0, 0, 2);
   }
-  playSound("rise", x, y);
+  wave(e.x, e.y, "#ff7a2e", 95, 0.35, [angle, k.cone + 0.1]);
+  playSound("wings", e.x, e.y);
 }
 
 // ---------- Glacier ----------
@@ -184,7 +172,7 @@ function bendShot(p, step) {
 function updateAwakened(dt) {
   gatherStorms();
   if (player.dead || player.evo.length < 6) return;
-  if (hasPart(player, "phoenix")) player.ward = Math.max(0, Math.min(1, 1 - (own.riseAt - time) / riseWait(classOf(player))));
+  if (hasPart(player, "phoenix")) updateFeathers();
   if (hasPart(player, "glacier")) growIce(dt);
   if (hasPart(player, "colossus")) updateBoulders();
 }
@@ -223,29 +211,16 @@ function paintAwakened(p, c, t, back) {
   if (id) awakenedLook[id](p, c, t, back, p.ward ?? 1);
 }
 const awakenedLook = {
-  // Two wings of five feathers. A feather that is ready glows, the others are cold stone that heats up again one by one
+  // Two wings of five spines. A spine that was shot is gone, grows back as cold stone and glows once it is whole
   phoenix(p, c, t, back, ward) {
-    const now = turning(), risen = Math.max(0, 1 - (time - (p.risenAt ?? -9)) / 1.2), list = [];
+    const list = [];
     for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
-      // From nearly straight back to nearly sideways, beating slowly, and wide open while it rises
-      const a = p.angle + side * (2.75 - i * 0.27 - 0.07 * Math.sin(now * 2.6 + i * 0.5) - 0.35 * risen);
-      const len = (19 + i * 3.4) * (1 + 0.5 * risen), root = c.turret[1] / 2 + 1, far = root + len / 2;
-      const x = t.x + Math.cos(a) * far - Math.cos(p.angle) * 5, y = t.y + Math.sin(a) * far - Math.sin(p.angle) * 5;
-      const hot = Math.max(risen, Math.min(1, Math.max(0, ward * 10 - (4 - i) * 2 - (side > 0 ? 1 : 0))));
-      if (y < t.y === back) list.push({ x, y, a, len, z: 15 + i * 2.4 + 5 * risen, hot, i });
+      const grown = Math.max(0, Math.min(1, ward * 10 - (4 - i) * 2 - (side > 0 ? 1 : 0)));
+      if (grown < 0.05) continue;
+      const f = featherOf(p, c, t, i, side, 0.25 + 0.75 * grown);
+      if (f.y < t.y === back) list.push({ ...f, hot: Math.max(0, grown * 2 - 1) });
     }
-    for (const f of list.sort((q, r) => q.y - r.y)) {
-      const solid = { x: f.x, y: f.y, angle: f.a, lx: t.lx, ly: t.ly };
-      if (f.hot > 0.1) drawGlow(f.x + t.lx, Y(f.y, f.z) + t.ly, f.len * 0.9, "#ff6a2a", 0.5 * f.hot);
-      drawSmallPrism({ ...solid, outline: leafOutline(f.len, 8.5), z0: f.z - 2.5, z1: f.z }, f.hot > 0.5 ? { top: "#ff7a34", side: "#a83a18" } : basalt);
-      if (f.hot > 0.1) { // the molten middle
-        const before = ctx.globalAlpha;
-        ctx.globalAlpha = before * f.hot;
-        const at = (u, v) => [f.x + t.lx + Math.cos(f.a) * u - Math.sin(f.a) * v, Y(f.y + Math.sin(f.a) * u + Math.cos(f.a) * v, f.z) + t.ly];
-        blob(ctx, [at(f.len * 0.42, 0), at(0, 2.2), at(-f.len * 0.45, 1.5), at(-f.len * 0.45, -1.5), at(0, -2.2)], f.i % 2 ? "#ffd27a" : "#fff0c4");
-        ctx.globalAlpha = before;
-      }
-    }
+    for (const f of list.sort((q, r) => q.y - r.y)) paintFeather(f, t.lx, t.ly);
   },
   // A plate on each corner: a tall crystal between two short ones. The last one there carries the crack and shrinks
   glacier(p, c, t, back, ward) {
@@ -304,6 +279,27 @@ const awakenedLook = {
     }
   },
 };
+// Where a spine of the wings is: from nearly straight back to nearly sideways, beating slowly
+function featherOf(p, c, t, i, side, grown) {
+  const a = p.angle + side * (2.75 - i * 0.27 - 0.07 * Math.sin(turning() * 2.6 + i * 0.5)), len = (19 + i * 3.4) * grown, far = c.turret[1] / 2 + 1 + len / 2;
+  return { x: t.x + Math.cos(a) * far - Math.cos(p.angle) * 5, y: t.y + Math.sin(a) * far - Math.sin(p.angle) * 5, a, len, z: 15 + i * 2.4, i, hot: 1 };
+}
+function paintFeather(f, lx = 0, ly = 0) {
+  if (f.hot > 0.1) drawGlow(f.x + lx, Y(f.y, f.z) + ly, f.len * 0.9, "#ff6a2a", 0.5 * f.hot);
+  drawSmallPrism({ x: f.x, y: f.y, angle: f.a, lx, ly, outline: leafOutline(f.len, 8.5), z0: f.z - 2.5, z1: f.z }, f.hot > 0.5 ? { top: "#ff7a34", side: "#a83a18" } : basalt);
+  if (f.hot <= 0.1) return;
+  const before = ctx.globalAlpha; // the molten middle
+  ctx.globalAlpha = before * f.hot;
+  const at = (u, v) => [f.x + lx + Math.cos(f.a) * u - Math.sin(f.a) * v, Y(f.y + Math.sin(f.a) * u + Math.cos(f.a) * v, f.z) + ly];
+  blob(ctx, [at(f.len * 0.42, 0), at(0, 2.2), at(-f.len * 0.45, 1.5), at(-f.len * 0.45, -1.5), at(0, -2.2)], f.i % 2 ? "#ffd27a" : "#fff0c4");
+  ctx.globalAlpha = before;
+}
+function drawThrownFeather(p) {
+  const f = p.feather, left = Math.max(0, 1 - (p.dist - p.start) / 80), to = Math.atan2(p.dy, p.dx);
+  const x = p.x + f.x * left, y = p.y + f.y * left;
+  drawGlow(x, Y(y), 24, "#ff6a2a", 0.25);
+  paintFeather({ x, y, a: to + angleGap(f.a, to) * left, len: f.len, z: shot.height + (f.z - shot.height) * left, i: f.i, hot: 1 });
+}
 function boulderAt(e, i, t = e) {
   const a = turning() * 1.3 + i * Math.PI * 2 / partList.colossus.boulders.count, r = (classOf(e).size || 34) * 0.5 + 30;
   return { x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r };

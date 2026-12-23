@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.44.0 (2026-12-23)
+
+- **Phoenix is new**: the wings are now ten real spines of molten stone. When an enemy comes close, all ten shoot out of the wings in a fan and set whoever they hit on fire. Your tank is then without wings, and the spines grow back one by one within 7 seconds.
+- Removed: the second life of the Phoenix. A knock out is a knock out again, for everyone. It won 90 percent of simulated duels for a Shotgun; the spines win 59.
+- Spines can be dodged, bent away by a Tempest and stopped by a shield like any other shot. They leave bots alone that did nothing, and strike shapes only while you shoot.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.43.0 (2026-12-23)
 
 - New: **level 100**. The highest level is now 100 instead of 90, and there the element you chose at level 40 grows by itself into a real piece of your tank with a passive skill. No new key, nothing to press. All classes have the same four:

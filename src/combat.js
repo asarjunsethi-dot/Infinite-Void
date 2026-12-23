@@ -143,7 +143,7 @@ function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = fals
   if (left < amount) popup(player, Math.round(amount - left), "#8fd3ff");
   if (!graze && left - through >= 0.5) popup(player, Math.round(left - through), ICE);
   if (through >= 0.5) popup(player, Math.round(through), "#ff8a7a");
-  if (player.hp <= 0 && !riseAgain()) knockOut(byId); // with the wings of a Phoenix it is not over yet
+  if (player.hp <= 0) knockOut(byId);
   sendStateNow();
 }
 

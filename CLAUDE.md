@@ -46,7 +46,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65), `masters` (level 90), `awakened` (level 100) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/masters.js` | Master forms at level 90: `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
-| `src/awaken.js` | Awakened elements at level 100: Phoenix (`riseAgain`), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
+| `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -266,11 +266,13 @@ Current version: see the top entry of `CHANGELOG.md`.
   My choices: the same four for every class, because the elements were asked as one set; strength per class through `fit`, as with elements. Boulders spare calm bots and attack shapes only while you
   shoot, like Quake. Plates that break in one hit chill once, or a heavy hit would freeze everybody. Shots bend in pieces of 12 units (`BEND_STEP`), or the bend would depend on the frame rate.
   The game of the one who is shot at decides whether a bent shot hits them, as with every shot, but every game draws it, so all must bend it the same way.
+- 0.44.0 (asked by the user): Phoenix shoots the ten spines its wings are made of, instead of the second life of 0.43.0, which was removed whole. My choices: all ten at once in a fan at whoever is nearest, and only with full wings.
+  Its reach (`near`) decides its strength, not its damage: at 200 units a Normal gained nothing in simulation whatever the damage.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-15`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-16`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -401,16 +403,17 @@ Current version: see the top entry of `CHANGELOG.md`.
   the headers and the fingerprint. 0.42.1: the same seed and walk before and after at 2560 by 1440 with the processor slowed twice (worst frame 258 to 46 ms, 3217 to 912 pictures painted), without a graphics
   card; not measured on the computer of the user. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
 
-- 2026-12-23 (0.43.0): two players in local mode: 22 checks of the four forms (returning once a minute, every two minutes with a Shotgun, plates first, frost, boulders by themselves, 49 of 49 shots hit without Tempest and 35 with it, the same at 20 and
+- 2026-12-23 (0.43.0): two players in local mode: 22 checks of the four forms (the second life, gone since, plates first, frost, boulders by themselves, 49 of 49 shots hit without Tempest and 35 with it, the same at 20 and
   240 frames, forged messages, the climb to 100). All 64 builds at level 100 firing while a second player watches. Boulders, frost and the blast on bots. The four forms picked by mouse and emulated touch. The tree at 14 mouse
   and 12 touch sizes with and without tester tools. Real server (test channel, two browsers, with the headers): all four forms seen, Phoenix, Glacier and Colossus felt by the other. Painting one tank took 0.3 ms more
   on average without a graphics card (1.4 to 1.7). Chromium only, no real phone or Safari. Sound checked to run, not listened to.
 
+- 2026-12-23 (0.44.0): local mode, two players: ten spines leave at once, burn, both agree on health, grow back at the same pace for both, wait while nobody is near; forged messages (100 at once give one burst, with limited damage); a knock out at 100
+  is real; the other three forms again; all 64 builds; bots; the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): all four forms. Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
 
-- Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 74, 70, 74, 90; Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63. Phoenix on a Shotgun is too strong in
-  a duel of equals. Less health or a weaker blast changes nothing (88 to 90 in four versions), because it swallows one whole volley; so only a price elsewhere would (inferred, not tried).
-  The user chose a longer wait instead (`rest` in `classes.js`: 120 seconds, the others 60). It makes the second life rarer, but a single duel stays the same.
+- Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 65, 63, 49, 59 (0.44.0); Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63.
 - How long the climb from 90 to 100 takes is not measured.
 
 - Security, still open: anyone can send messages with the id of another player, and change their own health, place and speed; 40 invented players can fill the arena for others; the channel

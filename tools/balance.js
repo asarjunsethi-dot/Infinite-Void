@@ -12,8 +12,8 @@ const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math })
 for (const file of ["classes.js", "parts.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, riseWait } =
-  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, riseWait })", game);
+const { classList, partList, statList, formOf, seekReach, masters, awakenedFit } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -42,11 +42,10 @@ function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
   return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
-    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], riseAt: 0, safeTill: -9, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
+    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
 }
 
 function hurt(e, amount, now, foe, through) {
-  if (now < e.safeTill) return;
   if (e.guard > 0 && e.has("shield") && !through) {
     const full = e.c.guard * e.t.health, taken = Math.min(amount, e.guard * full);
     e.guard -= taken / full;
@@ -73,15 +72,6 @@ function hurt(e, amount, now, foe, through) {
   }
   e.hp -= amount;
   e.hurtAt = now;
-  if (e.hp <= 0 && e.has("phoenix") && now >= e.riseAt) { // as riseAgain in awaken.js
-    const k = partList.phoenix.rise, far = Math.max(0, Math.hypot(foe.x - e.x, foe.y - e.y) - foe.c.radius);
-    e.riseAt = now + riseWait(e.c);
-    e.hp = e.t.health * k.health * awakenedFit(e.c, "phoenix");
-    e.safeTill = now + e.t.rate / 2; // the short shield ends with the next shot
-    e.venom = [];
-    e.heldTill = e.stunTill = e.coldTill = e.numbTill = -9;
-    if (far < k.size) { burn(foe, k.damage * e.gain * partList.flame.burn.part, partList.flame.burn.time, now); hurt(foe, k.damage * e.gain * (1 - 0.5 * far / k.size), now, e); }
-  }
 }
 function addFrost(o, part, now) {
   if (now <= o.thawTill) return;
@@ -126,6 +116,11 @@ function land(p, o, now, shots) {
     const times = partList.colossus.boulders.push * 3.5;
     hurt(o, amount, now, e);
     o.sx += p.dx * times; o.sy += p.dy * times;
+    return;
+  }
+  if (p.feather) {
+    hurt(o, amount, now, e);
+    burn(o, amount * partList.flame.burn.part, partList.flame.burn.time, now);
     return;
   }
   if (p.quill) {
@@ -279,6 +274,11 @@ function duel(buildA, buildB, skill) {
         const k = partList.glacier.plates;
         e.crack = Math.max(0, e.crack - DT / k.wait);
         if (e.plates < k.count && now > e.plateAt) { e.plates++; e.plateAt = now + k.wait; }
+      }
+      if (e.has("phoenix") && now > e.featherAt && d - o.c.radius < partList.phoenix.feathers.near) {
+        const k = partList.phoenix.feathers, middle = lead(k.speed, 0.05);
+        e.featherAt = now + k.count * k.grow;
+        for (let i = 0; i < k.count; i++) shoot(e, middle + ((i + 0.5) / k.count - 0.5) * 2 * k.cone, { damage: k.damage * awakenedFit(e.c, "phoenix") * e.gain, speed: k.speed, range: k.range, feather: true }, 24);
       }
       if (e.has("colossus")) {
         const k = partList.colossus.boulders;

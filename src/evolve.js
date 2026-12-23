@@ -26,7 +26,7 @@ function evolve(choice) {
 }
 // Nothing goes off before the other players have heard of the new part, or their games would ignore it
 function settleIn() {
-  for (const key of ["iceAt", "rocketAt", "quakeAt", "salvoAt", "mirrorAt", "quillAt", "riseAt", "throwAt"]) own[key] = Math.max(own[key], time + 0.5);
+  for (const key of ["iceAt", "rocketAt", "quakeAt", "salvoAt", "mirrorAt", "quillAt", "featherAt", "throwAt"]) own[key] = Math.max(own[key], time + 0.5);
   sendStateNow();
 }
 
@@ -543,6 +543,7 @@ function hitDamage(p, e) {
 function landed(p, e, amount) {
   if (p.shard) { embed(p, e, amount); return; }
   if (p.boulder) { boulderLanded(p, e); return; }
+  if (p.feather) { elementLanded(p, e, amount); return; }
   if (!p.parts) return;
   masterLanded(p, e, amount);
   if (p.element) elementLanded(p, e, amount);

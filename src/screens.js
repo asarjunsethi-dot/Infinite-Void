@@ -158,6 +158,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.44", "The wings of a Phoenix shoot their spines at enemies"],
   ["0.43", "Elements awaken at level 100, with skills that work by themselves"],
   ["0.42", "Smoother, and safer against cheaters"],
   ["0.41", "A clear new look for every screen"],
