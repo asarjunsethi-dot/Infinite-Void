@@ -14,25 +14,28 @@ const reachedTop = () => phase === "play" && !player.dead && player.ship === nul
 const canAscend = () => reachedTop() && build.points === 0 && !isTester();
 // For the pictures on the page
 const shipModel = (ship, turn = 0) => ({ ship, halo: true, angle: 0.55 + turn });
-const ascent = { sureUntil: 0, told: false };
+const ascent = { sureUntil: 0, asked: null, told: false };
 const surely = () => time < ascent.sureUntil;
 
+// Your element grows into its ship at level 150. A ship you have earned before stays yours: the skill tree offers it at any level
+const mayAscend = (i) => phase === "play" && !player.dead && player.ship === null && ((reachedTop() && player.evo[2] === i) || profile.ships.includes(i));
 // There is no way back in this life, so the first press only asks
-function askAscend() {
-  if (!canAscend() || input.help) return;
-  if (!surely()) { ascent.sureUntil = time + 4; toggleUpgrades(true); return; }
-  ascend(player.evo[2]);
+function askAscend(i) {
+  if (!mayAscend(i)) return;
+  if (!surely() || ascent.asked !== i) { Object.assign(ascent, { sureUntil: time + 4, asked: i }); if (!input.help) toggleUpgrades(true); return; }
+  ascend(i);
 }
-function ascend(el) {
-  player.ship = el;
-  if (profile.ships.includes(el)) { chooseShip(el); } // the title offers it first from now on
+function ascend(i) {
+  player.past = [...player.evo]; // for the skill tree: the way that led here
+  player.ship = i;
   ascent.sureUntil = 0;
+  toggleTree(false);
   setLevel(1); // no parts, points or stats are left
   freshShip(player);
   player.hp = tune.health;
   player.shieldUntil = time + 3; // a moment to look around
   showAscent(player);
-  showBanner(shipList[el].name, 4);
+  showBanner(shipList[i].name, 4);
   sendStateNow();
 }
 function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = 0; e.heatOn = null; }
@@ -48,12 +51,12 @@ function showAscent(e) {
   playSound("ascend", ...(e === player ? [] : [e.x, e.y]));
 }
 
-// Reaching level 150 is remembered for good (screens.js): from then on the title offers this ship
+// Reaching level 150 is remembered for good (profile.ships in screens.js)
 function updateAscension() {
   if (!reachedTop()) { ascent.told = false; return; }
   if (ascent.told) return;
   ascent.told = true;
-  unlockShip(player.evo[2]);
+  if (!profile.ships.includes(player.evo[2])) { profile.ships.push(player.evo[2]); applyProfile(); }
   showBanner("Ascension unlocked", 6);
   ring(player.x, player.y, "#ffffff", 200, 1.2);
   playSound("ascend");

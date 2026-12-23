@@ -71,9 +71,12 @@
 
 /* ---------- Skill tree: the picture and what it does on one side, names large enough for a thumb on the other ---------- */
 .mobile #tree { padding: calc(8px + var(--t)) calc(16px + var(--r)) calc(44px + var(--b)) calc(52px + var(--l)); pointer-events: auto; touch-action: none; }
-.mobile #tree > div { width: min(820px, 100%); grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); align-items: center; }
-.mobile #treeInfo { grid-column: 1; grid-row: 1 / span 14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; box-sizing: border-box; padding-right: 16px; }
-.mobile #tree canvas { height: min(120px, 32vh); }
+.mobile #tree > div { width: min(820px, 100%); height: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 4fr); grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; }
+.mobile #tree > div > :not(#treeInfo) { grid-column: 2; }
+.mobile #tree #treeRows { grid-row: 2; align-self: center; max-height: 100%; touch-action: pan-y; overscroll-behavior: contain; }
+.mobile #tree #treeMore { grid-row: 3; margin: 0; }
+.mobile #treeInfo { grid-column: 1; grid-row: 1 / 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; box-sizing: border-box; padding-right: 16px; }
+.mobile #treeInfo canvas { height: min(120px, 32vh); }
 .mobile #treeNote { margin: 0; min-height: 40px; font-size: 14px; }
 .mobile #treeNote em:not(:empty) { display: block; margin: 0; }
 .mobile #tree button:not(.go) { min-height: 36px; min-width: 44px; padding: 0 4px; font-size: 14px; pointer-events: auto; }
@@ -116,11 +119,11 @@
   .mobile #points { align-self: flex-start; margin-left: 4px; padding: 4px 12px; } /* the leaderboard is on the right */
   .mobile #bars { width: min(260px, 60vw); }
   .mobile #tree { padding-left: 16px; padding-top: calc(56px + var(--t)); }
-  .mobile #tree > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mobile #tree > div { height: auto; display: flex; }
   .mobile #treeInfo { display: contents; }
   .mobile #tree button:not(.go) { min-height: 44px; font-size: 13px; }
   .mobile #treeNote { margin-top: 12px; }
-  .mobile #treePick { grid-column: span 4; order: 2; margin-top: 8px; width: 100%; height: 52px; }
+  .mobile #treePick { order: 2; margin-top: 8px; width: 100%; height: 52px; }
 }
 /* Tall enough for large tanks, two by two */
 @media (orientation: portrait) and (min-height: 700px) and (max-width: 600px) {
@@ -164,6 +167,10 @@
   .mobile #customDone { grid-column: 1 / 3; }
 }
 @media (max-height: 340px) {
+  .mobile #treeInfo { gap: 2px; }
+  .mobile #treeInfo canvas { height: 74px; }
+  .mobile #treeNote { font-size: 12px; line-height: 16px; }
+  .mobile #tree #treePick { height: 40px; }
   .mobile .row { min-height: 36px; }
   .mobile .slider { height: 36px; }
   .mobile .choice label { padding-block: 8px; }
@@ -180,8 +187,6 @@
 @media (orientation: landscape) and (max-height: 440px) {
   .mobile.testing:has(#tree.open) #dock { visibility: hidden; }
   .mobile.testing #tree { padding-bottom: 8px; }
-  .mobile.testing #tree button:not(.go) { min-height: min(36px, (100vh - 96px - var(--t) - var(--b)) / 8); }
-  .mobile.testing .wires { height: 12px; }
 }
 /* Short and upright: messages stand above your tank, where the thumbs leave no room below it */
 @media (orientation: portrait) and (max-height: 680px) {
@@ -199,10 +204,9 @@
   .mobile:has(#evolve.open) #messages { display: none; }
   .mobile:has(#tree.open) #dock { visibility: hidden; }
   .mobile #tree { padding-top: calc(48px + var(--t)); padding-bottom: 8px; }
-  .mobile #tree canvas { height: 76px; }
+  .mobile #treeInfo canvas { height: 68px; }
   .mobile #tree button:not(.go) { min-height: 36px; }
   .mobile #treeNote { margin-top: 6px; }
-  .mobile #treePick { margin-top: 4px; height: 44px; }
+  .mobile #treePick { margin-top: 8px; height: 44px; }
+  .mobile #treeNote { font-size: 13px; line-height: 18px; }
 }
-@media (max-width: 600px) { .mobile.testing #tree #testClasses button { min-height: 21px; } }
-@media (min-width: 601px) and (max-width: 800px) { .mobile.testing #tree #testClasses button { min-width: 0; padding: 0; font-size: 10.5px; } }
