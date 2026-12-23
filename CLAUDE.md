@@ -271,6 +271,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.44.0 (asked by the user): Phoenix shoots the ten spines its wings are made of, instead of the second life of 0.43.0, which was removed whole. My choices: all ten at once in a fan at whoever is nearest, and only with full wings.
   Its reach (`near`) decides its strength, not its damage: at 200 units a Normal gained nothing in simulation whatever the damage.
 - 0.45.0: other players believe no part before its level (`EVOLVE_AT` in `net.js`), so a change of these levels needs a new channel. `tools/balance.js` reads the levels, but its stat points per stage (`early`, `even`) are written by hand.
+- 0.46.0 (asked by the user): automatic parts attack the enemy you aim at first (`AIM_CONE`, about 17 degrees; of several, the one at the cursor), then the nearest enemy, then shapes in the same order (`autoTarget`). My choices: both Twin turrets take an
+  enemy you aim at and split only otherwise; shooting right at a calm bot counts as meant (`provoked`), so parts join in; on touch, walking is no aim. Phoenix and Colossus are kept for enemies (`saveForFoes`): never used on a shape while an enemy is
+  within 650. The wide arcs and the rising loops of Tempest were removed at the user's request; the ring close to the tank is the aura of every element and stayed.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
@@ -416,6 +419,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-23 (0.45.0): local mode: all four classes climbed from 1 to 100 level by level, evolving exactly at 5, 15, 30, 50, 75, 100 with the experience above; what others believe one level before and at each stage; a knock out at 100 (level 50, four stages
   back); all 64 builds; the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): four full builds seen. A newcomer hurts nobody for a second, so an attack test under load must wait longer than that. Chromium only.
+
+- 2026-12-23 (0.46.0): local mode: which target is chosen in 17 situations (mouse and touch), fights with two real bots, the enemy aimed at further away than one behind the tank: Phoenix, Colossus, turrets and drones all hurt the one aimed at. All 64 builds, two players,
+  bots, tester tools by mouse and emulated touch, the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): all four awakened forms. Chromium only, no real phone or Safari.
 
 ## Open items
 

@@ -45,20 +45,44 @@ function showEvolution(e, colors) {
 }
 
 // ---------- Targets ----------
-// The nearest thing an automatic part may attack: a player in range always comes first, then a shape.
-// other: a target, or several, to leave to someone else. people: never a shape
+// What an automatic part attacks, in this order: the enemy you aim at, the nearest enemy, the shape you aim at, the
+// nearest shape. other: a target, or several, to leave to someone else. people: never a shape
+const AIM_CONE = 0.3; // radians beside your aim that still count as aiming at someone
 const fairGame = (r) => !r.dead && !r.hidden && !r.shield && (r.npc ? r.mood > 0 || r.mine > 0 : !player.rookie); // calm bots are not provoked
+// Shooting right at a calm bot is meant, so the parts may join in
+const provoked = (r) => r.npc && !r.dead && !r.hidden && !r.shield && time - player.lastShot < 1.5 && besideAim(r) === 0;
+// How far beside your aim something is, in radians: 0 when the line of fire touches it
+function besideAim(e) {
+  const x = e.x - player.x, y = e.y - player.y;
+  return Math.max(0, Math.abs(angleGap(Math.atan2(y, x), player.angle)) - Math.atan2(e.radius || combat.radius, Math.hypot(x, y)));
+}
+// Without a thumb on the stick the tank only looks where it goes, which is no aim
+const aimedAt = (e) => (!input.touch || thumbs.busy || time - player.lastShot < 1) && besideAim(e) <= AIM_CONE;
 function autoTarget(range, other, people) {
-  let best = null, nearest = range;
-  const consider = (e) => {
-    if (e === other || other?.includes?.(e)) return;
-    const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
-    if (d < nearest) { nearest = d; best = e; }
+  const at = input.touch ? null : screenToWorld(mouse.x, mouse.y, shot.height);
+  const pick = (list, fits) => {
+    let near = null, nearest = range, aimed = null, closest = Infinity;
+    for (const e of list) {
+      if (e === other || other?.includes?.(e) || !fits(e)) continue;
+      const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
+      if (d >= range) continue;
+      if (d < nearest) { nearest = d; near = e; }
+      if (!aimedAt(e)) continue;
+      const off = at ? Math.hypot(e.x - at.x, e.y - at.y) : besideAim(e); // of several in that direction, the one at the cursor
+      if (off < closest) { closest = off; aimed = e; }
+    }
+    return aimed || near;
   };
-  for (const r of foes()) if (fairGame(r)) consider(r);
-  if (best || people || time - own.awakeAt > IDLE) return best;
-  for (const s of shapes) if (standing(s)) consider(s);
-  return best;
+  const foe = pick(foes(), (r) => fairGame(r) || provoked(r));
+  if (foe || people || time - own.awakeAt > IDLE) return foe;
+  return pick(shapes, standing);
+}
+// For skills that take long to come back: shapes only while you shoot, and never while an enemy is about
+const FOE_ABOUT = 650; // about half a screen
+function saveForFoes(range) {
+  const foe = autoTarget(range, null, true);
+  if (foe || time - player.lastShot > 1.5 || foes().some((r) => fairGame(r) && Math.hypot(r.x - player.x, r.y - player.y) < FOE_ABOUT)) return foe;
+  return autoTarget(range);
 }
 
 // Damage from one of your own parts, on anything but yourself. (dx, dy) is the way it was pushed
@@ -117,8 +141,9 @@ function updateTurrets() {
   const gun = partList.turret.gun, first = !hasPart(player, "turret") || player.hidden ? null : autoTarget(gun.range - 10);
   gunsOf(player).forEach((house, i) => {
     let target = first;
-    // The second one takes another target when there is one, but never a shape while there is someone to fight
-    if (i && first) { const other = autoTarget(gun.range - 10, first); if (other && (!other.kind || first.kind)) target = other; }
+    // Both attack an enemy you aim at. Otherwise the second one takes another target when there is one, but never a
+    // shape while there is someone to fight
+    if (i && first && (first.kind || !aimedAt(first))) { const other = autoTarget(gun.range - 10, first); if (other && (!other.kind || first.kind)) target = other; }
     house.busy = !!target;
     house.angle = target ? leadAngle(target, gun.pellet) : player.angle;
     if (!target || time < own.gunAt[i]) return;
