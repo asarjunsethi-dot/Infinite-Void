@@ -82,7 +82,7 @@ const partList = {
     change: { pellet: 1.2, damage: 1.06 }, wind: { speed: 180, fade: 3.5, most: 460 } }, // extra speed while you shoot and move away from your aim
 
   // Final forms, the fourth evolution. The first part stays and gains this
-  twin: { name: "Twin turrets", line: "A second turret with a target of its own", cost: "" },
+  twin: { name: "Twin turrets", line: "A second turret, and both attack whoever you aim at", cost: "" },
   hydro: { name: "Hydro boost", line: "Full speed on water, and faster on land", cost: "",
     change: { speed: 1.04 } },
   saw: { name: "Spinning saw", line: "A blade in your hull cuts whatever is near", cost: "",

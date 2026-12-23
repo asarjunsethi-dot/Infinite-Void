@@ -1,6 +1,6 @@
 // Awakened elements, the sixth evolution: what the element grows into. Each is a real piece of the tank with a skill
 // that works by itself, without a key:
-//   phoenix   (fire)   wings of ten molten spines: they shoot out at who comes close, burn and grow back
+//   phoenix   (fire)   wings of ten molten spines: they shoot at enemies, burn and grow back
 //   glacier   (water)  plates of ice around the hull: they take damage first, and each one that breaks chills who is near
 //   colossus  (earth)  boulders circling the tank: they throw themselves at enemies and split
 //   tempest   (air)    turbines on the corners: shots of others bend away from the tank
@@ -41,8 +41,8 @@ function updateFeathers() {
   const k = partList.phoenix.feathers;
   player.ward = Math.max(0, Math.min(1, 1 - (own.featherAt - time) / (k.count * k.grow)));
   if (player.ward < 1 || player.hidden) return;
-  const target = autoTarget(k.near);
-  if (!target || (target.kind && time - player.lastShot > 1.5)) return; // on shapes only while you shoot too, like Quake
+  const target = saveForFoes(k.near);
+  if (!target) return;
   const angle = leadAngle(target, k.speed), damage = k.damage * fitAwake(player, "phoenix") * powerGain();
   sendAwakened("phoenix", { a: +angle.toFixed(3), m: +damage.toFixed(2) });
   flingWings(player, net.id, angle, damage);
@@ -113,8 +113,8 @@ function updateBoulders() {
   if (own.rocks < k.count && time > own.rockAt) { own.rocks++; own.rockAt = time + k.wait; }
   player.ward = Math.min(1, (own.rocks + (own.rocks < k.count ? Math.max(0, 1 - (own.rockAt - time) / k.wait) * 0.9 : 0)) / k.count);
   if (!own.rocks || player.hidden || time < own.throwAt) return;
-  const target = autoTarget(k.near);
-  if (!target || (target.kind && time - player.lastShot > 1.5)) return; // on shapes only while you shoot too, like Quake
+  const target = saveForFoes(k.near);
+  if (!target) return;
   if (own.rocks === k.count) own.rockAt = time + k.wait;
   own.rocks--;
   own.throwAt = time + k.apart;
@@ -175,29 +175,6 @@ function updateAwakened(dt) {
   if (hasPart(player, "phoenix")) updateFeathers();
   if (hasPart(player, "glacier")) growIce(dt);
   if (hasPart(player, "colossus")) updateBoulders();
-}
-
-// ---------- On the floor ----------
-function drawAwakenedFloor() {
-  // The wind of a Tempest: broken arcs that turn, out to where shots begin to bend
-  for (const e of storms) {
-    const { reach } = partList.tempest.veer, now = turning();
-    if (!nearCamera(e.x, e.y, reach) || (e !== player && !canSee(e))) continue;
-    ctx.strokeStyle = "#b8f0e2";
-    ctx.lineCap = "round";
-    for (const [part, count, long, speed, wide, alpha] of [[1, 5, 0.5, 0.9, 1.6, 0.3], [0.8, 4, 0.7, 1.5, 2.2, 0.22], [0.6, 3, 0.8, 2.3, 3, 0.16]]) {
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = wide;
-      ctx.beginPath();
-      for (let i = 0; i < count; i++) {
-        const a = now * speed + i * Math.PI * 2 / count, r = reach * part;
-        ctx.moveTo(e.x + Math.cos(a) * r, Y(e.y + Math.sin(a) * r));
-        ctx.ellipse(e.x, Y(e.y), r, r * TILT, 0, a, a + long);
-      }
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
 }
 
 // ---------- On the tank ----------
@@ -266,16 +243,6 @@ const awakenedLook = {
         for (let k = 0; k < 3; k++) { const b = spin + k * Math.PI * 2 / 3; ctx.moveTo(x, y + lift); ctx.lineTo(x + Math.cos(b) * 7.4, y + lift + Math.sin(b) * 7.4 * TILT); }
         ctx.stroke();
       }
-      // A thread of wind rises from each
-      ctx.strokeStyle = "#e2fbf4";
-      const before = ctx.globalAlpha;
-      for (let k = 0; k < 2; k++) {
-        const up = (now * 1.4 + k / 2 + i * 0.3) % 1;
-        ctx.globalAlpha = before * 0.55 * (1 - up);
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(x, y - up * 20, 5 + 6 * up, (5 + 6 * up) * TILT, 0, up * 8 + i, up * 8 + i + 3.8); ctx.stroke();
-      }
-      ctx.globalAlpha = before;
     }
   },
 };

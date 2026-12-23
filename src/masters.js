@@ -233,7 +233,7 @@ function receiveMaster(r, id, d) {
 }
 
 // ---------- Normal ----------
-// Drone swarm: the enemy you point at comes first, then whoever is nearest
+// Drone swarm: the enemy you point at comes first, from further away than for other parts, then as in autoTarget
 function droneTarget(k) {
   const hive = masterOf(player, "drones")?.hive;
   if (!hive) return autoTarget(k.range);

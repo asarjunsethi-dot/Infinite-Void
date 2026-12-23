@@ -2,6 +2,14 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.46.0 (2026-12-23)
+
+- **Parts attack where you aim**: turrets, drones, rockets, quills, the energy core and the forms of level 100 go for the enemy you aim at first, then for the nearest enemy, and only then for shapes. With several enemies in that direction, the one closest to your cursor counts.
+- **Twin turrets** both attack an enemy you aim at. They only split up when you aim at nobody.
+- **Phoenix and Colossus are kept for enemies**: they are never spent on a shape while an enemy is within about half a screen.
+- If you shoot right at a calm bot, your parts now join in. Bots you do not aim at are still left alone.
+- **Tempest**: the wide circling lines on the floor and the small loops above the turbines are gone. The skill itself did not change.
+
 ## 0.45.0 (2026-12-23)
 
 - **New levels to evolve**: 5, 15, 30, 50, 75 and 100, instead of 10, 25, 40, 65, 90 and 100. The start is fast, and each step is longer than the one before.

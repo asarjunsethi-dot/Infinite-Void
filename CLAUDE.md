@@ -82,6 +82,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
+| `design/ascension.html` | Designs of the planned Ascension, a page of its own. Not part of the game |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -130,6 +131,23 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
+
+## Ascension plan (asked by the user on 2026-12-23, NOT built: the user wants to approve the designs first)
+
+- Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
+  and a new skill tree with four skills that follow class and element.
+- The designs are in `design/ascension.html` (moving previews of the 4 ships, 16 attacks and the skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
+- My proposals, not yet approved: 1500 experience for every level after 100; ascending is a button at 150; skills at 5, 15, 30, 60, all without keys; ships climb to 100; a new ship equals a tank of about level 30; knocked out keeps
+  the ship; ascending is saved in the browser for good.
+- Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs of rock), Air Zephyr (Thunder, one forked bolt). The user asked for better
+  lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
+- Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
+  Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
+- The user first asked to "make ascendents normal class for each class of tank", then (newest) for unique attacks for each class. So the class decides the attack and the skill of level 15, the element decides the ship, and all ships
+  have one size. Sixteen attacks (Fire, Water, Earth, Air): Normal Sunbeam, Water pump, Rift, Thunder; Tank Furnace, Tidal wave, Boulder, Thunderclap; Sniper Comet, Ice lance, Obelisk, Skylance; Shotgun Cluster, Bubble burst, Shrapnel, Arc web.
+  Comet is round everywhere (ball, tail, embers), asked by the user.
+  The twelve new ones and their names are my proposals. In the page they are the table `A` (name, text, length, best moment, function).
+- Level 60 at the user's request: Maelstrom became Hailstorm, Thunderhead became Static charge (no cloud, no rain), Daybreak was redrawn (a sun half sunk into the floor). The level 5 skill of Air is called Sparks now, because Static was taken.
 
 ## Decisions already made (and why)
 
@@ -271,6 +289,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.44.0 (asked by the user): Phoenix shoots the ten spines its wings are made of, instead of the second life of 0.43.0, which was removed whole. My choices: all ten at once in a fan at whoever is nearest, and only with full wings.
   Its reach (`near`) decides its strength, not its damage: at 200 units a Normal gained nothing in simulation whatever the damage.
 - 0.45.0: other players believe no part before its level (`EVOLVE_AT` in `net.js`), so a change of these levels needs a new channel. `tools/balance.js` reads the levels, but its stat points per stage (`early`, `even`) are written by hand.
+- 0.46.0 (asked by the user): automatic parts attack the enemy you aim at first (`AIM_CONE`, about 17 degrees; of several, the one at the cursor), then the nearest enemy, then shapes in the same order (`autoTarget`). My choices: both Twin turrets take an
+  enemy you aim at and split only otherwise; shooting right at a calm bot counts as meant (`provoked`), so parts join in; on touch, walking is no aim. Phoenix and Colossus are kept for enemies (`saveForFoes`): never used on a shape while an enemy is
+  within 650. The wide arcs and the rising loops of Tempest were removed at the user's request; the ring close to the tank is the aura of every element and stayed.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
@@ -416,6 +437,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-23 (0.45.0): local mode: all four classes climbed from 1 to 100 level by level, evolving exactly at 5, 15, 30, 50, 75, 100 with the experience above; what others believe one level before and at each stage; a knock out at 100 (level 50, four stages
   back); all 64 builds; the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): four full builds seen. A newcomer hurts nobody for a second, so an attack test under load must wait longer than that. Chromium only.
+
+- 2026-12-23 (0.46.0): local mode: which target is chosen in 17 situations (mouse and touch), fights with two real bots, the enemy aimed at further away than one behind the tank: Phoenix, Colossus, turrets and drones all hurt the one aimed at. All 64 builds, two players,
+  bots, tester tools by mouse and emulated touch, the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): all four awakened forms. Chromium only, no real phone or Safari.
 
 ## Open items
 
