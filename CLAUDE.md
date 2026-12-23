@@ -49,7 +49,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
-| `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charging`) |
+| `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -173,8 +173,11 @@ Current version: see the top entry of `CHANGELOG.md`.
     every attack like the Snipers, better tanks, better Shotgun and Tank attacks, and Air "too cluttered". Rule learned: **one clear shape per attack**, few cubes, no branches, frames or whirlwinds. My choices: only the Shotguns of the Ascendants
     lost range, not the plain class; Furnace gathers first and then flows by itself (`fuel`), still aimed by the player; the Comet is a cut block that rolls, though it was once asked to be round; the hitbox shrank with the picture.
     **Then asked: "keep the beams for all elemental attacks like how they were before".** My reading: Sunbeam and Skylance look exactly as in 0.49.1, Water pump is a thinner Skylance in blue (asked by the user right after; it still hits as wide as before), and Sunbeam and Water pump flow while held, without a charge (`held` in `shipList`, `holdBeam`). Do not redraw the beams from blocks again.
-    0.50.1: the user asked for the old Thunder of Zephyr back ("convert zephyr thunder back to that old beam"), so it looks as in 0.49.1, charge included (`strikeBolt`, `charging`). Only Arc web still has the plain lightning (`zig`).
-    Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `zig`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
+    0.50.1: the user asked for the old Thunder of Zephyr back ("convert zephyr thunder back to that old beam"), so it looks as in 0.49.1, charge included (`strikeBolt`, `charging`).
+    0.50.2, asked by the user: no ball while charging (`charge` in `strikes.js`; the light of the muzzle shows it), and **no flat shapes on the floor under attacks**: no cones, tracks, tiles or circles, so never add one to a new attack. My choices: Comet, Boulder and the Ice lance still gather, because
+    they are not in the user's list and their ball or spear is the shot itself; Skylance keeps its aiming lines; the warning of Obelisk became eight blocks, because without any nobody could step aside; Thunder keeps the light and cracks where it strikes, asked back one message before; small shadows stay.
+    Cyclone is a front in steps, Arc web a net of glowing bolts (`bolt`, `arc`). `zig`, the plain lightning, is gone.
+    Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `bolt`, `arc`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
   - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -500,6 +503,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Chromium only, no real phone or Safari. Sound not listened to.
 
 - 2026-12-23 (0.50.1): Thunder compared with 0.49.1 in pictures, with and without a target; two players in local mode and on the real server (test channel) agree on health. Chromium only.
+
+- 2026-12-23 (0.50.2): all sixteen attacks looked at, Cyclone and Arc web from three directions; all sixteen between two players in local mode, both agree on health; the same damage at 20, 60 and 240 frames; taps on an emulated phone for six; three players changing tanks; real server (test channel): Thunderclap, Arc web, Rift, Obelisk. Chromium only.
 
 ## Open items
 

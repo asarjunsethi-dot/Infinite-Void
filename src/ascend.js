@@ -374,7 +374,6 @@ function drawShipFloor() {
     shipArt.halo(e.ship, e.x, e.y, 1 - (1 - grown) ** 2, e === player ? playerAlpha : e.hidden ? 0.6 : 1);
   }
   for (const b of thunders) if (nearCamera(b.tx, b.ty, 100)) shipArt.boltFloor(b);
-  for (const e of sailors()) if (shipOf(e).jet?.cone && e.jet > 0 && nearCamera(e.x, e.y, 300)) strikeArt.furnaceFloor(e);
   drawStrikes("floor");
 }
 // Above everything that stands
