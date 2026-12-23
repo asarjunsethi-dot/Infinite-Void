@@ -452,18 +452,9 @@ const shipArt = (() => {
     });
     faded(alpha, () => poly([...left, ...right], color));
   }
-  // Lightning cut out of one plate: a few long straight pieces with sharp corners, thinner toward its end, and a darker side
-  // below it. No branches and no glow, or several of them become a tangle
-  function zig(p, q, w, seed, alpha = 1) {
-    const far = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = Math.max(3, Math.round(far / 64)), nx = -(q[1] - p[1]) / far, ny = (q[0] - p[0]) / far;
-    const pts = Array.from({ length: n + 1 }, (_, i) => { const k = i / n, d = i && i < n ? (i % 2 ? 1 : -1) * Math.min(19, far * 0.1) * (0.6 + 0.4 * rnd(seed + i * 3)) : 0; return [p[0] + (q[0] - p[0]) * k + nx * d, p[1] + (q[1] - p[1]) * k + ny * d]; });
-    const deep = Math.max(2, w * 0.7);
-    ribbon(pts.map(([x, y]) => [x, y + deep]), w * 1.3, w * 0.7, "#5f9c90", alpha);
-    ribbon(pts, w * 1.3, w * 0.7, "#c4efe5", alpha);
-    ribbon(pts, w * 0.6, w * 0.3, "#ffffff", alpha);
-  }
   const AIR = [{ top: "#ffffff", side: "#b5dcd3" }, { top: "#d8f5ee", side: "#7fb8ab" }, { top: "#a9ddd1", side: "#5f9c90" }]; // as the tanks of air
   // Thunder of Zephyr: one jagged bolt of light with branches (the look the user asked back)
+  const LAYERS = [[4.6, "#4fc9b4", 0.22], [2.3, "#8ff0dc", 0.6], [1, "#ffffff", 1]];
   function strikeBolt(p, q, w, seed, alpha) {
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]), main = jag(p, q, seed, d * 0.13), arms = [];
     for (const k of [3, 6, 9, 12]) {
@@ -471,10 +462,15 @@ const shipArt = (() => {
       const dir = Math.atan2(b[1] - a[1], b[0] - a[0]) + (rnd(seed + k) > 0.5 ? 1 : -1) * (0.5 + 0.4 * rnd(seed + k * 2));
       arms.push(jag(a, [a[0] + Math.cos(dir) * l, a[1] + Math.sin(dir) * l], seed + k * 31, l * 0.16));
     }
-    for (const [f, c, a] of [[4.6, "#4fc9b4", 0.22], [2.3, "#8ff0dc", 0.6], [1, "#ffffff", 1]]) {
+    for (const [f, c, a] of LAYERS) {
       for (const m of arms) ribbon(m, w * f * 0.5, 0, c, alpha * a);
       ribbon(main, w * f, w * f * 0.65, c, alpha * a);
     }
+  }
+  // The same without branches, for attacks that send out several at once
+  function bolt(p, q, w, seed, alpha) {
+    const m = jag(p, q, seed, Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.1);
+    for (const [f, c, a] of LAYERS) ribbon(m, w * f, w * f * 0.65, c, alpha * a);
   }
   function arc(p, q, w, seed, alpha, rough) {
     const m = jag(p, q, seed, rough);
@@ -547,7 +543,6 @@ const shipArt = (() => {
     g = ctx;
     const from = Math.min(tipOf(e), far - 4), c = Math.cos(e.angle), s = Math.sin(e.angle), z = UP + TIPS[e.cls][1], beat = 1 + 0.08 * Math.sin(time * 38);
     const at = (u, v = 0, h = 0) => [e.x + u * c - v * s, Y(e.y + u * s + v * c, z + h)], p = at(from), q = at(far);
-    ribbon([p, q].map(([x, y]) => [x, y + z * 0.6]), 16, 16, "#1f6cb0", 0.16); // its light on the floor
     g.globalCompositeOperation = "lighter";
     line([p, q], "#174f8a", 25 * beat, 0.5);
     line([p, q], "#2f8fdc", 13 * beat, 0.7);
@@ -623,6 +618,6 @@ const shipArt = (() => {
   }
 
   // The brushes, for strikes.js. on(canvas) says where they paint
-  const kit = { TAU, rnd, poly, dot, line, glow, ribbon, zig, block, cube, scatter, chunk, tile, rim, AIR, EMBER, prism: (...a) => { tint = []; prism(...a); }, box, hex, on: (canvas) => { g = canvas; } };
+  const kit = { TAU, rnd, poly, dot, line, glow, ribbon, bolt, arc, block, cube, scatter, chunk, tile, rim, AIR, EMBER, prism: (...a) => { tint = []; prism(...a); }, box, hex, on: (canvas) => { g = canvas; } };
   return { paint, halo, mouth, tipOf, charging, boltFloor, boltSky, beam, jet, slab: rockSlab, column, kit };
 })();

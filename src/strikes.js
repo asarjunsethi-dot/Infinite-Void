@@ -109,7 +109,7 @@ const strikeKinds = {
     step(f, before) {
       const d = flownAt(f), last = Math.min(f.end, 46 + before * f.s.form.pellet);
       if (!f.over) for (const { t } of onTheWay(f, f.age === before ? 0 : last, d, f.k.wide)) if (!f.done.has(t)) { f.done.add(t); landStrike(f, t, f.damage, f.dx, f.dy); sparks(t.x, t.y, f.dx, f.dy, "#ffc46b", 8); }
-      if (!f.over && d >= f.end) { f.over = f.age; const x = f.x + f.dx * d, y = f.y + f.dy * d; ring(x, y, "#ffb04a", 70, 0.4); sparks(x, y, f.dx, f.dy, "#ffc46b", 12); playSound("boom", x, y); }
+      if (!f.over && d >= f.end) { f.over = f.age; const x = f.x + f.dx * d, y = f.y + f.dy * d; sparks(x, y, f.dx, f.dy, "#ffc46b", 12); playSound("boom", x, y); }
       pushGrass(f.x + f.dx * d, f.y + f.dy * d, f.dx, f.dy);
       // The trail bites every 0.3 seconds whoever stands in it
       const beat = Math.floor(f.age / 0.3);
@@ -139,7 +139,6 @@ const strikeKinds = {
         const p = this.where(f, i);
         b.gone = f.age; b.x = p.x; b.y = p.y;
         for (const t of around(f, p.x, p.y, size)) landStrike(f, t, f.damage, ...awayFrom(p.x, p.y, t, f));
-        ring(p.x, p.y, "#ffd27a", size, 0.35);
         sparks(p.x, p.y, 0, 0, "#ff9a3a", 6);
         if (i % 2) playSound("pop", p.x, p.y);
       });
@@ -175,7 +174,6 @@ const strikeKinds = {
             landStrike(f, t, f.damage * part, ...way, part * f.q * f.k.throws);
             if (canReach(f.e, t)) addFrost(t, f.damage * part * f.k.frost);
           }
-          ring(x, y, "#eaf8ff", f.k.splash + 20, 0.45);
           burstBits("water", x, y, 0, 0, 14);
           playSound("shards", x, y);
         }
@@ -257,7 +255,6 @@ const strikeKinds = {
       if (!f.up && f.age >= f.k.wait) {
         f.up = true;
         for (const t of around(f, f.tx, f.ty, f.k.size)) landStrike(f, t, f.damage, ...awayFrom(f.tx, f.ty, t, f), f.k.throws);
-        ring(f.tx, f.ty, "#d9c3ae", f.k.size * 2, 0.5);
         crumbs(f.tx, f.ty, 45, 14, ["#9c8a7c", "#6e5d52", "#ffb04a"], 170);
         if (nearCamera(f.tx, f.ty, 0)) effects.shake = Math.max(effects.shake, 3);
         playSound("rift", f.tx, f.ty);
@@ -323,16 +320,13 @@ const strikeItems = (items) => { for (const f of strikes) if (nearCamera(f.tx ??
 
 // ---------- How they look ----------
 const strikeArt = (() => {
-  const { TAU, rnd, poly, dot, line, glow, ribbon, zig, block, cube, scatter, chunk, tile, rim, AIR, EMBER, prism, box, on } = shipArt.kit;
+  const { TAU, rnd, poly, dot, line, glow, ribbon, bolt, arc, block, cube, scatter, chunk, tile, AIR, EMBER, prism, box, on } = shipArt.kit;
   const HIGH = 24; // how high they fly
   const part = (u) => within(u, 0, 1);
   // A point along and across the aim, on the screen
   const put = (f, u, v = 0, z = 0) => [f.x + u * f.dx - v * f.dy, Y(f.y + u * f.dy + v * f.dx, z)];
   const world = (f, u, v = 0) => [f.x + u * f.dx - v * f.dy, f.y + u * f.dy + v * f.dx];
   const dim = (a, draw) => { const before = ctx.globalAlpha; ctx.globalAlpha = before * part(a); draw(); ctx.globalAlpha = before; };
-  const flat = (x, y, turn, draw) => { ctx.save(); ctx.translate(x, Y(y)); ctx.scale(1, TILT); ctx.rotate(turn); draw(); ctx.restore(); };
-  const loop = rim; // every ring on the floor has eight sides
-  const floorGlow = (x, y, r, color, alpha) => { ctx.save(); ctx.translate(x, Y(y)); ctx.scale(1, TILT); glow(0, 0, r, color, alpha); ctx.restore(); };
   const shadow = (x, y, r) => tile(x + 4, y + 5, r, "#000000", 0.35);
   // A circle that stands upright across the aim
   function hoop(f, u, r, color, w) {
@@ -344,6 +338,7 @@ const strikeArt = (() => {
 
   const METAL = [...EMBER, { top: "#a83a22", side: "#4a1c14" }], SEA = [{ top: "#f2fbff", side: "#a9dcff" }, { top: "#9ad6fb", side: "#4f9fd6" }, { top: "#4fa4e0", side: "#23659f" }];
   const STONE = { top: "#b3a195", side: "#40352f" }, SAND = [{ top: "#a8968a", side: "#62544b" }, { top: "#7d6d63", side: "#453a34" }], GOLD = { top: "#ffe2a0", side: "#c98a3c" };
+  const DUSK = { top: "#74b3a5", side: "#35655c" }; // air in the shade
   const colorsOf = [METAL, SEA, [GOLD, ...SAND], AIR]; // of each element
   // A leaning spike of ice with one lit and one dark side
   function crystal(x, y, r, h, lean) {
@@ -382,12 +377,15 @@ const strikeArt = (() => {
     });
   }
 
-  // Every attack is gathered in front of the gun: cubes of the element fly into a block that grows until it is let go
+  // What is seen while an attack is gathered. Most show nothing but the light of the muzzle (hull in ships.js): only the Comet and
+  // the Boulder, which are balls themselves, gather one, the Ice lance its spear, and Skylance two lines that close
   function charge(e) {
     on(ctx);
-    const c = e.load, s = shipOf(e), f = gun(e), paints = colorsOf[e.ship], kind = s.strike?.kind;
+    const c = e.load, s = shipOf(e), f = gun(e), kind = s.strike?.kind;
     if (kind === "lance") { spear(f, tip(e) + 26 * c, 12 + 74 * c); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); return; }
     if (kind === "line") for (const m of [-1, 1]) line([put(f, tip(e), 0, 26), put(f, classOf(e).range, m * 46 * (1 - c), 26)], "#b8fff0", 1.4, 0.2 + 0.45 * c);
+    if (kind !== "comet" && kind !== "boulder") return;
+    const paints = colorsOf[e.ship];
     const r = 2.5 + (kind === "comet" ? 10 : 7) * c, [x, y] = world(f, tip(e) + 2 + r), z = 23;
     glow(x, Y(y, z), r * 3.4, paints[1].top, 0.5 * c);
     for (let i = 0; i < 7; i++) {
@@ -396,19 +394,7 @@ const strikeArt = (() => {
     }
     chunk(x, y, z, r * (c >= 1 ? 1.08 + 0.08 * Math.sin(time * 20) : 1), f.dx, f.dy, time * 5, paints[c >= 1 ? 0 : 1], paints[0]);
   }
-  // A piece of a fan on the floor, cut straight
-  function sector(x, y, a, cone, r0, r1, color, alpha) {
-    if (r1 <= r0) return;
-    const n = 6, at = (i, r) => { const b = a - cone + 2 * cone * i / n; return [x + Math.cos(b) * r, Y(y + Math.sin(b) * r)]; }, all = Array.from({ length: n + 1 }, (_, i) => i);
-    dim(alpha, () => poly([...all.map((i) => at(i, r1)), ...all.reverse().map((i) => at(i, r0))], color));
-  }
-
   // ---------- Furnace: a stream, but painted here ----------
-  function furnaceFloor(e) {
-    on(ctx);
-    const far = classOf(e).range * e.jet, beat = 0.08 * Math.sin(time * 18);
-    for (const [r0, r1, color, alpha] of [[0.14, 0.45, "#ff9a3a", 0.42], [0.45, 0.76, "#d9541f", 0.34], [0.76, 1, "#8a2f1a", 0.3]]) sector(e.x, e.y, e.angle, 0.55, far * r0, far * r1, color, (alpha + beat) * e.jet);
-  }
   function furnace(e) {
     on(ctx);
     const f = gun(e), far = classOf(e).range * e.jet, t = time, start = tip(e) + 4;
@@ -441,79 +427,35 @@ const strikeArt = (() => {
         const i = Math.round(u), left = part((f.k.burns + Math.min(last, u / f.s.form.pellet) - f.age) * 2.2), s = (7 + 7 * rnd(i + 2)) * left * (0.6 + 0.4 * f.q);
         if (left <= 0) continue;
         const [x, y] = world(f, u, (rnd(i) - 0.5) * 18), heat = 0.5 + 0.5 * Math.sin(time * 6 + i * 2);
-        tile(x, y, s * 1.5, "#c2441c", 0.35 * left);
         cube(x, y, 0, s, i, METAL[left < 0.7 ? 3 : heat > 0.75 ? 1 : 2]);
       }
     },
-    cluster(f) {
+    wave(f) { // foam that stays behind it
       on(ctx);
-      f.bits.forEach((b, i) => {
-        if (!b.gone) { const p = strikeKinds.cluster.where(f, i); tile(p.x, p.y, 15 + 3 * Math.sin(time * 34 + i), "#ff5a1f", 0.45); return; }
-        const u = (f.age - b.gone) / 0.4, r = f.k.size * easeOut(u * 2);
-        if (u < 1) { tile(b.x, b.y, r, "#c2441c", 0.5 * (1 - u)); tile(b.x, b.y, r * 0.6, "#ff9a3a", 0.6 * (1 - u)); rim(b.x, b.y, r, "#ffe2a0", 3, 1 - u); }
-      });
-    },
-    wave(f) {
-      on(ctx);
-      const d = waveAt(f), rise = riseOf(f), half = f.k.half, u = f.age / f.k.time;
-      // The wet track behind it, in straight strips, and foam that stays on it
-      for (const [back, wide, color] of [[150, 0.92, "#1f5f99"], [95, 0.97, "#2f80c4"], [45, 1, "#4fa4e0"]]) {
-        const l = back * Math.min(1, u * 3), edge = [-1, -0.5, 0, 0.5, 1].map((v) => v * half * wide);
-        dim(0.42 * rise, () => poly([...edge.map((v) => put(f, d + bow(f, v) - 20, v)), ...edge.reverse().map((v) => put(f, Math.max(30, d + bow(f, v) - 20 - l), v))], color));
-      }
-      for (let i = 0; i < 14; i++) { const v = (rnd(i) - 0.5) * 1.8 * half, k = (time + rnd(i + 3)) % 1, [x, y] = world(f, d + bow(f, v) - 40 - 90 * k, v); prism(box(13 * (1 - k) * rise, 7 * (1 - k) * rise), x, y, f.a + Math.PI / 2, 0, 2, SEA[0]); }
+      const d = waveAt(f), rise = riseOf(f), half = f.k.half;
+      for (let i = 0; i < 14; i++) { const v = (rnd(i) - 0.5) * 1.8 * half, k = (time + rnd(i + 3)) % 1, [x, y] = world(f, d + bow(f, v) - 40 - 90 * k, v); prism(box(13 * (1 - k) * rise, 7 * (1 - k) * rise), x, y, f.a + Math.PI / 2, 0, 5 * (1 - k) * rise, SEA[0]); }
     },
     lance(f) {
       on(ctx);
       const d = f.over === undefined ? flownAt(f) : f.stop, late = f.over === undefined ? 0 : (f.age - f.over) / 0.8, a = part(1.2 - late * 1.2);
-      if (d > 60) ribbon([put(f, 50), put(f, d)], 5, 17, "#9ad8ff", 0.35 * a);
       for (let u = 60, i = 0; u < d; u += 22, i++) dim(a * 0.8, () => dot(...put(f, u, (rnd(i) - 0.5) * 20), 1 + 2.4 * rnd(i + 3), "#e4f6ff"));
-      if (f.over === undefined) return;
-      const [x, y] = world(f, f.stop);
-      floorGlow(x, y, 92 * easeOut(late * 3), "#9ad8ff", 1 - late);
-      loop(x, y, 20 + 80 * easeOut(late * 1.6), "#eaf8ff", 5, 1 - late * 1.6);
     },
     boulder(f) {
       on(ctx);
       const d = Math.min(rolledAt(f), Math.max(46, f.end - 24)), a = part((f.k.time + 0.6 - f.age) * 3);
-      if (d > 66) ribbon([put(f, 58), put(f, d)], 22, 38, "#15171c", 0.75 * a);
       for (let u = 74, i = 0; u < d - 10; u += 15, i++) dim(a, () => cube(...world(f, u, (i % 2 ? 1 : -1) * (20 + 9 * rnd(i + 3))), 0, 5 + 6 * rnd(i), i, SAND[i % 3 ? 1 : 0]));
       const [x, y] = world(f, d);
       tile(x + 9, y + 11, 42, "#000000", 0.45 * a);
     },
+    // The warning: eight small blocks close in on the edge of what will be struck, and glow as it comes
     obelisk(f) {
       on(ctx);
-      const c = part(f.age / f.k.wait), x = f.tx, y = f.ty, k = part((f.k.wait + 0.35 - f.age) * 3), late = f.age - f.k.wait;
-      if (k > 0) {
-        tile(x, y, f.k.size, "#c98a3c", (0.18 + 0.2 * c) * k);
-        loop(x, y, f.k.size, "#ffcf7a", 2.6, k);
-        loop(x, y, f.k.size * (1 + 1.1 * (1 - c)), "#fff0d8", 2, c * k);
-        flat(x, y, time * 1.6, () => dim(k, () => { ctx.strokeStyle = "#ffcf7a"; ctx.lineWidth = 2; ctx.strokeRect(-32, -32, 64, 64); ctx.rotate(Math.PI / 4); ctx.strokeRect(-32, -32, 64, 64); }));
-      }
-      if (late > 0) { const a = part((f.k.stay + 0.3 - late) * 4); tile(x, y, f.k.size, "#1d1916", 0.6 * a); rim(x, y, f.k.size, "#e0a660", 2.5, a); }
+      const c = part(f.age / f.k.wait), k = part((f.k.wait + 0.25 - f.age) * 4) * part(f.age * 12), r = f.k.size * (1 + 0.7 * (1 - easeOut(c)));
+      if (k <= 0) return;
+      const spots = Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 + c * 0.8; return [f.tx + Math.cos(a) * r, f.ty + Math.sin(a) * r, a, i]; }).sort((p, q) => p[1] - q[1]);
+      for (const [x, y, a, i] of spots) { block(box(9, 17), x, y, a, 0, (5 + 8 * c) * k, SAND[i % 2], 0.8, { flat: true }); block(box(5, 11), x, y, a, (5 + 8 * c) * k, (7.5 + 8 * c) * k, METAL[c > 0.75 ? 0 : 1], 1); }
     },
-    clap(f) {
-      const u = (f.age - f.k.wait) / (f.k.time + 0.35);
-      if (u < 0) return;
-      on(ctx);
-      const r = strikeKinds.clap.reach(f), a = part((1 - u) * 1.7);
-      sector(f.x, f.y, f.a, f.k.cone, r * 0.3, r * 0.66, "#7fb8ab", 0.12 * a);
-      sector(f.x, f.y, f.a, f.k.cone, r * 0.66, r, "#a9ddd1", 0.22 * a);
-    },
-    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 30, 30, "#5fd9c4", 0.13 * a); ribbon([put(f, from), put(f, f.end)], 9, 9, "#d8fff6", 0.22 * a); },
-    web(f) { on(ctx); const u = f.age / 0.45; if (!f.links.length) return; for (const [, t] of f.links) { tile(t.x, t.y, 28 + 16 * easeOut(u * 3), "#7fb8ab", 0.35 * (1 - u)); rim(t.x, t.y, 28 + 16 * easeOut(u * 3), "#d8f5ee", 2.5, 1 - u); } },
-    // Frost that spreads around every fang
-    fangs(f) {
-      on(ctx);
-      for (const p of strikeKinds.fangs.spots(f)) {
-        const u = f.age - p.at, a = part((f.k.stay + 0.45 - u) * 2.2);
-        if (u < 0 || a <= 0) continue;
-        const r = (30 + p.row * 4) * easeOut(u * 7), edge = (k) => Array.from({ length: 16 }, (_, i) => { const b = i * TAU / 16, d = r * k * (i % 2 ? 0.68 : 0.92 + 0.3 * rnd(p.seed + i)); return [p.x + Math.cos(b) * d, Y(p.y + Math.sin(b) * d)]; });
-        dim(a * 0.35, () => poly(edge(1), "#6fb9e8"));
-        dim(a * 0.45, () => poly(edge(0.6), "#cfeeff"));
-      }
-    },
-    swarm(f) { on(ctx); const a = part((0.75 - f.age) * 2.5), far = f.range * easeOut(f.age * 5); sector(f.x, f.y, f.a, f.k.cone, 30, far, "#1b1715", 0.55 * a); sector(f.x, f.y, f.a, f.k.cone, far * 0.55, far, "#c98a3c", 0.22 * a); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
+    swarm(f) { on(ctx); eachPiece(f, (p, b) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
   };
   // u: 0 to 1 on its way, and once it is gone 0 to 1 of its end
   function eachPiece(f, draw) { f.bits.forEach((b, i) => { const u = b.gone ? (f.age - b.gone) / 0.3 : f.age / f.k.time; if (!b.gone || u < 1) draw(b.gone ? b : pieceOf(f, i, u), b, i, u); }); }
@@ -618,15 +560,23 @@ const strikeArt = (() => {
         });
       });
     },
-    // One wall of broad plates that runs outward, the highest in the middle
+    // A front of wind: blades that rise in three steps toward the front, the highest in the middle, with a bright edge that leans
+    // forward. It starts in the middle and opens to both sides. Long bars of air are drawn along behind it
     clap(f, add) {
-      const late = f.age - f.k.wait, u = late / (f.k.time + 0.35);
+      const late = f.age - f.k.wait, long = f.k.time + 0.35, cone = f.k.cone, n = 9, reach = strikeKinds.clap.reach(f);
       if (late < 0) return;
-      const r = strikeKinds.clap.reach(f) - 8, up = easeOut(u * 7) * part((1 - u) * 2.4), cone = f.k.cone, n = 7;
       for (let i = 0; i < n; i++) {
-        const side = (i + 0.5) / n * 2 - 1, b = f.a + cone * side, x = f.x + Math.cos(b) * r, y = f.y + Math.sin(b) * r, w = r * 2 * cone / n * 0.9, h = 52 * up * (1 - 0.5 * side * side);
-        if (h < 1) continue;
-        add(y, () => { block([[7, -w * 0.36], [7, w * 0.36], [-7, w / 2], [-7, -w / 2]], x, y, b, 0, h, AIR[i % 2 ? 1 : 2], 0.94); block(box(5, w * 0.62), x, y, b, h, h + 3 * up, AIR[0], 1); });
+        const side = (i + 0.5) / n * 2 - 1, u = (late - 0.05 * Math.abs(side)) / long, up = easeOut(u * 8) * part((1 - u) * 2.6), b = f.a + cone * side, c = Math.cos(b), q = Math.sin(b), tall = 60 * up * (1 - 0.55 * side * side);
+        if (tall < 1) continue;
+        const at = (r) => [f.x + c * r, f.y + q * r], front = reach - 8 - 10 * side * side;
+        for (const [back, deep, z0, z1, p] of [[34, 13, 0, 0.3, DUSK], [21, 13, 0, 0.62, AIR[2]], [8, 13, 0, 1, AIR[1]], [-3, 12, 0.7, 1.06, AIR[0]]]) {
+          const r = front - back, w = Math.max(2, 2 * cone / n * r) * 0.96, [x, y] = at(r);
+          if (r > 26) add(y + (z0 ? 8 * q : 0), () => block([[deep / 2, -w * 0.44], [deep / 2, w * 0.44], [-deep / 2, w / 2], [-deep / 2, -w / 2]], x, y, b, tall * z0, tall * z1, p, 1, { flat: true }));
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        const u = late / long, a = part((1 - u) * 2), b = f.a + cone * ((i + 0.5) / 3 - 1) * 0.86, l = (58 + 34 * rnd(i + f.seed)) * part(u * 4) * a, r = reach - 62 - l / 2 - 26 * rnd(i * 3 + 1), x = f.x + Math.cos(b) * r, y = f.y + Math.sin(b) * r, z = 7 + 14 * rnd(i + 5);
+        if (r - l / 2 > 34 && l > 6) add(y, () => prism([[l / 2, -2.5], [l / 2, 2.5], [-l / 2, 0.6], [-l / 2, -0.6]], x, y, b, z, z + 5 * a, AIR[i % 2]));
       }
     },
   };
@@ -713,16 +663,34 @@ const strikeArt = (() => {
       for (let i = 0; i < 9; i++) { const d = 80 + i * (f.end - 96) / 9; if (d < f.end) dim(a, () => { const r = (10 + 30 * easeOut(u * 1.4)) * (0.75 + 0.5 * rnd(i)) * big; hoop(f, d + 14 * u, r, "#8ff0dc55", 6); hoop(f, d + 14 * u, r, "#ffffff", 2.2); }); }
       if (u < 0.45) for (const d of f.stars) star(put(f, d, 0, HIGH), 42 * (1 - u), 9);
     },
-    // One bolt for everyone it strikes. When nobody is there, three short ones show how far it reaches
+    // Glowing bolts in a fan, tied together by thin arcs: a net of lightning. A bolt goes to everyone it strikes, the others
+    // to the edge of its reach
     web(f) {
       on(ctx);
-      const u = f.age / 0.45, a = part((1 - u) * 2.2), beat = Math.floor(time * 14), p = put(f, tip(f.e), 0, 23), at = (t) => [t.x, Y(t.y, 14)];
-      if (!f.links.length) for (const m of [-1, 0, 1]) { const b = f.a + f.k.cone * 0.7 * m, x = f.x + Math.cos(b) * f.range * 0.94, y = f.y + Math.sin(b) * f.range * 0.94; zig(p, [x, Y(y, 8)], 8, beat + m * 19, a); cube(x, y, 2, 13 * a, b, AIR[0]); }
+      const u = f.age / 0.45, a = part((1 - u) * 2.4), beat = Math.floor(f.age / 0.06) * 13 + Math.floor(f.seed * 50), p = put(f, tip(f.e), 0, 23), ends = [];
+      const first = f.links.filter(([from]) => !from).map(([, t]) => ({ x: t.x, y: t.y, z: 16, hit: true, a: Math.atan2(t.y - f.y, t.x - f.x) }));
+      for (let i = 0; i < 5; i++) { // five ways; one that lies close to somebody who was struck gives way
+        const b = f.a + f.k.cone * (i / 2 - 1) * 0.86, r = f.range * (0.92 - 0.05 * (i % 2)), off = (h) => Math.abs(Math.atan2(Math.sin(h.a - b), Math.cos(h.a - b)));
+        if (!first.some((h) => off(h) < 0.24)) ends.push({ x: f.x + Math.cos(b) * r, y: f.y + Math.sin(b) * r, z: 12, a: b });
+      }
+      ends.push(...first);
+      const turn = (h) => Math.atan2(Math.sin(h.a - f.a), Math.cos(h.a - f.a)), on2 = (h) => [h.x, Y(h.y, h.z)], half = (h) => { const q = on2(h); return [p[0] + (q[0] - p[0]) * 0.56, p[1] + (q[1] - p[1]) * 0.56]; };
+      ends.sort((h, k) => turn(h) - turn(k));
+      glow(...p, 70, "#8ff0dc", a);
+      ends.forEach((h, i) => {
+        const next = ends[i + 1];
+        if (next) { arc(half(h), half(next), 1.6, beat + i * 7, a * 0.8, 9); arc(on2(h), on2(next), 1.8, beat + i * 9, a * 0.8, 13); }
+        bolt(p, on2(h), h.hit ? 5.5 : 3.2, beat + i * 31, a);
+        if (!h.hit) cube(h.x, h.y, 6, 9 * a, h.a + time * 6, AIR[0]);
+      });
       f.links.forEach(([from, t], i) => {
-        zig(from ? at(from) : p, at(t), from ? 7 : 10, beat + i * 41, a);
-        scatter(t.x, t.y, u, 5, i * 7, 44, 24, 12, AIR);
+        const q = [t.x, Y(t.y, 16)];
+        if (from) bolt([from.x, Y(from.y, 16)], q, 4, beat + i * 41, a);
+        glow(...q, 52, "#b8fff0", a);
+        dim(a, () => star(q, 24 * (1 - 0.4 * u), beat + i));
+        scatter(t.x, t.y, u, 6, i * 7, 48, 28, 12, AIR);
       });
     },
   };
-  return { floor, items, sky, charge, furnace, furnaceFloor };
+  return { floor, items, sky, charge, furnace };
 })();

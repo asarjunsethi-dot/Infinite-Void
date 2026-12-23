@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.50.2 (2026-12-23)
+
+- **No more ball at the gun while charging** for Monolith, Caldera, Dreadnought, Cyclone, Spire, Arrow and all four Shotguns. The light of the muzzle still grows. Arrow keeps its two aiming lines, Javelin its ball of fire, Citadel its rock and Harpoon its spear.
+- **Thunderclap of Cyclone** is one front of wind that rises in steps, with a bright edge and bars of air drawn along behind it.
+- **Arc web of Squall** is a net of glowing lightning: bolts in a fan, tied together by thin arcs.
+- **No flat shapes under the attacks** any more: cones, tracks, tiles and circles on the floor are gone. Obelisk warns with eight small blocks that close in on the spot.
+
 ## 0.50.1 (2026-12-23)
 
 - **Thunder of Zephyr has its old bolt back**: jagged, glowing lightning with branches, and arcs that gather at the gun while it charges. Its numbers did not change.
