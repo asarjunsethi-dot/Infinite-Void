@@ -334,6 +334,12 @@ const strikeArt = (() => {
   const loop = rim; // every ring on the floor has eight sides
   const floorGlow = (x, y, r, color, alpha) => { ctx.save(); ctx.translate(x, Y(y)); ctx.scale(1, TILT); glow(0, 0, r, color, alpha); ctx.restore(); };
   const shadow = (x, y, r) => tile(x + 4, y + 5, r, "#000000", 0.35);
+  // A circle that stands upright across the aim
+  function hoop(f, u, r, color, w) {
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
+    for (let i = 0; i <= 18; i++) ctx.lineTo(...put(f, u, Math.cos(i * TAU / 18) * r, 26 + Math.sin(i * TAU / 18) * r * 0.9));
+    ctx.stroke();
+  }
   const star = (p, r, seed, color = "#ffffff", n = 9) => poly(Array.from({ length: n * 2 }, (_, i) => { const b = i * Math.PI / n + seed, l = i % 2 ? r * 0.32 : r * (0.75 + 0.5 * rnd(seed + i)); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l * 0.9]; }), color);
 
   const METAL = [...EMBER, { top: "#a83a22", side: "#4a1c14" }], SEA = [{ top: "#f2fbff", side: "#a9dcff" }, { top: "#9ad6fb", side: "#4f9fd6" }, { top: "#4fa4e0", side: "#23659f" }];
@@ -494,7 +500,7 @@ const strikeArt = (() => {
       sector(f.x, f.y, f.a, f.k.cone, r * 0.3, r * 0.66, "#7fb8ab", 0.12 * a);
       sector(f.x, f.y, f.a, f.k.cone, r * 0.66, r, "#a9ddd1", 0.22 * a);
     },
-    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 20, 20, "#7fb8ab", 0.3 * a); },
+    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 30, 30, "#5fd9c4", 0.13 * a); ribbon([put(f, from), put(f, f.end)], 9, 9, "#d8fff6", 0.22 * a); },
     web(f) { on(ctx); const u = f.age / 0.45; if (!f.links.length) return; for (const [, t] of f.links) { tile(t.x, t.y, 28 + 16 * easeOut(u * 3), "#7fb8ab", 0.35 * (1 - u)); rim(t.x, t.y, 28 + 16 * easeOut(u * 3), "#d8f5ee", 2.5, 1 - u); } },
     // Frost that spreads around every fang
     fangs(f) {
@@ -695,12 +701,17 @@ const strikeArt = (() => {
       const r = strikeKinds.clap.reach(f), a = part((1 - u) * 1.7);
       for (let i = 0; i < 6; i++) { const b = f.a + f.k.cone * ((i + 0.5) / 3 - 1) * 0.9, d = r + 8 + 22 * rnd(i + f.seed) * part(u * 3); cube(f.x + Math.cos(b) * d, f.y + Math.sin(b) * d, 22 * rnd(i * 5) * a, (8 + 5 * rnd(i * 7)) * a, b + time * 3, AIR[i % 2]); }
     },
-    // One long bar of light that grows thin, and cubes where it struck
+    // A beam of light with rings along it
     line(f) {
       on(ctx);
-      const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, big = 0.45 + 0.55 * f.q, end = Math.max(from + 2, f.end), [x, y] = world(f, (from + end) / 2), w = 17 * big * a;
-      if (w > 0.6) { prism(box(end - from, w), x, y, f.a, 23 - w / 2, 23 + w / 2, AIR[1]); prism(box(end - from, w * 0.45), x, y, f.a, 23 + w / 2, 25 + w / 2, AIR[0]); }
-      f.stars.forEach((d, i) => scatter(...world(f, d), u * 1.4, 6, i * 9, 52, 28, 13, AIR));
+      const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, p = put(f, from, 0, 26), z = put(f, Math.max(from + 2, f.end), 0, 26), big = 0.45 + 0.55 * f.q;
+      ctx.globalCompositeOperation = "lighter";
+      for (const [w, c, k] of [[42, "#1f7a6a", 0.5], [22, "#4fc9b4", 0.7]]) line([p, z], c, w * big * (0.35 + 0.65 * a), k * a);
+      ctx.globalCompositeOperation = "source-over";
+      glow(...p, 100 * a, "#8ff0dc", a);
+      line([p, z], "#c9fff3", (10 * a + 1) * big, a); line([p, z], "#ffffff", (5.5 * a + 0.8) * big, Math.min(1, a * 2));
+      for (let i = 0; i < 9; i++) { const d = 80 + i * (f.end - 96) / 9; if (d < f.end) dim(a, () => { const r = (10 + 30 * easeOut(u * 1.4)) * (0.75 + 0.5 * rnd(i)) * big; hoop(f, d + 14 * u, r, "#8ff0dc55", 6); hoop(f, d + 14 * u, r, "#ffffff", 2.2); }); }
+      if (u < 0.45) for (const d of f.stars) star(put(f, d, 0, HIGH), 42 * (1 - u), 9);
     },
     // One bolt for everyone it strikes. When nobody is there, three short ones show how far it reaches
     web(f) {

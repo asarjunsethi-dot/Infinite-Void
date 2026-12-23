@@ -171,7 +171,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   - **Level 1 is built (0.49.0)**, approved with "breaker doesn't need teeth of ice, update it and add it to the game and merge everything". Pictures: https://claude.ai/artifact/YNKcjVwFKAFyjjWorNuCj3
   - **0.50.0, asked by the user in four messages**: all Ascendants smaller (`SCALE` in `ships.js`, 0.8; radius 20), attacks in the block style ("similar to how all the water/ice attacks are"), Shotguns with less range, a charge for
     every attack like the Snipers, better tanks, better Shotgun and Tank attacks, and Air "too cluttered". Rule learned: **one clear shape per attack**, few cubes, no branches, frames or whirlwinds. My choices: only the Shotguns of the Ascendants
-    lost range, not the plain class; a stream gathers first and then flows by itself (`fuel`), still aimed by the player; the Comet is a cut block that rolls, though it was once asked to be round; the hitbox shrank with the picture.
+    lost range, not the plain class; Furnace gathers first and then flows by itself (`fuel`), still aimed by the player; the Comet is a cut block that rolls, though it was once asked to be round; the hitbox shrank with the picture.
+    **Then asked: "keep the beams for all elemental attacks like how they were before".** My reading: Sunbeam, Water pump and Skylance look exactly as in 0.49.1, and the first two flow while held, without a charge (`held` in `shipList`, `holdBeam`). Thunder and Arc web are lightning,
+    not beams, and kept their new look, because Air was called cluttered while 0.49.1 was all the user could play. Do not redraw the beams from blocks again.
     Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `zig`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
   - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
@@ -499,7 +501,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Open items
 
-- 0.50.0 by simulation, share won against the other fifteen at levels 1, 40 and 100: 29 to 74, 36 to 59, 38 to 61. Against full tanks at 100: 39 to 70. Weakest: Skylance (38), strongest: Boulder (61). The simulation waits for the full charge and knows neither missing a release nor hitting several at once.
+- 0.50.0 after the beams came back (12 duels per pair, noisy), against the other fifteen at levels 1, 40, 100: Sunbeam 49, 57, 57; Water pump 36, 56, 57; Skylance 38, 37, 37; Ice fangs 54, 47, 50. Water pump wins 70 percent against full tanks at 100, the most of these four.
+- 0.50.0 before that by simulation, share won against the other fifteen at levels 1, 40 and 100: 29 to 74, 36 to 59, 38 to 61. Against full tanks at 100: 39 to 70. Weakest: Skylance (38), strongest: Boulder (61). The simulation waits for the full charge and knows neither missing a release nor hitting several at once.
 
 - Ice fangs by simulation (0.49.0): 50, 53 and 53 percent against the other fifteen at levels 1, 40 and 100, and 48 against full tanks.
 

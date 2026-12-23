@@ -73,6 +73,7 @@ const cycleOf = (s) => (s.jet ? s.jet.rest / attackSpeed() : tune.rate * numbOf(
 function updateShipFire(dt) {
   const s = shipOf(player), k = s.charge;
   if (player.dead) { player.firing = false; player.load = 0; mouse.clicked = false; return; }
+  if (s.jet?.held) return holdBeam(s, dt);
   if (player.firing) {
     player.fuel -= dt / s.jet.on;
     shotNow();
@@ -108,6 +109,19 @@ function updateShipFire(dt) {
   }
   sendStateNow();
 }
+// Sunbeam and Water pump flow for as long as you hold, until they are empty, and fill again while they rest
+function holdBeam(s, dt) {
+  if (player.firing) {
+    player.fuel -= dt / s.jet.on;
+    if (player.fuel <= 0) { player.fuel = 0; player.spent = true; }
+    if (player.spent || (!input.fire && time - player.firedAt > 0.35)) { player.firing = false; sendStateNow(); }
+  } else {
+    player.fuel = Math.min(1, player.fuel + dt * attackSpeed() / s.jet.rest);
+    if (player.fuel === 1) player.spent = false;
+    if ((input.fire || mouse.clicked) && !player.spent && player.fuel > 0.2) { player.firing = true; player.firedAt = time; sendStateNow(); }
+  }
+  if (player.firing) { mouse.clicked = false; shotNow(); }
+}
 // One attack that is not a stream: told to the others, and begun here with the very same numbers
 function castNow(q) {
   const s = shipOf(player), d = { x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(4), m: +tune.damage.toFixed(2), q: +q.toFixed(2) };
@@ -133,6 +147,7 @@ function shotNow() {
 // For the arc around the cursor: how much is still missing, 0 when ready. A charge fills it the other way
 function shipReload() {
   const s = shipOf(player);
+  if (s.jet?.held) return player.firing || !player.spent ? 0 : 1 - player.fuel;
   if (player.firing) return 0;
   if (player.load) return 1 - player.load;
   return Math.max(0, fireTimer / (cycleOf(s) * (1 - s.charge.load)));

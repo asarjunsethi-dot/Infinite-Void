@@ -209,7 +209,7 @@ function updateShipPage() {
 }
 function shipNote(i) {
   const s = shipOf({ ship: i, cls: player.cls }), state = shipState(i), sure = surely() && ascent.asked === i;
-  return [`${s.name}. ${s.line}${state === "on" ? ". Hold to charge" : ""}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
+  return [`${s.name}. ${s.line}${state === "on" && !s.jet?.held ? ". Hold to charge" : ""}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
 }
 
 function updateTree() {

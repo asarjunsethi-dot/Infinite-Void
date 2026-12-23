@@ -25,7 +25,7 @@ const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { 
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
     { name: "Ember", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
-      numbers: { damage: 13, rate: 0.12, range: 440 }, jet: { on: 1.4, rest: 0.95, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
+      numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { held: true, on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
     { name: "Caldera", attack: "Furnace", line: "A wide cone of white hot metal, close up",
       numbers: { damage: 10.9, rate: 0.12, range: 255 }, jet: { on: 1.3, rest: 0.95, grow: 0.2, cone: 0.55, wide: 0 } },
     { name: "Javelin", attack: "Comet", line: "It flies through everyone and its trail burns",
@@ -35,7 +35,7 @@ const shipList = [
   ] },
   { id: "water", element: "water", title: "Water", attacks: [
     { name: "Tide", attack: "Water pump", line: "A jet that pushes enemies away",
-      numbers: { damage: 10.4, rate: 0.12, range: 400 }, jet: { on: 1.4, rest: 0.95, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
+      numbers: { damage: 8.3, rate: 0.12, range: 400 }, jet: { held: true, on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
     { name: "Dreadnought", attack: "Tidal wave", line: "A wall of water that carries everyone along",
       numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 } },
     { name: "Harpoon", attack: "Ice lance", line: "A spear that breaks inside its target and chills",
@@ -64,7 +64,7 @@ const shipList = [
       numbers: { damage: 8.2, rate: 0.8, range: 200, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 140, part: 2 } },
   ] },
 ];
-// Seconds to gather: 0.6 to 0.95, the Snipers a little longer. A stream needs its whole rest for it
+// Seconds to gather: 0.6 to 0.95, the Snipers a little longer. A beam (`held`) needs none: it flows while you hold
 const loadOf = (k, cls) => (k.jet ? 0.75 : k.bolt ? 0.75 : cls === 2 ? 0.68 : 0.7);
 for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
   const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: k.name, line: k.line };
@@ -481,22 +481,25 @@ const shipArt = (() => {
   }
 
   // ---------- Sunbeam and Water pump ----------
-  // A glowing bar with a white strip on it, and collars that run along it. It grows wider with its heat
   const EMBER = [{ top: "#ffffff", side: "#ffe2a0" }, { top: "#ffe2a0", side: "#ff9a3a" }, { top: "#ff9a3a", side: "#c2441c" }];
   function beam(e, far, heat) {
     g = ctx;
-    const from = tipOf(e), long = far - from, c = Math.cos(e.angle), s = Math.sin(e.angle), w = 10 + 8 * heat + Math.sin(time * 40), z = UP + TIPS[e.cls][1] - w / 2;
-    const bar = (a, b, wide, low, high, p) => { tint = []; prism(box(b - a, wide), e.x + c * (a + b) / 2, e.y + s * (a + b) / 2, e.angle, low, high, p); };
-    const x = e.x + c * far, y = e.y + s * far;
-    if (long > 4) {
-      bar(from, far, w, z, z + w * 0.8, EMBER[2]);
-      bar(from, far, w * 0.5, z + w * 0.8, z + w * 0.8 + 2, EMBER[heat > 0.6 ? 0 : 1]);
-      const collars = Array.from({ length: Math.ceil(long / 46) }, (_, i) => from + 5 + (i * 46 + time * 420) % Math.max(10, long)).filter((d) => d < far - 5);
-      for (const d of collars.sort((a, b) => (a - b) * (s < 0 ? -1 : 1))) bar(d - 5, d + 5, w * 1.55, z - 2, z + w * 0.8 + 3, EMBER[1]);
+    const [mx, my, mz] = mouth(e), p = [mx, Y(my, mz)], z = [e.x + Math.cos(e.angle) * far, Y(e.y + Math.sin(e.angle) * far, shot.height)];
+    const w = (5 + 8 * heat) * (1 + 0.1 * Math.sin(time * 40));
+    if (far > tipOf(e) + 2) {
+      line([p, z], "#ff5a1f", w * 2.6, 0.3);
+      line([p, z], "#ff8a3a", w * 1.5, 0.75);
+      line([p, z], heat > 0.6 ? "#ffffff" : "#ffe2a0", w * 0.6);
     }
-    glow(x, Y(y, z), 30 + 20 * heat, "#ff7a3a", 0.6);
-    cube(x, y, z - 4, 14 + 10 * heat, time * 5, EMBER[0]);
-    for (let i = 0; i < 8; i++) { const u = (time * 2.2 + rnd(i)) % 1; scatter(x, y, u, 1, Math.floor(time * 2.2 + rnd(i)) * 5 + i * 11, 48 + 20 * heat, 30, 9 + 4 * heat, [EMBER[i % 3]]); }
+    glow(...z, 26 + 26 * heat, "#ff7a3a", 0.9);
+    glow(...p, 24, "#ffd27a", 0.8);
+    for (let i = 0; i < 7; i++) {
+      const u = (time * 2 + rnd(i)) % 1;
+      g.globalAlpha = 1 - u;
+      g.fillStyle = "#ffc46b";
+      g.fillRect(z[0] + (rnd(i + 3) - 0.5) * 60 * u, z[1] - 40 * u * rnd(i + 9) - 4, 4, 4);
+    }
+    g.globalAlpha = 1;
   }
   // Layers of water between two edges, wider toward its round end. The points are given along and across the aim
   function jet(e, far, hits) {
