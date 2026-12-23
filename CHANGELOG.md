@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.49.1 (2026-12-23)
+
+- Fixed: in low computer windows the pictures of the four Ascendants were missing in the skill tree (since 0.47.1).
+
 ## 0.49.0 (2026-12-23)
 
 - **Sixteen new tanks for the Ascendants**, one for every class and element, in place of the four ships. They are built like the tanks you know: hull, turret and barrels in flat blocks, with the element as armor and drive.

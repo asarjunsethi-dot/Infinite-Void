@@ -185,7 +185,7 @@ el("treePad").addEventListener("click", (e) => { e.currentTarget.blur(); toggleT
 const shipState = (i) => (player.ship !== null ? (player.ship === i ? "on" : isTester() ? "later" : "lost") : mayAscend(i) ? "now" : player.evo.length > 2 && player.evo[2] !== i && !isTester() ? "lost" : "later");
 // The second page. Only the ship pointed at, or your own, moves
 function updateShipPage() {
-  const seen = el("treeRows").scrollTop + el("treeRows").clientHeight > shipNodes[0].button.offsetTop;
+  const seen = el("treeRows").getBoundingClientRect().bottom > shipNodes[0].button.getBoundingClientRect().top;
   const mine = player.ship ?? player.evo[2];
   set("shipPage", [mine, player.cls, player.ship, isTester(), profile.ships, reachedTop()].join("/"), () => {
     for (const { ship, button, name, attack } of shipNodes) {

@@ -487,6 +487,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   150 forged casts for eleven attacks; three players changing tank and class while fighting; the climb to 150 and back; tap and stick on an emulated phone for twelve; the tree at 8 mouse and 8 touch sizes; 32 plain builds, bots, awakened forms. Real server (test channel, two browsers): Ice fangs,
   Tidal wave, Cluster, Thunderclap. Eight Ascendants standing cost 16 ms per frame without a graphics card, all attacking 26 to 29, eight full tanks 17. Chromium only, no real phone or Safari. Sound not listened to.
 
+- 2026-12-23 (0.49.1): the four pictures in the tree are painted at 8 mouse and 6 touch sizes, with the tester tools, counted by their pixels. Before, a window of 900 by 560 stayed empty: a check of layout alone does not see an empty picture.
+
 ## Open items
 
 - Ice fangs by simulation (0.49.0): 50, 53 and 53 percent against the other fifteen at levels 1, 40 and 100, and 48 against full tanks.
