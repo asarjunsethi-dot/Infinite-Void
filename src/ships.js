@@ -1,30 +1,74 @@
-// The four ships of the Ascendants: their numbers and how they look. Ascending and their attacks are in ascend.js.
+// The four ships of the Ascendants: their numbers and how they look. Ascending and how they fight is in ascend.js, the attacks
+// that need more than a stream or a bolt in strikes.js.
 //
 // Whoever reaches level 150 may leave the tank behind and start again at level 1 as a ship. The element of the tank decides
-// which one. `ship` of a player is its place in shipList, or null for a tank. classOf (classes.js) returns `form`, which
-// has the same numbers as a class, so the stats, health, messages and limits need no rules of their own.
+// which ship (`ship` of a player, a place in shipList, or null for a tank), its class how the ship fights (`cls`, as before):
+// sixteen attacks. shipOf(e) returns the ship together with the attack of its class. Its `form` has the same numbers as a
+// class (classes.js), so the stats, health, messages and limits need no rules of their own.
 //
-// damage: of one hit. rate: seconds between two hits (Seraph, Leviathan) or two attacks. range: from the middle of the ship
+// damage: of one hit. rate: seconds between two hits of a stream or two attacks. range: from the middle of the ship
+// pellets: how many pieces one attack has, damage counts for each
+// charge: hold to gather it. load: part of the rate it takes, least: the smallest that can be let go
 // jet: a stream that flows while you shoot. on: seconds it lasts at most, rest: seconds until it is full again,
-//   grow: seconds until it reaches its end, wide: half its width, push: units per second it shoves at first
+//   grow: seconds until it reaches its end, wide: half its width, push: units per second it shoves at first,
+//   cone: radians to each side; it then reaches everyone in there
+// strike: the kind of attack in strikes.js. Its numbers are explained there
+// tired, least: whoever is pushed again and again is pushed less (shoveAlong in ascend.js)
 
 const shipBase = {
-  ship: true, health: 150, regen: 15, speed: 315, body: 12, radius: 24, pellets: 1, pellet: 4000, cone: 0, spread: 0, zoom: 1, look: 130,
+  ship: true, regen: 15, body: 12, radius: 24, pellets: 1, pellet: 4000, cone: 0, spread: 0, zoom: 1, look: 130,
   kick: 0, push: 0, slide: 0, settle: 13, size: 36, turret: [16, 16], barrels: [], posts: false, muzzle: 42, streak: 0, bore: 0,
 };
+// What a ship keeps from the class of its tank. All ships have the same size
+const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { health: 125, speed: 305, look: 230 }, { health: 165, speed: 335, look: 90 }];
 const shipList = [
-  { id: "seraph", name: "Seraph", element: "flame", title: "Fire", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
-    numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
-  { id: "leviathan", name: "Leviathan", element: "water", title: "Water", attack: "Water pump", line: "A jet that pushes enemies away",
-    numbers: { damage: 8, rate: 0.12, range: 400 }, jet: { on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
-  { id: "monolith", name: "Monolith", element: "earth", title: "Earth", attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
-    numbers: { damage: 66, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 } },
-  { id: "zephyr", name: "Zephyr", element: "air", title: "Air", attack: "Thunder", line: "Hold to charge, let go to strike",
-    numbers: { damage: 48, rate: 1.05, range: 450 }, bolt: { load: 0.75, least: 0.35, wide: 24, splash: 75, part: 0.4 } },
+  { id: "seraph", name: "Seraph", element: "flame", title: "Fire", attacks: [
+    { attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
+      numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
+    { attack: "Furnace", line: "A wide cone of white hot metal, close up",
+      numbers: { damage: 9, rate: 0.12, range: 255 }, jet: { on: 2, rest: 0.8, grow: 0.2, cone: 0.55, wide: 0 } },
+    { attack: "Comet", line: "Hold to charge. It flies through everyone and its trail burns",
+      numbers: { damage: 62, rate: 1.25, range: 640, pellet: 1050 }, charge: { load: 0.6, least: 0.35 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 } },
+    { attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
+      numbers: { damage: 26, rate: 0.8, range: 290, pellets: 7 }, strike: { kind: "cluster", full: 2, cone: 0.42, fly: 0.25, fuse: 0.45, apart: 0.07, size: 52 } },
+  ] },
+  { id: "leviathan", name: "Leviathan", element: "water", title: "Water", attacks: [
+    { attack: "Water pump", line: "A jet that pushes enemies away",
+      numbers: { damage: 8, rate: 0.12, range: 400 }, jet: { on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
+    { attack: "Tidal wave", line: "A wall of water that carries everyone along",
+      numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 } },
+    { attack: "Ice lance", line: "Hold to charge. A spear that breaks inside its target and chills",
+      numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, charge: { load: 0.62, least: 0.35 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 } },
+    { attack: "Bubble burst", line: "A swarm of bubbles that burst and shove",
+      numbers: { damage: 17, rate: 0.7, range: 310, pellets: 12 }, strike: { kind: "swarm", look: "bubble", full: 3, cone: 0.36, near: 0.65, time: 0.6, size: 15, throws: 12 } },
+  ] },
+  { id: "monolith", name: "Monolith", element: "earth", title: "Earth", attacks: [
+    { attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
+      numbers: { damage: 66, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 } },
+    { attack: "Boulder", line: "A great rock that rolls over everyone in its way",
+      numbers: { damage: 78, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 } },
+    { attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
+      numbers: { damage: 74, rate: 0.9, range: 620 }, strike: { kind: "obelisk", wait: 0.5, size: 58, stay: 0.8, throws: 60 } },
+    { attack: "Shrapnel", line: "A storm of sharp stones, close up",
+      numbers: { damage: 10.5, rate: 0.65, range: 290, pellets: 16 }, strike: { kind: "swarm", look: "stone", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 } },
+  ] },
+  { id: "zephyr", name: "Zephyr", element: "air", title: "Air", attacks: [
+    { attack: "Thunder", line: "Hold to charge, let go to strike",
+      numbers: { damage: 48, rate: 1.05, range: 450 }, charge: { load: 0.75, least: 0.35 }, bolt: { wide: 24, splash: 75, part: 0.4 } },
+    { attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
+      numbers: { damage: 66, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 } },
+    { attack: "Skylance", line: "Hold to charge. A straight line of light through everyone",
+      numbers: { damage: 64, rate: 1.3, range: 680 }, charge: { load: 0.72, least: 0.35 }, strike: { kind: "line", wide: 9 } },
+    { attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
+      numbers: { damage: 8.5, rate: 0.8, range: 250, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 170, part: 2 } },
+  ] },
 ];
-for (const s of shipList) s.form = { ...shipBase, ...s.numbers, id: s.id, key: s.id, name: s.name, line: s.line };
-const jetOf = (c) => c.ship && shipList.find((s) => s.form === c).jet;
-const shipOf = (e) => (e.ship == null ? null : shipList[e.ship]);
+for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
+  const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: s.name, line: k.line };
+  return { ...k, id: s.id, name: s.name, element: s.element, title: s.title, form };
+});
+const jetOf = (c) => (c.ship && c.jet) || null;
+const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
 
 // How strong somebody is, as the level of a tank. From tools/balance.js: a new ship equals a tank of about level 15, and
 // passes a full one after its own level 40, because the four stats have to be earned again
@@ -412,5 +456,7 @@ const shipArt = (() => {
     ctx.globalCompositeOperation = "source-over";
   }
 
-  return { paint, halo, mouth, charging, boltFloor, boltSky, beam, jet, slab, column };
+  // The brushes, for strikes.js. on(canvas) says where they paint
+  const kit = { TAU, rnd, poly, dot, line, glow, ribbon, jag, arc, strikeBolt, prism: (...a) => { tint = []; prism(...a); }, box, hex, on: (canvas) => { g = canvas; } };
+  return { paint, halo, mouth, charging, boltFloor, boltSky, beam, jet, slab, column, kit };
 })();

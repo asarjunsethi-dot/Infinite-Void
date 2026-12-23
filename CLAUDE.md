@@ -47,8 +47,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/masters.js` | Master forms (level 75): `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
-| `src/ships.js` | The four ships: `shipList` (numbers), `shipOf`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names) |
+| `src/ships.js` | The four ships: `shipList` (`arms`: the numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)` (the ship with the attack of its class), `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names) |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
+| `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charging`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -137,7 +138,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Ascension (asked by the user on 2026-12-23, designs approved, built in three steps)
 
-- **Step one is built (0.47.0)**: the climb to 150, ascending, four ships, the white circle, the four attacks of a Normal for every class. **Step two**: the other twelve attacks (the class decides; `player.cls` is kept on a ship for this).
+- **Step one (0.47.0) and step two (0.48.0) are built**: the climb to 150, ascending, four ships, the white circle, and all sixteen attacks (the class decides; `player.cls` is kept on a ship for this).
   **Step three**: the skill tree with sixteen skills, and the circle that fills as the last skill charges (now always full). Each step waits until the user has played the one before.
 - **Ships are not a class** (the user, 0.47.1: "not a separate class! Add onto the skill tree, just make it scrollable, make old info disappear as you scroll and reappear! Don't add them to the title screen!"). Never show a ship on the title or in a row of classes;
   everything about them goes into the tree, and the skills of step three will be further rows there. My choice: a ship earned before (`profile.ships`) can be picked in the tree at any level, or "permanent" would mean nothing. `player.past` keeps the parts of the tank for the tree.
@@ -154,6 +155,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 - For step three: skills at 5, 15, 30, 60, all without keys.
 - Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs of rock), Air Zephyr (Thunder, one forked bolt). The user asked for better
   lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
+- 0.48.0, rules of the attacks: every game works out the same flight from the message (`seed` in `beginStrike`), and the victim's game decides about damage and being thrown. Only Skylance and Arc web name who was struck (`choose`), because nothing flies there.
+  Everything goes by `f.age`, never by the length of a frame. Numbers in `shipList`: `full` is how many pieces of one attack hurt the same target fully (the rest a quarter): without it one Cluster or Bubble burst did over 200 damage at once. Whoever is thrown tires (`thrown`).
+  My choices: the bodies per class, all numbers, and that Obelisk rises where the cursor is (on a phone at the enemy in front of the thumb).
+- Any model of a ship made by hand needs `cls` too (`shipModel`), or `shipOf` finds no attack and the game stops.
 - Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
   Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
 - The user first asked to "make ascendents normal class for each class of tank", then (newest) for unique attacks for each class. So the class decides the attack and the skill of level 15, the element decides the ship, and all ships
@@ -309,7 +314,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-18`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-19`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -461,9 +466,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.47.1): local mode: scrolling by real wheel and real swipes, also from a picture, the word below, ascending in the tree by mouse and touch, only your own element, the way of the old tank, knocked out, home, an earned ship after a reload; both pages at 8 mouse and 8 touch sizes with and
   without tester tools; the climb to 150, forged messages, 64 builds, bots, tap and stick again. Chromium only, no real phone or Safari.
 
+- 2026-12-23 (0.48.0): local mode, two players: all sixteen attacks from four directions, both agree on health, nobody behind is hurt; damage and distance thrown at 20, 60 and 240 frames (equal within 12 percent), walls; floods of 150 forged casts and strange fields for eleven of the twelve
+  new attacks (an absurd angle broke other games before the release, now refused); tap and stick on an emulated phone; three players changing ship and class while fighting, one leaving; the tree at 8 mouse and 8 touch sizes with the longest lines; the climb, forged messages, 64 builds, bots, scrolling again.
+  Real server (test channel, two browsers, with the headers): all twelve hurt and both agree. Eight ships that never stop attacking cost 20 to 26 ms per frame without a graphics card, eight full tanks 17. Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
 
-- Ships by simulation (`node tools/balance.js 80 Ships`), Seraph, Leviathan, Monolith, Zephyr. New ships against tanks of level 15: 53, 48, 71, 65. Level 40 against full tanks: 36, 41, 33, 48. Level 100: 55, 58, 43, 61. Without the skills of step three, which will need lower numbers here.
+- Ships by simulation (`node tools/balance.js 24 "Ships of a"`), share of duels won against a full tank of the same class at ship level 100 (Fire, Water, Earth, Air): Normal 53, 59, 42, 60 (few duels); Tank 63, 38, 28, 50; Sniper 36, 53, 26, 51; Shotgun 27, 22, 34, 56. Among ships of one class
+  Tidal wave wins 92 and Furnace 9 percent, Shrapnel 79 and Cluster 15. The simulation is rough here: throwing somebody away counts for much, and attacks on several enemies at once count for nothing. Without the skills of step three, which will need lower numbers here.
   How well people follow a target with a beam is an assumption.
 - A knock out just before 150 costs half the level, about 142000 experience at 149. Not measured how often that happens; softening it from level 100 on was proposed to the user.
 

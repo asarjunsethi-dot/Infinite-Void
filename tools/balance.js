@@ -35,11 +35,11 @@ const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.P
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function makeTank({ cls, evo = [], ranks = {}, ship }, skill, x) {
-  const c = ship !== undefined ? shipList[ship].form : evo.length ? formOf(classList[cls], evo) : classList[cls];
+  const c = ship !== undefined ? shipList[ship].arms[cls].form : evo.length ? formOf(classList[cls], evo) : classList[cls];
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, ship: shipList[ship], fuel: 1, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, ship: shipList[ship]?.arms[cls], fuel: 1, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
@@ -104,9 +104,10 @@ function cool(e, seconds, now) {
   e.coldTill = Math.max(e.coldTill, now + seconds);
 }
 // A pellet of the main gun or a part arrives
+const lessLater = (met) => met?.full && met.count++ >= met.full ? 0.25 : 1; // as landStrike in strikes.js
 function land(p, o, now, shots) {
   const e = p.from, main = p.main;
-  let amount = p.damage;
+  let amount = p.damage * lessLater(p.met);
   if (o.has("truemirror") && !p.back && (now > o.mirrorAt || o.caught)) {
     if (!o.caught) { o.caught = { amount: 0, till: now + partList.truemirror.reflect.open }; o.mirrorAt = now + partList.truemirror.reflect.wait; }
     o.caught.amount += amount;
@@ -164,13 +165,21 @@ function land(p, o, now, shots) {
 }
 
 // The attack of a ship (ascend.js) for one step. angle: where its player aims now
-function shipAttack(e, o, d, angle, now) {
+function shipAttack(e, o, d, angle, now, shoot) {
   const s = e.ship, gain = e.c.rate / e.t.rate / (now < e.numbTill ? 1.25 : 1);
   const line = (a) => { const x = o.x - e.x, y = o.y - e.y; return { along: x * Math.cos(a) + y * Math.sin(a), aside: Math.abs(x * Math.sin(a) - y * Math.cos(a)) }; };
   if (s.jet) {
     const k = s.jet;
     if (e.on) { e.fuel -= DT / k.on; if (e.fuel <= 0) { e.fuel = 0; e.on = false; } } else { e.fuel = Math.min(1, e.fuel + DT * gain / k.rest); if (e.fuel === 1 && d < e.c.range + o.c.radius) e.on = true; }
     e.soak = Math.max(0, e.soak - 0.7 * DT);
+    if (k.cone && e.on && now >= e.beatAt) { // Furnace
+      e.shotAt = now;
+      e.grown = Math.min(1, e.grown + 0.12 / k.grow);
+      const { along, aside } = line(angle);
+      e.beatAt = now + 0.12;
+      if (d < e.c.range * e.grown + o.c.radius && Math.abs(Math.atan2(aside, along)) < k.cone + Math.asin(Math.min(1, o.c.radius / d))) hurt(o, e.t.damage * gain, now, e);
+    }
+    if (k.cone) { if (!e.on) e.grown = 0; return; }
     if (!e.on) { e.grown = 0; e.heat = Math.max(0, e.heat - DT / (k.cold || 1)); return; }
     e.shotAt = now;
     e.grown = Math.min(1, e.grown + DT / k.grow);
@@ -194,9 +203,20 @@ function shipAttack(e, o, d, angle, now) {
     e.shotAt = now;
     for (let i = 0; i < count; i++) { const far = k.first + i * k.apart, part = i / (count - 1); e.slabs.push({ at: now + 0.1 + far / e.c.pellet, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far, size: k.small + (k.large - k.small) * part, damage: e.t.damage * (k.near + (k.far - k.near) * part), done }); }
   }
+  if (s.strike && e.fire <= 0 && d < e.c.range * (s.strike.near ? 0.9 : 1) + o.c.radius) shipStrike(e, o, d, angle, now, shoot, s.strike);
   e.slabs = e.slabs.filter((q) => {
     if (now < q.at) return true;
-    if (!q.done.hit && Math.hypot(o.x - q.x, o.y - q.y) < q.size + o.c.radius) { q.done.hit = true; hurt(o, q.damage, now, e); }
+    const away = Math.hypot(o.x - q.x, o.y - q.y) || 1;
+    if (!q.done.hit && (q.stuck || (q.fits ? q.fits() : away < q.size + o.c.radius))) {
+      q.done.hit = true;
+      hurt(o, q.damage * lessLater(q.met), now, e);
+      if (q.throws) { // it tires, as throwAway in strikes.js
+        const worn = Math.max(0, (o.thrown || 0) - (now - (o.thrownAt || 0)) * 70), units = q.throws * Math.max(0.3, 1 - worn / 300);
+        o.thrown = worn + units; o.thrownAt = now;
+        const x = (o.x - e.x) / d, y = (o.y - e.y) / d;
+        o.x = clamp(o.x + x * units, -ARENA, ARENA); o.y = clamp(o.y + y * units, -ARENA, ARENA);
+      }
+    }
     return false;
   });
   if (s.bolt && e.fire <= 0 && d < e.c.range + o.c.radius) { // always waits for the full charge
@@ -205,6 +225,31 @@ function shipAttack(e, o, d, angle, now) {
     const { along, aside } = line(angle);
     if (along > 0 && aside < o.c.radius + s.bolt.wide) hurt(o, e.t.damage, now, e);
   }
+}
+
+// The attacks of strikes.js, as things that happen at a time and a place. Charges are always full
+function shipStrike(e, o, d, angle, now, shoot, k) {
+  const dx = Math.cos(angle), dy = Math.sin(angle), damage = e.t.damage, x0 = e.x, y0 = e.y, range = e.c.range;
+  e.fire = e.t.rate;
+  e.shotAt = now;
+  const from = () => { const x = o.x - x0, y = o.y - y0; return { along: x * dx + y * dy, aside: Math.abs(x * dy - y * dx), far: Math.hypot(x, y) || 1 }; };
+  const inFan = (cone) => () => { const { along, aside, far } = from(); return far < range + o.c.radius && Math.abs(Math.atan2(aside, along)) < cone + Math.asin(Math.min(1, o.c.radius / far)); };
+  const met = { count: 0, full: k.full };
+  const add = (after, q) => e.slabs.push({ at: now + after, x: x0, y: y0, damage, done: {}, met, ...q });
+  if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost }, 46);
+  if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: range / k.time, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
+  if (k.kind === "cluster") for (let i = 0; i < e.c.pellets; i++) {
+    const a = angle + (random() * 2 - 1) * k.cone, far = range * (0.5 + 0.5 * random()), x = o.x - x0, y = o.y - y0, along = x * Math.cos(a) + y * Math.sin(a);
+    add(k.fuse + i * k.apart, { x: x0 + Math.cos(a) * far, y: y0 + Math.sin(a) * far, size: k.size, stuck: along > 0 && along < far + o.c.radius && Math.abs(x * Math.sin(a) - y * Math.cos(a)) < o.c.radius + 5 });
+  }
+  if (k.kind === "wave" || k.kind === "boulder") {
+    const wide = k.kind === "wave" ? k.half : k.wide * 0.8, done = {};
+    for (let i = 0; i <= 14; i++) { const far = 45 + (range - 45) * i / 14; add(k.time * i / 14, { done, throws: k.throws || (1 - i / 14) * 200, fits: () => { const { along, aside } = from(); return aside < wide + o.c.radius && Math.abs(along - far) < 26 + o.c.radius; } }); }
+  }
+  if (k.kind === "obelisk") add(k.wait, { x: x0 + dx * d + o.vx * 0.3, y: y0 + dy * d + o.vy * 0.3, size: k.size, throws: k.throws }); // people lead a little over half of the way
+  if (k.kind === "clap") add(k.wait + k.time * d / range * 0.6, { throws: k.throws, fits: inFan(k.cone) });
+  if (k.kind === "line") add(0, { fits: () => { const { along, aside } = from(); return along > 0 && aside < k.wide + o.c.radius; } });
+  if (k.kind === "web") add(0, { damage: damage * e.c.pellets, fits: inFan(k.cone) });
 }
 
 // Returns 1 when a wins, 0 when b wins, 0.5 for a draw
@@ -218,7 +263,7 @@ function duel(buildA, buildB, skill) {
       const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
       // Where to stand: a little over half of the range, a shotgun up close. People back away worse than they chase
       let want = e.t.range * 0.6;
-      if (e.c.pellets > 1) want = 110;
+      if (e.c.pellets > 1 || (e.ship && e.c.range < 300)) want = 110;
       if (e.has("spikes") && d < 220) want = 0; // rams only when already close
       if (now > e.turnAt) { e.side = random() < 0.5 ? 1 : -1; e.turnAt = now + 0.35 + random() * 0.7; }
       const toward = clamp((d - want) / 80, -RETREAT, 1), across = want ? 1 - 0.55 * Math.abs(toward) : clamp(d / 300, 0, 0.6);
@@ -250,7 +295,7 @@ function duel(buildA, buildB, skill) {
       // A frozen tank is much easier to hit than one that strafes. How much is an assumption, not a measurement
       const off = now > o.stunTill && (now < o.heldTill - partList.water.freeze.hold + s.delay || now > o.heldTill) ? e.off : e.off * 0.4;
       if (now - e.shotAt > 0.22) e.spread = Math.max(0, e.spread - 3.5 * DT);
-      if (e.ship) shipAttack(e, o, d, lead(e.c.pellet, s.delay) + off, now);
+      if (e.ship) shipAttack(e, o, d, lead(e.c.pellet, s.delay) + off, now, shoot);
       else e.fire -= DT;
       if (!e.ship && e.fire <= 0 && d < e.t.range + o.c.radius) {
         e.fire += e.t.rate * (now < e.numbTill ? 1.25 : 1); e.fire = Math.max(e.fire, 0);
@@ -426,6 +471,7 @@ function duel(buildA, buildB, skill) {
       const caught = !hit && o.has("bigdome") && o.guard > 0.02 && !p.from.has("pierce") && Math.hypot(p.x - o.x, p.y - o.y) < partList.bigdome.dome && Math.abs((o.x - p.x) * p.dy - (o.y - p.y) * p.dx) > o.c.radius + PELLET;
       if (caught) { const before = o.hp; hurt(o, p.damage, now, p.from); o.hp = before; shots.splice(i, 1); continue; }
       if (hit) land(p, o, now, shots);
+      if (hit && p.chills) addFrost(o, p.damage * p.chills / (o.t.health * partList.water.freeze.need), now);
       else if (over && p.splash) {
         const far = Math.hypot(o.x - p.x, o.y - p.y) - o.c.radius;
         if (far < p.splash) hurt(o, p.damage * (1 - 0.5 * Math.max(0, far) / p.splash), now, p.from);
@@ -479,7 +525,7 @@ const full = classList.flatMap((_, cls) => [[0, 1, 0, 0, 0, 0], [1, 0, 1, 0, 0, 
 const young = classList.flatMap((_, cls) => [0, 1, 2, 3].map((k) => ({ cls, evo: [k & 1, k >> 1, k], ranks: { power: 4, tempo: 4, armor: 4, speed: 3 } })));
 const younger = classList.flatMap((_, cls) => [[0, 0], [0, 1], [1, 0], [1, 1]].map((evo) => ({ cls, evo, ranks: { power: 2, tempo: 2, armor: 2, speed: 1 } })));
 for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) {
-  groups.push({ title: `Ships, their level ${level}`, plain: null, builds: shipList.map((s, ship) => ({ cls: 0, ship, ranks, name: s.name, plain: full })), rivals: level > 1 ? young : younger });
+  classList.forEach((c, cls) => groups.push({ title: `Ships of a ${c.name}, their level ${level}`, plain: null, builds: shipList.map((s, ship) => ({ cls, ship, ranks, name: s.arms[cls].attack, plain: full })), rivals: level > 1 ? young : younger }));
 }
 if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));

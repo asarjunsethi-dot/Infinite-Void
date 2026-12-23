@@ -187,11 +187,11 @@ const shipState = (i) => (player.ship !== null ? (player.ship === i ? "on" : isT
 function updateShipPage() {
   const seen = el("treeRows").scrollTop + el("treeRows").clientHeight > shipNodes[0].button.offsetTop;
   const mine = player.ship ?? player.evo[2];
-  set("shipPage", [mine, player.ship, isTester(), profile.ships, reachedTop()].join("/"), () => {
+  set("shipPage", [mine, player.cls, player.ship, isTester(), profile.ships, reachedTop()].join("/"), () => {
     for (const { ship, button, name, attack } of shipNodes) {
       button.className = "ship " + shipState(ship);
       name.textContent = shipList[ship].name;
-      attack.textContent = shipList[ship].attack;
+      attack.textContent = shipOf({ ship, cls: player.cls }).attack;
     }
     el("shipWire").setAttribute("d", mine === undefined || !(player.ship !== null || reachedTop()) ? "" : `M${10 + 20 * mine} 0V10`);
     el("shipWire").setAttribute("class", "on");
@@ -207,7 +207,7 @@ function updateShipPage() {
   }
 }
 function shipNote(i) {
-  const s = shipList[i], state = shipState(i), sure = surely() && ascent.asked === i;
+  const s = shipOf({ ship: i, cls: player.cls }), state = shipState(i), sure = surely() && ascent.asked === i;
   return [`${s.name}. ${s.line}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
 }
 

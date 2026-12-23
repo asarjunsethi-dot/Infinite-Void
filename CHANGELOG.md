@@ -2,6 +2,18 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.48.0 (2026-12-23)
+
+- **Ascension, second step: every class now has its own attack on every ship**, sixteen in all. The class you were as a tank decides the attack, your element decides the ship.
+  - **Tank**, strong and close: Furnace (a wide cone of white hot metal), Tidal wave (carries everyone along), Boulder (rolls over everyone and throws them aside), Thunderclap (a wall of pressure that throws everyone back).
+  - **Sniper**, far away: Comet (flies through everyone, its trail burns), Ice lance (breaks inside its target, chills and hurts whoever stands near), Obelisk (marks the spot at your cursor, then a needle of stone shoots up), Skylance (a line of light through everyone). All but Obelisk are charged: hold, then let go.
+  - **Shotgun**, close up: Cluster (splinters that stick, then go off), Bubble burst (bubbles that shove), Shrapnel (a storm of stones), Arc web (arcs that jump from enemy to enemy).
+  - **Normal** keeps Sunbeam, Water pump, Rift and Thunder.
+- Ships also take after their class: a Tank has more health, a Shotgun is faster, a Sniper sees further.
+- The skill tree and the card at level 150 name the attack of your own class.
+- Whoever is thrown again and again is thrown less far each time, and one attack of many pieces cannot knock out a healthy tank by itself.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.47.1 (2026-12-23)
 
 - **Ships are the end of the skill tree, not a class.** They are gone from the title, which shows the four tanks and nothing else.
