@@ -94,9 +94,10 @@ function take(type, d) {
     r.last = time;
     r.name = cleanName(d.n) || "Player";
     r.cls = inList(classList, d.cl) ? d.cl : 0;
-    r.level = within(Math.floor(d.lv), 1, MAX_LEVEL, 1);
+    receiveShip(r, d);
+    r.level = within(Math.floor(d.lv), 1, topLevel(r), 1);
     // Evolutions: the number of each choice, and only as many as the level allows
-    const evo = (Array.isArray(d.e) ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
+    const evo = (Array.isArray(d.e) && r.ship === null ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
     const grown = r.evo && evo.length > r.evo.length;
     r.evo = evo.every((v, i) => isCount(v) && v < EVOLVE_CHOICES[i]) ? evo : [];
     r.guard = within(d.g, 0, 1, 1);
@@ -135,6 +136,7 @@ function take(type, d) {
   if (type === "drone") receiveDrone(r, d);
   if (type === "burst") receiveBurst(r, d);
   if (type === "mine") receiveMine(r, d);
+  if (type === "cast") receiveCast(r, d);
   if (type === "shot") {
     if (!Array.isArray(d.a) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || !mayShoot(r, d)) return;
     r.hidden = false;
@@ -171,10 +173,10 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-17", {
+  const ch = client.channel("infinite-void-arena-18", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
-  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "hello"]) {
+  for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
     ch.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
   }
   ch.on("presence", { event: "leave" }, ({ key }) => net.remotes.delete(key));
@@ -234,6 +236,7 @@ function updateNet(dt) {
       // Shape damage and shards picked up since the last message, only when there are any
       ...(outbox.hits.length && { k: outbox.hits.splice(0, 40) }),
       ...(outbox.taken.length && { t: outbox.taken.splice(0, 20) }),
+      ...shipNews(),
       ...botNews(),
     });
   }

@@ -9,11 +9,11 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const { Worker, isMainThread, parentPort, workerData } = require("worker_threads");
 
 const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math });
-for (const file of ["classes.js", "parts.js", "progress.js"]) {
+for (const file of ["classes.js", "parts.js", "ships.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT } =
-  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT })", game);
+const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -34,12 +34,12 @@ const numberOf = (e, id, key) => (e.has(masters[id]) && partList[masters[id]][ke
 const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
-  const c = evo.length ? formOf(classList[cls], evo) : classList[cls];
+function makeTank({ cls, evo = [], ranks = {}, ship }, skill, x) {
+  const c = ship !== undefined ? shipList[ship].form : evo.length ? formOf(classList[cls], evo) : classList[cls];
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, ship: shipList[ship], fuel: 1, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
@@ -163,6 +163,50 @@ function land(p, o, now, shots) {
   }
 }
 
+// The attack of a ship (ascend.js) for one step. angle: where its player aims now
+function shipAttack(e, o, d, angle, now) {
+  const s = e.ship, gain = e.c.rate / e.t.rate / (now < e.numbTill ? 1.25 : 1);
+  const line = (a) => { const x = o.x - e.x, y = o.y - e.y; return { along: x * Math.cos(a) + y * Math.sin(a), aside: Math.abs(x * Math.sin(a) - y * Math.cos(a)) }; };
+  if (s.jet) {
+    const k = s.jet;
+    if (e.on) { e.fuel -= DT / k.on; if (e.fuel <= 0) { e.fuel = 0; e.on = false; } } else { e.fuel = Math.min(1, e.fuel + DT * gain / k.rest); if (e.fuel === 1 && d < e.c.range + o.c.radius) e.on = true; }
+    e.soak = Math.max(0, e.soak - 0.7 * DT);
+    if (!e.on) { e.grown = 0; e.heat = Math.max(0, e.heat - DT / (k.cold || 1)); return; }
+    e.shotAt = now;
+    e.grown = Math.min(1, e.grown + DT / k.grow);
+    const { along, aside } = line(angle), hits = along > 0 && along - o.c.radius < e.c.range * e.grown && aside < o.c.radius + k.wide;
+    if (k.heat) e.heat = clamp(e.heat + (hits ? DT / k.warm : -DT / k.cold), 0, 1);
+    if (!hits) return;
+    if (k.push) {
+      e.soak += 1.7 * DT;
+      const pace = k.push * (1 - (1 - k.least) * Math.min(1, e.soak / k.tired));
+      o.x = clamp(o.x + Math.cos(angle) * pace * DT, -ARENA, ARENA); o.y = clamp(o.y + Math.sin(angle) * pace * DT, -ARENA, ARENA);
+    }
+    if (now < e.beatAt) return;
+    e.beatAt = now + 0.12;
+    hurt(o, e.t.damage * gain * (k.heat ? k.heat[0] + (k.heat[1] - k.heat[0]) * e.heat : 1), now, e);
+    return;
+  }
+  e.fire -= DT / (now < e.numbTill ? 1.25 : 1);
+  if (s.rift && e.fire <= 0 && d < e.c.range + o.c.radius) {
+    const k = s.rift, count = Math.floor((e.c.range - k.first) / k.apart) + 1, done = {};
+    e.fire = e.t.rate;
+    e.shotAt = now;
+    for (let i = 0; i < count; i++) { const far = k.first + i * k.apart, part = i / (count - 1); e.slabs.push({ at: now + 0.1 + far / e.c.pellet, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far, size: k.small + (k.large - k.small) * part, damage: e.t.damage * (k.near + (k.far - k.near) * part), done }); }
+  }
+  e.slabs = e.slabs.filter((q) => {
+    if (now < q.at) return true;
+    if (!q.done.hit && Math.hypot(o.x - q.x, o.y - q.y) < q.size + o.c.radius) { q.done.hit = true; hurt(o, q.damage, now, e); }
+    return false;
+  });
+  if (s.bolt && e.fire <= 0 && d < e.c.range + o.c.radius) { // always waits for the full charge
+    e.fire = e.t.rate;
+    e.shotAt = now;
+    const { along, aside } = line(angle);
+    if (along > 0 && aside < o.c.radius + s.bolt.wide) hurt(o, e.t.damage, now, e);
+  }
+}
+
 // Returns 1 when a wins, 0 when b wins, 0.5 for a draw
 function duel(buildA, buildB, skill) {
   const a = makeTank(buildA, skill, -START), b = makeTank(buildB, skill, START);
@@ -206,8 +250,9 @@ function duel(buildA, buildB, skill) {
       // A frozen tank is much easier to hit than one that strafes. How much is an assumption, not a measurement
       const off = now > o.stunTill && (now < o.heldTill - partList.water.freeze.hold + s.delay || now > o.heldTill) ? e.off : e.off * 0.4;
       if (now - e.shotAt > 0.22) e.spread = Math.max(0, e.spread - 3.5 * DT);
-      e.fire -= DT;
-      if (e.fire <= 0 && d < e.t.range + o.c.radius) {
+      if (e.ship) shipAttack(e, o, d, lead(e.c.pellet, s.delay) + off, now);
+      else e.fire -= DT;
+      if (!e.ship && e.fire <= 0 && d < e.t.range + o.c.radius) {
         e.fire += e.t.rate * (now < e.numbTill ? 1.25 : 1); e.fire = Math.max(e.fire, 0);
         const middle = lead(e.t.pellet, s.delay) + off + (random() * 2 - 1) * e.spread * 0.07;
         e.spread = Math.min(1, e.spread + e.c.spread);
@@ -428,6 +473,14 @@ classList.forEach((c, cls) => {
     builds: statList.map((s) => ({ cls, evo: [], ranks: { [s.id]: 6 }, name: s.name })),
     rivals: classList.flatMap((_, k) => (k === cls ? [] : [{ cls: k, evo: [], ranks: { power: 2, tempo: 2, armor: 1, speed: 1 } }])) });
 });
+// Ships against tanks. A new ship should beat a tank of level 15 half of the time, and pass a full one near its own level 40.
+// siblings: the other ships. plain: a full tank of every class. field: tanks of level 30, or of 15 for a new ship
+const full = classList.flatMap((_, cls) => [[0, 1, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0], [0, 0, 2, 0, 0, 0], [1, 1, 3, 0, 0, 0]].map((evo) => ({ cls, evo, ranks: { power: 6, tempo: 6, armor: 6, speed: 5 } })));
+const young = classList.flatMap((_, cls) => [0, 1, 2, 3].map((k) => ({ cls, evo: [k & 1, k >> 1, k], ranks: { power: 4, tempo: 4, armor: 4, speed: 3 } })));
+const younger = classList.flatMap((_, cls) => [[0, 0], [0, 1], [1, 0], [1, 1]].map((evo) => ({ cls, evo, ranks: { power: 2, tempo: 2, armor: 2, speed: 1 } })));
+for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) {
+  groups.push({ title: `Ships, their level ${level}`, plain: null, builds: shipList.map((s, ship) => ({ cls: 0, ship, ranks, name: s.name, plain: full })), rivals: level > 1 ? young : younger });
+}
 if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));
 
@@ -442,7 +495,7 @@ if (!isMainThread) {
   RETREAT = workerData.retreat;
   parentPort.postMessage(groups.map(({ builds, plain, rivals }) => builds.map((b) => [
     rate(b, builds.filter((o) => o !== b), workerData.skill, DUELS),
-    rate(b, [b.plain || plain], workerData.skill, DUELS),
+    rate(b, [b.plain || plain].flat(), workerData.skill, Array.isArray(b.plain) ? Math.ceil(DUELS / 4) : DUELS),
     rate(b, rivals, workerData.skill, Math.ceil(DUELS / 4)),
   ])));
 } else {

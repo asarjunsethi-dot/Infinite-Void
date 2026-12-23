@@ -6,13 +6,14 @@ const marks = new Set(); // ids
 const REVENGE = 2;       // times the experience
 
 // What knocking out this player is worth to you: more for higher levels, and more again when they are above you
+// level: their strength, where a ship counts as a tank of a higher level (strengthOf in ships.js)
 function bounty(level, marked) {
-  const ahead = Math.max(0, level - build.level);
+  const ahead = Math.max(0, level - strengthOf(build.level, player.ship));
   return Math.round(knockOutXp(level) * (1 + Math.min(0.5, ahead * 0.03)) * (marked ? REVENGE : 1));
 }
 
 function wonFight(victim, level) {
-  const marked = marks.delete(victim.id), earned = bounty(level, marked);
+  const marked = marks.delete(victim.id), earned = bounty(strengthOf(level, victim.ship), marked);
   gainXp(earned); // first, so the message below replaces the level up message
   playSound("won");
   showBanner(`${marked ? "Revenge" : victim.name} +${earned}`);

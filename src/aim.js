@@ -170,8 +170,8 @@ function drawReticle() {
   const color = aim.target?.foe ? "255, 107, 107" : "255, 255, 255";
   ctx.lineCap = "round";
   // Slow guns show their reload as an arc that closes around the cursor
-  const wait = fireTimer / tune.rate;
-  if (tune.rate > 0.35 && wait > 0) {
+  const wait = player.ship === null ? fireTimer / tune.rate : shipReload();
+  if ((tune.rate > 0.35 || player.ship !== null) && wait > 0) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(255, 209, 102, 0.8)";
     ctx.beginPath();

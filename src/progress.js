@@ -5,9 +5,11 @@
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
 // Uses player, combat, time, effects and showBanner from the other files.
 
-const MAX_LEVEL = 100;
+const MAX_LEVEL = 100;   // of a ship (ascend.js)
+const LAST_LEVEL = 150;  // of a tank: here it may ascend
+const topLevel = (e) => (e.ship == null ? LAST_LEVEL : MAX_LEVEL);
 const MAX_RANK = 6;
-const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
+const levelCost = (level) => (level < 100 ? 30 + level * 30 : 1500);          // experience from this level to the next
 const pointsAt = (level) => Math.floor(Math.min(level, 40) / 2) + Math.min(3, Math.floor(Math.max(0, level - 40) / 10)); // points earned in total by this level
 const knockOutXp = (level) => Math.round(60 + 40 * level + 1.5 * level * level); // what a player of this level is worth (bounty in board.js adds to it)
 
@@ -15,16 +17,16 @@ const knockOutXp = (level) => Math.round(60 + 40 * level + 1.5 * level * level);
 const statList = [
   { id: "power", name: "Power",
     effect: (n, c) => ({ damage: c.damage * (1 + 0.08 * n), body: c.body + 3 * n }),
-    note: (t, c) => `${c.pellets > 1 ? c.pellets + " times " : ""}${t.damage.toFixed(1)} damage` },
+    note: (t, c) => jetOf(c) ? `${Math.round(t.damage / c.rate)} damage a second` : `${c.pellets > 1 ? c.pellets + " times " : ""}${t.damage.toFixed(1)} damage` },
   { id: "tempo", name: "Tempo",
     effect: (n, c) => ({ rate: c.rate / (1 + 0.08 * n) }),
-    note: (t) => `${(1 / t.rate).toFixed(1)} shots a second` },
+    note: (t, c) => jetOf(c) ? `${Math.round(100 * c.rate / t.rate - 100)}% more, refills faster` : `${(1 / t.rate).toFixed(1)} shots a second` },
   { id: "armor", name: "Armor",
     effect: (n, c) => ({ health: Math.round(c.health * (1 + 0.08 * n)), regen: c.regen * (1 + 0.15 * n) }),
     note: (t) => `${t.health} health` },
   { id: "speed", name: "Speed",
     effect: (n, c) => ({ speed: c.speed * (1 + 0.08 * n), pellet: c.pellet * (1 + 0.12 * n) }),
-    note: (t) => `${Math.round(t.speed)}, faster shots` },
+    note: (t, c) => `${Math.round(t.speed)}${c.ship ? " units a second" : ", faster shots"}` },
 ];
 
 // The most that ranks can multiply a number by. Messages from other players are held to it (net.js, guard.js)
@@ -78,11 +80,12 @@ function testRank(id, rank) {
 function gainXp(amount) {
   if (amount <= 0) return;
   build.score += Math.round(amount);
-  if (build.level >= MAX_LEVEL) return;
+  const top = topLevel(player);
+  if (build.level >= top) return;
   build.xp += amount;
   const from = build.level;
-  while (build.level < MAX_LEVEL && build.xp >= levelCost(build.level)) build.xp -= levelCost(build.level++);
-  if (build.level >= MAX_LEVEL) build.xp = 0;
+  while (build.level < top && build.xp >= levelCost(build.level)) build.xp -= levelCost(build.level++);
+  if (build.level >= top) build.xp = 0;
   if (build.level > from) {
     build.points += pointsAt(build.level) - pointsAt(from);
     ring(player.x, player.y, "#ffd166", 80, 0.7);

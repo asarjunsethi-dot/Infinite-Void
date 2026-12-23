@@ -123,6 +123,7 @@ function leaf(x, y, dx = 0, dy = 0) {
 
 // Dust on the floor, or leaves in a bush, left every few steps by anyone you can see moving
 function footsteps(e, dt) {
+  if (e.ship != null) return;
   const speed = Math.hypot(e.vx || 0, e.vy || 0);
   if (speed < 60) return;
   e.stride = (e.stride || 0) + speed * dt;

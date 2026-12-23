@@ -42,6 +42,7 @@ function allowed(id, key, each, most, cost) {
 const inBunches = (each) => [each * 1.25, Math.max(2, each)];
 const fastest = () => mostGain("tempo"); // how much Tempo adds at most
 function mayShoot(r, d) {
+  if (r.ship !== null) return false; // ships have attacks of their own (receiveCast in ascend.js)
   if (Math.hypot(d.x - r.tx, d.y - r.ty) > SHOT_REACH) return false;
   const c = classOf(r);
   if (d.g === 1) return allowed(r.id, "turret", ...inBunches(gunSpots(c).length / partList.turret.gun.rate));
@@ -59,5 +60,5 @@ function recover(error) {
   ctx = canvas.getContext("2d");
   resize(); // also clears whatever state the canvas was left in
   net.remotes.clear();
-  for (const list of [bots.list, projectiles, bolts, mines, shells, venoms, trails]) list.length = 0;
+  for (const list of [bots.list, projectiles, bolts, mines, shells, venoms, trails, rifts, thunders, ascents]) list.length = 0;
 }

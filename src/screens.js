@@ -2,7 +2,7 @@
 // The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
-const profile = { name: "", color: net.color, turret: net.color, stamp: 0, cls: 0 };
+const profile = { name: "", color: net.color, turret: net.color, stamp: 0, cls: 0, ships: [], ship: null }; // ships: the ones earned by ascending, ship: the one chosen, or null for a tank
 const PROFILE_KEY = "infinite-void-profile";
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -12,6 +12,8 @@ try {
     profile.turret = inList(playerColors, saved.turret) ? saved.turret : profile.color;
     if (inList(stampList, saved.stamp)) profile.stamp = saved.stamp;
     if (inList(classList, saved.cls)) profile.cls = saved.cls;
+    if (Array.isArray(saved.ships)) profile.ships = shipList.map((_, i) => i).filter((i) => saved.ships.includes(i));
+    if (profile.ships.includes(saved.ship)) profile.ship = saved.ship;
   }
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
 
@@ -32,7 +34,7 @@ function paintTankOn(canvas, tank, colors, zoom, drop = 8, scale = uiScale) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   const dpr = (window.devicePixelRatio || 1) * scale;
-  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   const main = ctx;
   ctx = canvas.getContext("2d");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -49,22 +51,25 @@ const picks = classList.map((c, i) => {
   const pick = document.createElement("input");
   pick.type = "radio";
   pick.name = "class";
-  pick.addEventListener("change", () => chooseClass(i));
+  pick.addEventListener("change", () => (profile.ship === null ? chooseClass(i) : chooseShip(i)));
   const picture = document.createElement("canvas");
   const name = document.createElement("span");
   name.textContent = c.name;
   choice.append(pick, picture, name);
   el("classes").append(choice);
-  return { pick, picture };
+  return { pick, picture, name, choice };
 });
 
 function paintClasses() {
+  const fleet = profile.ship !== null;
   picks.forEach(({ picture }, i) => {
+    const chosen = i === (fleet ? profile.ship : profile.cls);
     // The chosen tank looks around; the others hold still and are painted only when they change
-    const look = i === profile.cls ? "" : [profile.color, profile.turret, profile.stamp, picture.clientWidth, picture.clientHeight, uiScale].join();
+    const look = chosen ? "" : [fleet, profile.color, profile.turret, profile.stamp, picture.clientWidth, picture.clientHeight, uiScale].join();
     if (look && picture.dataset.look === look) return;
     picture.dataset.look = look;
-    const sweep = i === profile.cls && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
+    const sweep = chosen && !calmMotion.matches ? Math.sin(time * 1.4) * 0.5 : 0;
+    if (fleet) { paintTankOn(picture, shipModel(i, sweep), paintOf(profile), Math.min(picture.clientHeight / 118, picture.clientWidth / 112), 14); return; }
     paintTankOn(picture, { cls: i, angle: 0.55 + sweep, bodyAngle: 0.25 }, paintOf(profile), Math.min(picture.clientHeight / 66, picture.clientWidth / 84));
   });
 }
@@ -73,7 +78,7 @@ function paintClasses() {
 // Damage is per second, so slow heavy shots and fast light ones compare fairly.
 const traits = [
   ["Health", (c) => c.health],
-  ["Damage", (c) => c.damage * c.pellets / c.rate],
+  ["Damage", (c) => c.damage * c.pellets / c.rate * (jetOf(c) ? jetOf(c).on / (jetOf(c).on + jetOf(c).rest) : 1)],
   ["Range", (c) => c.range],
   ["Speed", (c) => c.speed],
 ];
@@ -82,22 +87,52 @@ const traitBars = traits.map(([label, value]) => {
   row.innerHTML = `${label}<i><b></b></i>`;
   el("traits").append(row);
   const fill = row.querySelector("b");
-  const most = Math.max(...classList.map(value)), normal = value(classList[0]);
+  const most = Math.max(...classList.map(value)), best = Math.max(most, ...shipList.map((s) => value(s.form))), normal = value(classList[0]);
   return (c) => {
     const gain = value(c) / normal - 1;
     row.className = gain > 0.05 ? "better" : gain < -0.05 ? "worse" : "";
     row.setAttribute("aria-label", `${label}: ${gain > 0.05 ? "better than" : gain < -0.05 ? "worse than" : "same as"} Normal`);
     row.setAttribute("role", "img");
-    fill.style.width = 100 * value(c) / most + "%";
+    fill.style.width = 100 * value(c) / (c.ship ? best : most) + "%";
   };
 });
 
 function chooseClass(i) {
   profile.cls = i;
+  profile.ship = null;
   picks[i].pick.checked = true;
   setText("classLine", classList[i].line);
   traitBars.forEach((show) => show(classList[i]));
+  showFleet();
   applyProfile();
+}
+
+// ---------- Ships ----------
+// Whoever has ascended once may start as that ship. A word beside Customize trades the four tanks for the four ships
+function chooseShip(i) {
+  if (!profile.ships.includes(i)) return;
+  profile.ship = i;
+  picks[i].pick.checked = true;
+  setText("classLine", `${shipList[i].attack}: ${shipList[i].line[0].toLowerCase()}${shipList[i].line.slice(1)}`);
+  traitBars.forEach((show) => show(shipList[i].form));
+  showFleet();
+  applyProfile();
+}
+function showFleet() {
+  const fleet = profile.ship !== null;
+  el("fleet").hidden = !profile.ships.length;
+  setText("fleet", fleet ? "Tanks" : "Ships");
+  setClass("classes", "fleet", fleet);
+  set("classNames", fleet + profile.ships.join(), () => picks.forEach(({ pick, name, choice }, i) => {
+    name.textContent = (fleet ? shipList : classList)[i].name;
+    pick.disabled = fleet && !profile.ships.includes(i);
+    choice.title = pick.disabled ? `Ascend with ${shipList[i].title} to unlock` : "";
+  }));
+}
+el("fleet").addEventListener("click", () => (profile.ship === null ? chooseShip(profile.ships.at(-1)) : chooseClass(profile.cls)));
+function unlockShip(i) {
+  if (!profile.ships.includes(i)) { profile.ships.push(i); applyProfile(); }
+  showFleet();
 }
 
 // ---------- Customize window and name ----------
@@ -158,6 +193,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.47", "Ascension: at level 150 your tank becomes a ship"],
   ["0.46", "Parts attack the enemy you aim at first"],
   ["0.45", "New levels to evolve: 5, 15, 30, 50, 75 and 100"],
   ["0.44", "The wings of a Phoenix shoot their spines at enemies"],
@@ -193,7 +229,7 @@ for (const [version, text] of updates) {
 const openWindow = (id) => { el(id).showModal(); el(id).focus(); el(id).scrollTop = 0; };
 el("version").addEventListener("click", () => openWindow("history"));
 el("historyDone").addEventListener("click", () => el("history").close());
-chooseClass(profile.cls);
+if (profile.ship === null) chooseClass(profile.cls); else chooseShip(profile.ship);
 choosePaint("color", profile.color);
 
 // ---------- Moving between screens ----------
@@ -222,6 +258,7 @@ function enterArena(firstLife) {
   player.away = false;
   if (firstLife) {
     player.cls = profile.cls;
+    player.ship = profile.ship;
     quietBots();
     if (!net.remotes.size && time > 3) field.heardAt = performance.now(); // nobody else is here, so our shapes are the ones that count
   }
@@ -253,7 +290,7 @@ addEventListener("keydown", (e) => {
   const onScreen = phase === "title" || (phase === "play" && player.dead);
   if (!onScreen || typing || windowOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
-  if (n && phase === "title") chooseClass(n[1] - 1);
+  if (n && phase === "title") (profile.ship === null ? chooseClass : chooseShip)(n[1] - 1);
   // A focused button or link handles its own Enter and Space
   if ((e.code === "Enter" || e.code === "Space") && e.target.tagName !== "BUTTON") {
     e.preventDefault();
@@ -289,7 +326,8 @@ function updateScreens(dt) {
     paintClasses();
     if (el("custom").open) {
       const turn = calmMotion.matches ? 0 : titleTime * 0.5;
-      paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), el("customTank").clientHeight / 80, 14);
+      if (profile.ship !== null) paintTankOn(el("customTank"), shipModel(profile.ship, turn), paintOf(profile), el("customTank").clientHeight / 118, 14);
+      else paintTankOn(el("customTank"), { cls: profile.cls, angle: 0.55 + turn, bodyAngle: 0.25 + turn }, paintOf(profile), el("customTank").clientHeight / 80, 14);
     }
   }
   if (phase === "play" && player.dead) {

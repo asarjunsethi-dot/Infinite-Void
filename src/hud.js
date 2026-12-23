@@ -40,7 +40,7 @@ const cards = [0, 1, 2, 3].map((i) => {
 const STATS_TIME = 5, CARDS_TIME = 8; // seconds without using them; the cards have more to read
 const upgrades = { until: 0, seen: "" };
 const upgradesOpen = () => time < upgrades.until;
-function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time + (pendingEvolution() ? CARDS_TIME : STATS_TIME) : 0; }
+function toggleUpgrades(open = !upgradesOpen()) { upgrades.until = open ? time + (choicesNow() ? CARDS_TIME : STATS_TIME) : 0; }
 // A tile or its key. Never while the skill tree hides the tiles, so no point is spent unseen
 function upgradeStat(i) {
   if (input.help) return;
@@ -49,8 +49,8 @@ function upgradeStat(i) {
 }
 el("points").addEventListener("click", (e) => { toggleUpgrades(); e.currentTarget.blur(); });
 function watchUpgrades() {
-  const now = player.dead ? "" : [build.points, pendingEvolution()].join();
-  const fresh = now !== upgrades.seen && (build.points > 0 || pendingEvolution());
+  const now = player.dead ? "" : [build.points, choicesNow()].join();
+  const fresh = now !== upgrades.seen && (build.points > 0 || choicesNow());
   upgrades.seen = now;
   // Only the cards wait for a pointer: the mouse is also the aim, and would keep the tiles there for a whole fight
   const pointing = upgradesOpen() && document.querySelector("#evolve:hover") && !input.touch;
@@ -58,23 +58,32 @@ function watchUpgrades() {
 }
 
 function updateEvolution() {
-  const options = player.dead ? null : pendingEvolution();
+  const options = player.dead ? null : choicesNow(), last = options?.[0] === "ascend";
   setClass("evolve", "open", !!options && !input.help && upgradesOpen()); // the open tree offers the same choice
-  set("options", options ? options.join() : "", () => options && cards.forEach(({ card }, i) => {
+  set("options", options ? options.join() + (last && surely()) : "", () => options && cards.forEach(({ card }, i) => {
     const id = options[i];
     card.hidden = !id;
     if (!id) return;
-    cards[i].name.textContent = partList[id].name;
-    cards[i].line.textContent = partList[id].line;
-    cards[i].cost.textContent = partList[id].cost;
+    const part = last ? ascendCard() : partList[id];
+    cards[i].name.textContent = part.name;
+    cards[i].line.textContent = part.line;
+    cards[i].cost.textContent = part.cost;
   }));
   setClass("evolve", "four", options?.length === 4);
   if (options && !input.help) cards.slice(0, options.length).forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
+    if (last) { paintTankOn(picture, shipModel(player.evo[2], turn), paintOf(net), picture.clientHeight / 118, 12, 1); return; }
     paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length === 1 ? 126 : options.length > 2 ? 96 : 84), 5, 1);
   });
   return !!options;
 }
+
+// What there is to choose now: parts, or at the very end the ship (ascend.js)
+const choicesNow = () => pendingEvolution() || (canAscend() ? ["ascend"] : null);
+const ascendCard = () => {
+  const s = shipList[player.evo[2]];
+  return { name: surely() ? "Press again" : "Ascend", line: `Level 1 again, as a ship of ${s.title.toLowerCase()}: ${s.name}`, cost: "Parts and stats are lost" };
+};
 
 const banner = { text: "", until: 0 };
 function showBanner(text, seconds = 2.5) {
@@ -129,7 +138,7 @@ function countFrames(now) {
 
 function updateHud() {
   // Health, level and experience
-  const full = build.level >= MAX_LEVEL;
+  const full = build.level >= topLevel(player);
   set("level", build.level, (v) => {
     if (v > (el("level").textContent || v)) pop(el("level"), 1.7);
     el("level").textContent = v;
@@ -150,8 +159,8 @@ function updateHud() {
   updateThumbs();
   const canSpend = !evolving && (isTester() || build.points > 0);
   setClass("stats", "open", canSpend && !input.help && upgradesOpen());
-  setText("pointsText", input.help || player.dead ? "" : evolving ? "Evolve" : isTester() ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
-  set("ranks", JSON.stringify([build.stats, canSpend, isTester(), player.cls, player.evo]), () => {
+  setText("pointsText", input.help || player.dead ? "" : evolving ? (canAscend() ? "Ascend" : "Evolve") : isTester() ? "Stats" : canSpend ? (build.points === 1 ? "1 upgrade" : build.points + " upgrades") : "");
+  set("ranks", JSON.stringify([build.stats, canSpend, isTester(), player.cls, player.evo, player.ship]), () => {
     for (const { s, tile, pips, note } of tiles) {
       const rank = build.stats[s.id] || 0;
       if (rank > pips.filter((p) => p.classList.contains("on")).length) pop(tile, 1.08);

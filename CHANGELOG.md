@@ -2,6 +2,21 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.47.0 (2026-12-23)
+
+- New: **Ascension**, the first of three steps. Tanks now climb to **level 150**. There you unlock "Ascension": leave the tank behind and begin again at level 1 as a ship, shaped by the element of your tank. Press Q (or tap the card) twice.
+  - **Seraph** (Fire), Sunbeam: a beam that burns hotter the longer it stays on the same enemy.
+  - **Leviathan** (Water), Water pump: a jet that pushes enemies away. The push gets weaker on the same enemy, so nobody is held against a wall for good.
+  - **Monolith** (Earth), Rift: rocks burst out of the floor in a line, each larger and stronger than the one before.
+  - **Zephyr** (Air), Thunder: hold to charge, let go to strike. It jumps to whoever stands close to the target.
+- Ships float above a glowing white circle, cross the lake without slowing down, and carry your colors.
+- Every level from 100 to 150 costs 1500 experience, 75000 in all. A ship starts with no points, has the same four stats and climbs to level 100. It keeps being a ship when knocked out, at half the level.
+- Ascending is saved in your browser for good: a new word on the title, Ships, lets you start as any ship you have unlocked.
+- Knocking out a ship pays like a much higher tank. A level above 100 does not make a tank worth more.
+- Until the next step all four classes have the same attack per element. The skill tree of the ships follows after that.
+- Testers find the four ships in the skill tree, beside the classes.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.46.0 (2026-12-23)
 
 - **Parts attack where you aim**: turrets, drones, rockets, quills, the energy core and the forms of level 100 go for the enemy you aim at first, then for the nearest enemy, and only then for shapes. With several enemies in that direction, the one closest to your cursor counts.
