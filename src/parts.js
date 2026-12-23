@@ -9,7 +9,7 @@
 // Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0], [1, 0, 3, 0, 0], [1, 0, 3, 0, 0, 0]. Every part of the first
 // two stages costs something, so no build is simply better.
 
-const EVOLVE_AT = [10, 25, 40, 65, 90, 100];
+const EVOLVE_AT = [5, 15, 30, 50, 75, 100];
 const EVOLVE_CHOICES = [2, 2, 4, 1, 1, 1]; // how many there are to pick from each time
 
 // line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them.
@@ -81,7 +81,7 @@ const partList = {
   air: { name: "Air", line: "Shots that carry you away from your aim", cost: "",
     change: { pellet: 1.2, damage: 1.06 }, wind: { speed: 180, fade: 3.5, most: 460 } }, // extra speed while you shoot and move away from your aim
 
-  // Final forms at level 65. The first part stays and gains this
+  // Final forms, the fourth evolution. The first part stays and gains this
   twin: { name: "Twin turrets", line: "A second turret with a target of its own", cost: "" },
   hydro: { name: "Hydro boost", line: "Full speed on water, and faster on land", cost: "",
     change: { speed: 1.04 } },
@@ -100,7 +100,7 @@ const partList = {
   fang: { name: "Fang", line: "Drains what you hit, a fifth of it heals you", cost: "",
     drink: 0.2, drain: { part: 0.2, time: 2 } },
 
-  // Master forms at level 90. The second part stays and gains this (masters.js)
+  // Master forms, the fifth evolution. The second part stays and gains this (masters.js)
   swarm: { name: "Drone swarm", line: "Four drones that attack whatever you point at", cost: "",
     hive: { count: 4, range: 460, point: 60 } }, // point: how near the cursor must be to an enemy
   core: { name: "Energy core", line: "Healing past full health fills a glass core, which fires by itself", cost: "",
@@ -134,7 +134,7 @@ const partList = {
   shockwave: { name: "Shockwave", line: "A harder second shot that throws enemies away", cost: "",
     push: 16, part: 0.56 }, // push: units for each pellet that hits. part: takes the place of the one of Second volley
 
-  // Awakened elements at level 100. The element stays and grows a body of its own, with a skill that works by itself (awaken.js)
+  // Awakened elements, the sixth evolution. The element stays and grows a body of its own, with a skill that works by itself (awaken.js)
   phoenix: { name: "Phoenix", line: "The ten spines of your wings shoot at enemies, burn and grow back", cost: "",
     feathers: { count: 10, grow: 0.7, damage: 5, speed: 760, range: 410, near: 330, cone: 0.4 } }, // grow: seconds for each spine. cone: half of the fan
   glacier: { name: "Glacier", line: "Four plates of ice take damage first, and freeze who is near as they break", cost: "",
@@ -148,11 +148,11 @@ const partList = {
 const seekReach = (ahead) => partList.mark.seek.near + partList.mark.seek.wide * ahead; // also used by tools/balance.js
 const finals = { turret: "twin", boost: "hydro", spikes: "saw", shield: "bigdome", scope: "mark", cloak: "stealth", frost: "icicles", leech: "fang" };
 const replaced = { twin: "turret", saw: "spikes" };
-// What each second part becomes at level 90
+// What each second part becomes
 const masters = { drones: "swarm", repair: "core", fire: "ringfire", rockets: "quad", magnet: "gravity", quake: "stunquake", mirror: "truemirror", nova: "supernova",
   pierce: "railgun", longshot: "ricochet", ambush: "boomerang", mines: "cluster", shatter: "adrenaline", coldfield: "blizzard", venom: "quills", echo: "shockwave" };
 const elementIds = ["flame", "water", "earth", "air"];
-// What each element becomes at level 100
+// What each element becomes in the end
 const awakened = { flame: "phoenix", water: "glacier", earth: "colossus", air: "tempest" };
 
 // For each class: the two first choices, and the two that each of them leads to

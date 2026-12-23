@@ -1,4 +1,4 @@
-// The third evolution, at level 40: fire, water, earth or air. The same four for every class.
+// The third evolution: fire, water, earth or air. The same four for every class.
 // An element puts an aura around the tank and changes what the main gun shoots, for as long as you have it:
 //   fire   burning shots, the damage goes on for a while after a hit
 //   water  icicles, every hit adds frost until the target freezes solid

@@ -1,4 +1,4 @@
-// Master forms at level 90: what each second part grows into, how it acts in a fight, and how it looks.
+// Master forms, the fifth evolution: what each second part grows into, how it acts in a fight, and how it looks.
 // Numbers and models are in parts.js (`masters` says which part becomes what). As everywhere else, each player's own
 // game applies the damage, slowing and pushing that reaches them, and the owner's game decides when something goes off.
 

@@ -41,7 +41,7 @@ function updateAim(dt) {
   updateMark();
 }
 
-// ---------- Mark (level 65, Sniper) ----------
+// ---------- Mark (final form, Sniper) ----------
 // The enemy the cursor rests on is marked, and stays so for a moment after. Players and bots only, never shapes.
 // Shots that would pass near turn toward it, the more generously the further they still have to fly. The target travels with the shot message, so every game bends the shot the same way.
 const markable = (e) => !e.dead && canSee(e) && everyone().includes(e) && nearCamera(e.x, e.y, 60);
