@@ -60,5 +60,5 @@ function recover(error) {
   ctx = canvas.getContext("2d");
   resize(); // also clears whatever state the canvas was left in
   net.remotes.clear();
-  for (const list of [bots.list, projectiles, bolts, mines, shells, venoms, trails, rifts, thunders, ascents]) list.length = 0;
+  for (const list of [bots.list, projectiles, bolts, mines, shells, venoms, trails, rifts, thunders, strikes, ascents]) list.length = 0;
 }

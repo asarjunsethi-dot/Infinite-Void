@@ -199,7 +199,7 @@ function respawn(fresh) {
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
   player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = player.stunUntil = player.stunSafe = player.deepUntil = player.dragUntil = 0;
-  player.pushX = player.pushY = 0;
+  player.pushX = player.pushY = player.thrown = player.soak = 0;
   freshShip(player);
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;

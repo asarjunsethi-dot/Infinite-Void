@@ -82,7 +82,7 @@ function updateEvolution() {
 const choicesNow = () => pendingEvolution() || (canAscend() ? ["ascend"] : null);
 const ascendCard = () => {
   const s = shipList[player.evo[2]];
-  return { name: surely() ? "Press again" : "Ascend", line: `Level 1 again, as a ship of ${s.title.toLowerCase()}: ${s.name}`, cost: "Parts and stats are lost" };
+  return { name: surely() ? "Press again" : "Ascend", line: `Level 1 again, as a ship of ${s.title.toLowerCase()}: ${s.name}, ${shipOf({ ship: player.evo[2], cls: player.cls }).attack}`, cost: "Parts and stats are lost" };
 };
 
 const banner = { text: "", until: 0 };

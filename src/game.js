@@ -568,6 +568,7 @@ function tick(now) {
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
   for (const c of eruptions) items.push({ y: c.y, draw: () => drawEruption(c) });
   riftItems(items);
+  strikeItems(items);
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawHealingSigns();
