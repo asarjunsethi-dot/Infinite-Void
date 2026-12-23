@@ -463,21 +463,62 @@ const shipArt = (() => {
     ribbon(pts, w * 0.6, w * 0.3, "#ffffff", alpha);
   }
   const AIR = [{ top: "#ffffff", side: "#b5dcd3" }, { top: "#d8f5ee", side: "#7fb8ab" }, { top: "#a9ddd1", side: "#5f9c90" }]; // as the tanks of air
+  // Thunder of Zephyr: one jagged bolt of light with branches (the look the user asked back)
+  function strikeBolt(p, q, w, seed, alpha) {
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]), main = jag(p, q, seed, d * 0.13), arms = [];
+    for (const k of [3, 6, 9, 12]) {
+      const a = main[k], b = main[k + 1], l = d * (0.16 + 0.16 * rnd(seed + k * 5));
+      const dir = Math.atan2(b[1] - a[1], b[0] - a[0]) + (rnd(seed + k) > 0.5 ? 1 : -1) * (0.5 + 0.4 * rnd(seed + k * 2));
+      arms.push(jag(a, [a[0] + Math.cos(dir) * l, a[1] + Math.sin(dir) * l], seed + k * 31, l * 0.16));
+    }
+    for (const [f, c, a] of [[4.6, "#4fc9b4", 0.22], [2.3, "#8ff0dc", 0.6], [1, "#ffffff", 1]]) {
+      for (const m of arms) ribbon(m, w * f * 0.5, 0, c, alpha * a);
+      ribbon(main, w * f, w * f * 0.65, c, alpha * a);
+    }
+  }
+  function arc(p, q, w, seed, alpha, rough) {
+    const m = jag(p, q, seed, rough);
+    ribbon(m, w * 3, w * 3, "#8ff0dc", alpha * 0.4);
+    ribbon(m, w, w, "#ffffff", alpha);
+  }
+  // Sparks that run to the prong while it charges
+  function charging(e) {
+    g = ctx;
+    const c = e.load, [mx, my, mz] = mouth(e), x = mx, y = Y(my, mz);
+    glow(x, y, 20 + 42 * c, "#7fe8d2", 0.85);
+    for (let i = 0; i < 5; i++) {
+      const s = Math.floor(time * 15) + i * 13, a = rnd(s) * TAU, d = 22 + 26 * c;
+      arc([x + Math.cos(a) * d, y + Math.sin(a) * d * TILT], [x, y], 1.6, s, 0.4 + 0.6 * c, 7);
+    }
+    dot(x, y, 3 + 8 * c, "#eafffa");
+  }
   // b: { x, y, z: where it starts, tx, ty: where it strikes, at, power, seed }
   function boltFloor(b) {
     g = ctx;
-    const u = time - b.at, late = 1 - u / 0.9, open = 1 - (1 - Math.min(1, u * 6)) ** 2, r = 70 * b.power * open;
-    tile(b.tx, b.ty, r, "#7fb8ab", 0.3 * late);
-    rim(b.tx, b.ty, r, "#d8f5ee", 2, 0.8 * late);
+    const u = time - b.at, late = 1 - u / 0.9, x = b.tx, y = Y(b.ty);
+    glow(x, y, 95 * b.power, "#5fd9c4", 0.8 * late);
+    for (let i = 0; i < 7; i++) {
+      const a = i * TAU / 7 + b.seed, m = jag([x, y], [x + Math.cos(a) * 66 * b.power, Y(b.ty + Math.sin(a) * 66 * b.power)], i * 5 + b.seed, 9);
+      ribbon(m, 7, 0, "#14191b", late);
+      ribbon(m, 3.4, 0, "#8ff0dc", late);
+    }
   }
   function boltSky(b) {
     g = ctx;
-    const u = time - b.at, a = u < 0.18 ? 1 : 1 - (u - 0.18) / 0.2, seed = b.seed * 100 + Math.floor(u / 0.07) * 13, big = 0.4 + 0.6 * b.power;
+    const u = time - b.at, a = u < 0.18 ? 1 : 1 - (u - 0.18) / 0.2, seed = b.seed * 100 + Math.floor(u / 0.07) * 13, p = [b.x, Y(b.y, b.z)], z = [b.tx, Y(b.ty, 14)];
     if (a > 0) {
-      zig([b.x, Y(b.y, b.z)], [b.tx, Y(b.ty, 14)], 12 * big * (0.6 + 0.4 * a), seed, a);
-      cube(b.tx, b.ty, 6, 24 * big * a, 0.6, AIR[0]);
+      glow(...p, 60, "#8ff0dc", a);
+      strikeBolt(p, z, 7 * (0.4 + 0.6 * b.power) * (0.75 + 0.25 * a), seed, a);
+      glow(...z, 64, "#b8fff0", a);
+      const before = g.globalAlpha;
+      g.globalAlpha = before * a;
+      poly(Array.from({ length: 16 }, (_, i) => { const q = i * TAU / 16, l = (i % 2 ? 9 : 26 + 12 * rnd(seed + i)) * (0.5 + 0.5 * b.power); return [z[0] + Math.cos(q) * l, z[1] + Math.sin(q) * l * 0.85]; }), "#ffffff");
+      g.globalAlpha = before;
     }
-    scatter(b.tx, b.ty, u / 0.5, 6, b.seed * 10, 56 * big, 30, 11 * big, AIR);
+    if (u > 0.08) for (let i = 0; i < 3; i++) {
+      const s = Math.floor(time * 13) + i * 11, q = rnd(s) * TAU;
+      arc([z[0] + Math.cos(q) * 24, z[1] + Math.sin(q) * 18], [z[0] + Math.cos(q + 2) * 24, z[1] + Math.sin(q + 2) * 18], 1.8, s, 1 - u / 0.9, 9);
+    }
   }
 
   // ---------- Sunbeam and Water pump ----------
@@ -583,5 +624,5 @@ const shipArt = (() => {
 
   // The brushes, for strikes.js. on(canvas) says where they paint
   const kit = { TAU, rnd, poly, dot, line, glow, ribbon, zig, block, cube, scatter, chunk, tile, rim, AIR, EMBER, prism: (...a) => { tint = []; prism(...a); }, box, hex, on: (canvas) => { g = canvas; } };
-  return { paint, halo, mouth, tipOf, boltFloor, boltSky, beam, jet, slab: rockSlab, column, kit };
+  return { paint, halo, mouth, tipOf, charging, boltFloor, boltSky, beam, jet, slab: rockSlab, column, kit };
 })();

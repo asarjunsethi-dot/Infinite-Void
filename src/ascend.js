@@ -342,6 +342,7 @@ function strikeThunder(e, x, y, a, damage, q, target) {
   const tip = shipArt.tipOf(e);
   thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: q, seed: Math.random() * 7 });
   e.castAt = time;
+  ring(tx, ty, "#d8fff6", 40 + 70 * q, 0.35);
   sparks(tx, ty, 0, 0, "#b8fff0", 8);
   playSound(q > 0.7 ? "thunder" : "zap", ...(e === player ? [] : [tx, ty]));
   if (target) shipHit(e, target, damage, dx, dy);
@@ -381,7 +382,7 @@ function drawShipSky() {
   for (const e of sailors()) {
     const s = shipOf(e);
     if (s.jet && e.jet > 0 && nearCamera(e.x, e.y, classOf(e).range)) { if (s.jet.cone) strikeArt.furnace(e); else if (s.jet.push) shipArt.jet(e, e.streamFar, e.streamHits); else shipArt.beam(e, e.streamFar, e.heat || 0); }
-    if (e.load > 0.02 && nearCamera(e.x, e.y, s.strike?.kind === "line" ? s.form.range : 120)) strikeArt.charge(e);
+    if (e.load > 0.02 && nearCamera(e.x, e.y, s.strike?.kind === "line" ? s.form.range : 120)) (s.bolt ? shipArt.charging : strikeArt.charge)(e);
   }
   for (const b of thunders) if (nearCamera(b.x, b.y, 500)) shipArt.boltSky(b);
   drawStrikes("sky");
