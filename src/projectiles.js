@@ -138,6 +138,7 @@ function drawProjectile(p) {
   if (p.returning) { drawBlade(p); return; }
   if (p.shard?.colors) { drawThrownShard(p); return; }
   if (p.boulder) { drawThrownBoulder(p); return; }
+  if (p.feather) { drawThrownFeather(p); return; }
   if (p.push) drawShove(p);
   if (p.surges) drawSurge(p);
   const own = p.color || "#ffd98a"; // other players' pellets carry their color. With an element it stays as the light on the floor
