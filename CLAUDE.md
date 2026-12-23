@@ -171,6 +171,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   Sixteen hulls (class decides the hull, element the material). Second version after the user's corrections: evolutions **only at 15, 30, 75 and 100** (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a tank part.
   The user refused: bubbles anywhere, wrecking ball and chains, Fault line. In their place (my proposals): Ice fangs instead of Bubble burst, Elemental vents with Eruption and Living armor for the Tank, Talons for the Shotgun. They asked for new pictures of Wellspring, Hailstorm, Updraft and Static charge; these are on the page in motion.
   It would replace step three (the sixteen skills); the other fifteen attacks stay. The code of the drawings is `ships.js` of that page.
+  **The user then asked to go one level at a time (2026-12-23): pictures of one level, their word, build, play, next level.** First level 1: sixteen ships, now each with a hull of its own instead of one hull per class: https://claude.ai/artifact/YNKcjVwFKAFyjjWorNuCj3 (code in its `ships.js`, table `hulls`). Waiting for approval; nothing built.
+  The parts of the later levels must be drawn again to fit these hulls.
 
 ## Decisions already made (and why)
 
