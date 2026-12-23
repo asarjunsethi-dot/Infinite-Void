@@ -2,6 +2,19 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.43.0 (2026-12-23)
+
+- New: **level 100**. The highest level is now 100 instead of 90, and there the element you chose at level 40 grows by itself into a real piece of your tank with a passive skill. No new key, nothing to press. All classes have the same four:
+  - **Phoenix** (Fire): wings of molten stone. A knock out brings you back with a little health in a blast of fire, once a minute, or every two minutes with a Shotgun. The wings are cold and dark until they are ready again.
+  - **Glacier** (Water): four plates of ice around the hull. They take damage before you do, each plate that breaks chills everyone near, and they grow back one by one.
+  - **Colossus** (Earth): three boulders circle the tank. They throw themselves at enemies who come near, shove them and split into pieces. They grow back.
+  - **Tempest** (Air): four turbines on the corners. Shots of others bend away as they come near, so some of them miss. It also makes you a little faster.
+- Others see how much is left: the glow of the wings, the plates and the boulders are the true state of the tank.
+- How strong a form is depends a little on the class, so that no class gets far more out of it than another.
+- The skill tree has a new row at level 100. Pointing at an element now also lights what it becomes.
+- The way from level 90 to 100 takes 28650 experience, 151470 from level 1. You get no more stat points than before.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.42.1 (2026-12-22)
 
 - Fixed: **lag that came back again and again**. The stored pictures of turning shapes did not fit on sharp screens, so the game threw all of them away and painted them again every few seconds. Now they fit, and only the ones not used for longest leave.

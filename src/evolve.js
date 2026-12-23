@@ -26,7 +26,7 @@ function evolve(choice) {
 }
 // Nothing goes off before the other players have heard of the new part, or their games would ignore it
 function settleIn() {
-  for (const key of ["iceAt", "rocketAt", "quakeAt", "salvoAt", "mirrorAt", "quillAt"]) own[key] = Math.max(own[key], time + 0.5);
+  for (const key of ["iceAt", "rocketAt", "quakeAt", "salvoAt", "mirrorAt", "quillAt", "riseAt", "throwAt"]) own[key] = Math.max(own[key], time + 0.5);
   sendStateNow();
 }
 
@@ -375,7 +375,7 @@ function paintFireTrack(points, life) {
 }
 
 // ---------- Bursts: quake, nova and mines ----------
-const burstKinds = [null, "quake", "nova", "mines", "icicles", "core", "ringfire", "quad", "truemirror", "ricochet", "quills"]; // the k of a burst message, those after icicles are in masters.js
+const burstKinds = [null, "quake", "nova", "mines", "icicles", "core", "ringfire", "quad", "truemirror", "ricochet", "quills", "phoenix", "glacier", "colossus"]; // the k of a burst message, those after icicles are in masters.js and awaken.js
 const burstGlow = { quake: "#ffb84d", nova: "#c7a8ff", mines: "#ff6b6b" };
 function burstAt(e, id, x, y, damage) {
   const owner = e === player ? net.id : e.id, more = masterOf(e, id), { size } = numberOf(e, id, "blast");
@@ -394,7 +394,9 @@ function fireBurst(id, x, y, mine) {
 }
 
 function receiveBurst(r, d) {
+  if (!inList(burstKinds, d.k)) return;
   if (burstKinds[d.k] === "icicles") { receiveFlurry(r, d); return; }
+  if (awakenedPace[burstKinds[d.k]]) { receiveAwakened(r, burstKinds[d.k], d); return; }
   if (masterWaits[burstKinds[d.k]]) { receiveMaster(r, burstKinds[d.k], d); return; }
   const id = burstKinds[d.k], blast = id && numberOf(r, id, "blast");
   if (!blast || !hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
@@ -540,6 +542,7 @@ function hitDamage(p, e) {
 
 function landed(p, e, amount) {
   if (p.shard) { embed(p, e, amount); return; }
+  if (p.boulder) { boulderLanded(p, e); return; }
   if (!p.parts) return;
   masterLanded(p, e, amount);
   if (p.element) elementLanded(p, e, amount);
@@ -696,6 +699,7 @@ function resetParts() {
   player.charge = player.hits = 0;
   player.pushX = player.pushY = 0;
   Object.assign(own, { gunAt: [0, 0], iceAt: 0, rocketAt: 0, quakeAt: 0, echoAt: 0, mineAt: 0 }, freshMasters());
+  freshAwakened();
 }
 
 function updateParts(dt) {
@@ -728,6 +732,7 @@ function updateParts(dt) {
   updateMines();
   updateSaws();
   updateMasters(dt);
+  updateAwakened(dt);
   if (player.dead) { own.echoAt = 0; return; }
   updateTurrets();
   updateQuake();

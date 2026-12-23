@@ -126,7 +126,7 @@ const safeFrom = (id) => time < player.shieldUntil || (net.remotes.has(id) && (p
 // wide dome, so the tank itself takes nothing
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
-  const left = ignore ? amount : absorb(amount), through = graze ? 0 : left;
+  const left = ignore ? amount : absorb(amount), through = graze ? 0 : stopOnIce(left);
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
@@ -141,8 +141,9 @@ function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = fals
     kick(player, dx, dy, 3);
   }
   if (left < amount) popup(player, Math.round(amount - left), "#8fd3ff");
+  if (!graze && left - through >= 0.5) popup(player, Math.round(left - through), ICE);
   if (through >= 0.5) popup(player, Math.round(through), "#ff8a7a");
-  if (player.hp <= 0) knockOut(byId);
+  if (player.hp <= 0 && !riseAgain()) knockOut(byId); // with the wings of a Phoenix it is not over yet
   sendStateNow();
 }
 
@@ -247,7 +248,7 @@ function grazes(p, e) {
 
 // Deals with one thing the pellet touched on this step, and returns it
 function firstHit(p, x0, y0) {
-  const reach = (e) => coverOf(e, p, x0, y0) + combat.pelletRadius;
+  const reach = (e) => coverOf(e, p, x0, y0) + (p.wide || combat.pelletRadius);
   const meets = (e) => !p.done?.has(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
   if (p.owner !== net.id && !player.dead && meets(player)) {
     const safe = safeFrom(p.owner), amount = hitDamage(p, player), graze = grazes(p, player);

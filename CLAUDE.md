@@ -43,9 +43,10 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order. Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65), `masters` (level 90) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65), `masters` (level 90), `awakened` (level 100) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/masters.js` | Master forms at level 90: `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
+| `src/awaken.js` | Awakened elements at level 100: Phoenix (`riseAgain`), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -100,7 +101,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65, 122820 to level 90).
+- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65, 122820 to level 90, 151470 to level 100).
 - Recoil (class `push`, `kick`, `slide`, `settle`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
 - A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
@@ -119,9 +120,11 @@ Current version: see the top entry of `CHANGELOG.md`.
   entry, always 0. The first part stays in `parts` and the form is added, so `hasPart` is true for both. A tester picks it in the tree.
 - Master forms (done, 0.38.0): at level 90 the part of level 25 grows by itself. `evo` gets a fifth entry, always 0. `masterOf(e, secondPart)` gives
   its numbers, `numberOf` the number that counts (blast, mine, pull, field).
+- Awakened elements (done, 0.43.0): at level 100 the element of level 40 grows by itself into a physical piece with a passive skill. `evo` gets a sixth entry,
+  always 0. The user asked for "new elemental physical powerups", "passive skills" and level 100; the four forms, their names and the rule that the element grows are my reading.
 - Not built, only if the user asks: named combo bonuses.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 90, 6 ranks per stat, and each path carries a built in weakness.
+- Limits: level cap 100, 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
@@ -218,7 +221,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   Its turning speed stayed, so close shots gain nothing. The healing (`drawHealingFloor`, `drawHealingSigns` in `evolve.js`) is worked out from the clock, without particles.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
-- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 came later) were found in the history, so these stayed and
+- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed and
   the tester tools, which skip them, became a switch that is off by default.
 - `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
 
@@ -259,11 +262,15 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.42.1 (the user reported lag): the average frame was fine, the lag was hitches from painting pictures. `mayPaint` and `timed` in `game.js` limit new pictures to 2 ms per frame; without time left
   the nearest step of the turn is shown (`pictureOf`, `paintHalf`). Sharpness of pictures comes from `sharpFor`, which ignores focus and scope on purpose. Never clear a whole store of pictures, and never
   key one by something that changes in a fight. Measure hitches (worst frames, slowed processor, sharp screen), not only the average.
+- 0.43.0: `player.ward` (0 to 1, `u` in the state, sent only below 1) says how much of an awakened form is there, and the picture shows exactly that. A new form of this kind should do the same.
+  My choices: the same four for every class, because the elements were asked as one set; strength per class through `fit`, as with elements. Boulders spare calm bots and attack shapes only while you
+  shoot, like Quake. Plates that break in one hit chill once, or a heavy hit would freeze everybody. Shots bend in pieces of 12 units (`BEND_STEP`), or the bend would depend on the frame rate.
+  The game of the one who is shot at decides whether a bent shot hits them, as with every shot, but every game draws it, so all must bend it the same way.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-14`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-15`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -394,7 +401,17 @@ Current version: see the top entry of `CHANGELOG.md`.
   the headers and the fingerprint. 0.42.1: the same seed and walk before and after at 2560 by 1440 with the processor slowed twice (worst frame 258 to 46 ms, 3217 to 912 pictures painted), without a graphics
   card; not measured on the computer of the user. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
 
+- 2026-12-23 (0.43.0): two players in local mode: 22 checks of the four forms (returning once a minute, every two minutes with a Shotgun, plates first, frost, boulders by themselves, 49 of 49 shots hit without Tempest and 35 with it, the same at 20 and
+  240 frames, forged messages, the climb to 100). All 64 builds at level 100 firing while a second player watches. Boulders, frost and the blast on bots. The four forms picked by mouse and emulated touch. The tree at 14 mouse
+  and 12 touch sizes with and without tester tools. Real server (test channel, two browsers, with the headers): all four forms seen, Phoenix, Glacier and Colossus felt by the other. Painting one tank took 0.3 ms more
+  on average without a graphics card (1.4 to 1.7). Chromium only, no real phone or Safari. Sound checked to run, not listened to.
+
 ## Open items
+
+- Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 74, 70, 74, 90; Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63. Phoenix on a Shotgun is too strong in
+  a duel of equals. Less health or a weaker blast changes nothing (88 to 90 in four versions), because it swallows one whole volley; so only a price elsewhere would (inferred, not tried).
+  The user chose a longer wait instead (`rest` in `classes.js`: 120 seconds, the others 60). It makes the second life rarer, but a single duel stays the same.
+- How long the climb from 90 to 100 takes is not measured.
 
 - Security, still open: anyone can send messages with the id of another player, and change their own health, place and speed; 40 invented players can fill the arena for others; the channel
   can be flooded until the free limits of Supabase are reached. Only a server that decides, or signed messages for the first, can solve these.

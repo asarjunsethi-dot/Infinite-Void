@@ -63,6 +63,7 @@ function updateProjectiles(dt) {
     // The last step is cut short, so the reach is exact at any frame rate
     const step = Math.min(p.speed * dt, p.range - p.dist);
     if (p.seek) steer(p, step / p.speed);
+    bendShot(p, step);
     if (p.returning && flyHome(p)) { projectiles.splice(i, 1); continue; }
     p.x += p.dx * step;
     p.y += p.dy * step;
@@ -136,6 +137,7 @@ function drawProjectile(p) {
   }
   if (p.returning) { drawBlade(p); return; }
   if (p.shard?.colors) { drawThrownShard(p); return; }
+  if (p.boulder) { drawThrownBoulder(p); return; }
   if (p.push) drawShove(p);
   if (p.surges) drawSurge(p);
   const own = p.color || "#ffd98a"; // other players' pellets carry their color. With an element it stays as the light on the floor
