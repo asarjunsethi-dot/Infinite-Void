@@ -210,6 +210,7 @@ function shipAttack(e, o, d, angle, now, shoot) {
     if (!q.done.hit && (q.stuck || (q.fits ? q.fits() : away < q.size + o.c.radius))) {
       q.done.hit = true;
       hurt(o, q.damage * lessLater(q.met), now, e);
+      if (q.frost) addFrost(o, q.damage * q.frost / (o.t.health * partList.water.freeze.need), now);
       if (q.throws) {
         const [x, y] = q.way ? q.way() : q.x === e.x ? [(o.x - e.x) / d, (o.y - e.y) / d] : [(o.x - q.x) / away, (o.y - q.y) / away];
         throwAway(o, x, y, q.throws, now);
@@ -251,6 +252,10 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
   const add = (after, q) => e.slabs.push({ at: now + after, x: x0, y: y0, damage, done: {}, met, ...q });
   if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost, throws: k.throws }, 46);
   if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: 1.9 * range / k.time, throws: k.throws, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
+  if (k.kind === "fangs") {
+    const done = {}, fan = inFan(k.cone);
+    for (let i = 0; i < k.rows; i++) { const far = k.first + (range - k.first) * i / (k.rows - 1); add(k.wait + i * k.apart, { done, frost: k.frost, fits: () => fan() && Math.abs(from().far - far) < k.deep + o.c.radius }); }
+  }
   if (k.kind === "cluster") for (let i = 0; i < e.c.pellets; i++) {
     const a = angle + (random() * 2 - 1) * k.cone, far = range * (0.5 + 0.5 * random()), x = o.x - x0, y = o.y - y0, along = x * Math.cos(a) + y * Math.sin(a);
     add(k.fuse + i * k.apart, { x: x0 + Math.cos(a) * far, y: y0 + Math.sin(a) * far, size: k.size, stuck: along > 0 && along < far + o.c.radius && Math.abs(x * Math.sin(a) - y * Math.cos(a)) < o.c.radius + 5 });

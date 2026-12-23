@@ -1,9 +1,9 @@
-// The four ships of the Ascendants: their numbers and how they look. Ascending and how they fight is in ascend.js, the attacks
+// The sixteen tanks of the Ascendants, called ships everywhere in the code: their numbers and how they look. Ascending and how they fight is in ascend.js, the attacks
 // that need more than a stream or a bolt in strikes.js.
 //
-// Whoever reaches level 150 may leave the tank behind and start again at level 1 as a ship. The element of the tank decides
-// which ship (`ship` of a player, a place in shipList, or null for a tank), its class how the ship fights (`cls`, as before):
-// sixteen attacks. shipOf(e) returns the ship together with the attack of its class. Its `form` has the same numbers as a
+// Whoever reaches level 150 may leave the tank behind and start again at level 1 as an Ascendant. The element decides its
+// material (`ship` of a player, a place in shipList, or null for a plain tank), the class its hull and gun (`cls`, as before):
+// sixteen tanks with sixteen attacks. shipOf(e) returns the ship together with the attack of its class. Its `form` has the same numbers as a
 // class (classes.js), so the stats, health, messages and limits need no rules of their own.
 //
 // damage: of one hit. rate: seconds between two hits of a stream or two attacks. range: from the middle of the ship
@@ -22,50 +22,50 @@ const shipBase = {
 // What a ship keeps from the class of its tank. All ships have the same size
 const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { health: 125, speed: 305, look: 230 }, { health: 165, speed: 335, look: 90 }];
 const shipList = [
-  { id: "seraph", name: "Seraph", element: "flame", title: "Fire", attacks: [
-    { attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
+  { id: "fire", element: "flame", title: "Fire", attacks: [
+    { name: "Ember", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
       numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
-    { attack: "Furnace", line: "A wide cone of white hot metal, close up",
+    { name: "Caldera", attack: "Furnace", line: "A wide cone of white hot metal, close up",
       numbers: { damage: 9, rate: 0.12, range: 255 }, jet: { on: 2, rest: 0.8, grow: 0.2, cone: 0.55, wide: 0 } },
-    { attack: "Comet", line: "Hold to charge. It flies through everyone and its trail burns",
+    { name: "Javelin", attack: "Comet", line: "Hold to charge. It flies through everyone and its trail burns",
       numbers: { damage: 70, rate: 1.05, range: 640, pellet: 1050 }, charge: { load: 0.6, least: 0.35 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 } },
-    { attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
+    { name: "Scorcher", attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
       numbers: { damage: 28, rate: 0.72, range: 290, pellets: 7 }, strike: { kind: "cluster", full: 2, cone: 0.42, fly: 0.25, fuse: 0.35, apart: 0.05, size: 56 } },
   ] },
-  { id: "leviathan", name: "Leviathan", element: "water", title: "Water", attacks: [
-    { attack: "Water pump", line: "A jet that pushes enemies away",
+  { id: "water", element: "water", title: "Water", attacks: [
+    { name: "Tide", attack: "Water pump", line: "A jet that pushes enemies away",
       numbers: { damage: 8.3, rate: 0.12, range: 400 }, jet: { on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
-    { attack: "Tidal wave", line: "A wall of water that carries everyone along",
+    { name: "Dreadnought", attack: "Tidal wave", line: "A wall of water that carries everyone along",
       numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 } },
-    { attack: "Ice lance", line: "Hold to charge. A spear that breaks inside its target and chills",
+    { name: "Harpoon", attack: "Ice lance", line: "Hold to charge. A spear that breaks inside its target and chills",
       numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, charge: { load: 0.62, least: 0.35 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 } },
-    { attack: "Bubble burst", line: "A swarm of bubbles that burst and shove",
-      numbers: { damage: 16, rate: 0.7, range: 310, pellets: 12 }, strike: { kind: "swarm", look: "bubble", full: 3, cone: 0.36, near: 0.65, time: 0.6, size: 15, throws: 12 } },
+    { name: "Breaker", attack: "Ice fangs", line: "Five rows of ice burst out of the floor and chill enemies",
+      numbers: { damage: 52, rate: 0.85, range: 300 }, strike: { kind: "fangs", rows: 5, first: 74, wait: 0.08, apart: 0.06, cone: 0.36, deep: 34, stay: 0.55, frost: 0.5 } },
   ] },
-  { id: "monolith", name: "Monolith", element: "earth", title: "Earth", attacks: [
-    { attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
+  { id: "earth", element: "earth", title: "Earth", attacks: [
+    { name: "Monolith", attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
       numbers: { damage: 69, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 } },
-    { attack: "Boulder", line: "A great rock that rolls over everyone in its way",
+    { name: "Citadel", attack: "Boulder", line: "A great rock that rolls over everyone in its way",
       numbers: { damage: 75, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 } },
-    { attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
+    { name: "Spire", attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
       numbers: { damage: 74, rate: 0.78, range: 620 }, strike: { kind: "obelisk", wait: 0.45, size: 68, stay: 0.8, throws: 60 } },
-    { attack: "Shrapnel", line: "A storm of sharp stones, close up",
-      numbers: { damage: 10, rate: 0.65, range: 290, pellets: 16 }, strike: { kind: "swarm", look: "stone", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 } },
+    { name: "Crusher", attack: "Shrapnel", line: "A storm of sharp stones, close up",
+      numbers: { damage: 10, rate: 0.65, range: 290, pellets: 16 }, strike: { kind: "swarm", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 } },
   ] },
-  { id: "zephyr", name: "Zephyr", element: "air", title: "Air", attacks: [
-    { attack: "Thunder", line: "Hold to charge, let go to strike",
+  { id: "air", element: "air", title: "Air", attacks: [
+    { name: "Zephyr", attack: "Thunder", line: "Hold to charge, let go to strike",
       numbers: { damage: 48, rate: 1.05, range: 450 }, charge: { load: 0.75, least: 0.35 }, bolt: { wide: 24, splash: 75, part: 0.4 } },
-    { attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
+    { name: "Cyclone", attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
       numbers: { damage: 66, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 } },
-    { attack: "Skylance", line: "Hold to charge. A straight line of light through everyone",
+    { name: "Arrow", attack: "Skylance", line: "Hold to charge. A straight line of light through everyone",
       numbers: { damage: 64, rate: 1.3, range: 680 }, charge: { load: 0.72, least: 0.35 }, strike: { kind: "line", wide: 9 } },
-    { attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
+    { name: "Squall", attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
       numbers: { damage: 8.5, rate: 0.8, range: 250, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 170, part: 2 } },
   ] },
 ];
 for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
-  const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: s.name, line: k.line };
-  return { ...k, id: s.id, name: s.name, element: s.element, title: s.title, form };
+  const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: k.name, line: k.line };
+  return { ...k, id: s.id, element: s.element, title: s.title, form };
 });
 const jetOf = (c) => (c.ship && c.jet) || null;
 const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
@@ -80,13 +80,13 @@ const shipArt = (() => {
   let g;
   const TAU = Math.PI * 2, HALO = 48; // the white circle of every Ascendant
   const paints = [
-    { glow: "#ff7a3a", core: "#fff3cf", dark: { top: "#5a3a34", side: "#33201d" }, lit: { top: "#ff7a34", side: "#a83a18" } },
-    { glow: "#4fb4ff", core: "#eaf8ff", dark: { top: "#2f5f8c", side: "#1b3a5a" }, lit: { top: "#8fd3ff", side: "#4c97c9" } },
-    { glow: "#e0a660", core: "#fff0d8", dark: { top: "#6a5b52", side: "#3a312c" }, lit: { top: "#a8968a", side: "#62544b" } },
-    { glow: "#9fe8d6", core: "#ffffff", dark: { top: "#48606a", side: "#2a3b43" }, lit: { top: "#d8f5ee", side: "#7fb8ab" } },
+    { glow: "#ff7a3a", core: "#fff3cf", dark: { top: "#5a3a34", side: "#33201d" }, lit: { top: "#ff7a34", side: "#a83a18" }, bright: { top: "#ffb04a", side: "#c2551c" } },
+    { glow: "#4fb4ff", core: "#eaf8ff", dark: { top: "#2f5f8c", side: "#1b3a5a" }, lit: { top: "#8fd3ff", side: "#4c97c9" }, bright: { top: "#d5f0ff", side: "#6fb4e6" } },
+    { glow: "#e0a660", core: "#fff0d8", dark: { top: "#6a5b52", side: "#3a312c" }, lit: { top: "#a8968a", side: "#62544b" }, bright: { top: "#fff0d8", side: "#e0a660" } },
+    { glow: "#9fe8d6", core: "#ffffff", dark: { top: "#48606a", side: "#2a3b43" }, lit: { top: "#d8f5ee", side: "#7fb8ab" }, bright: { top: "#ffffff", side: "#9fe8d6" } },
   ];
-  const ivory = { top: "#f1efe8", side: "#a7a39a" }, barrel = { top: "#8a90a0", side: "#4a4f5c" }, amber = { top: "#ffb04a", side: "#c2551c" };
-  const glass = { top: "#d5f0ff", side: "#6fb4e6" }, gem = { top: "#fff0d8", side: "#e0a660" };
+  const plate = { top: "#e9e8e4", side: "#9c9a96" }, steel = { top: "#6b7182", side: "#3a3f4c" }, tread = { top: "#5b606e", side: "#30343e" };
+  const ice = { top: "#e2f5ff", side: "#7cc0ee" }, HOT = "#ffe39a", HOLE = "#1f3f3d"; // hot metal, and the inside of a fan
 
   const rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); };
   const poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
@@ -144,7 +144,7 @@ const shipArt = (() => {
     ctx.globalAlpha = before;
   }
 
-  // ---------- The ships ----------
+  // ---------- The tanks ----------
   // A color on the way to another one: hits, ice and fire show on the whole ship
   const mixed = new Map();
   function mix(hex, to, part) {
@@ -180,69 +180,138 @@ const shipArt = (() => {
   }
   const box = (l, w) => [[l / 2, -w / 2], [l / 2, w / 2], [-l / 2, w / 2], [-l / 2, -w / 2]];
   const hex = (r, w = r) => Array.from({ length: 6 }, (_, i) => [Math.cos(i * TAU / 6) * r, Math.sin(i * TAU / 6) * w]);
-  const mirrored = (o) => o.map(([u, v]) => [u, -v]).reverse();
 
-  const UP = 15; // how high they float
-  const SIZE = 1.05;
-  const levitate = (e) => UP + (calmMotion.matches ? 0 : 3 * Math.sin(time * 2 + (e.x || 0) * 0.001));
+  const UP = 11; // how high they float
+  const levitate = (e) => UP + (calmMotion.matches ? 0 : 2 * Math.sin(time * 2 + (e.x || 0) * 0.001));
 
-  // act: 0 to 1, how much it is attacking
-  function hull(el, x, y, a, up, act, deck) {
-    const e = paints[el], t = calmMotion.matches ? 0 : time, c = Math.cos(a), n = Math.sin(a), parts = [];
-    const put = (u, v) => [x + (u * c - v * n) * SIZE, y + (u * n + v * c) * SIZE];
-    const add = (out, u, v, da, z0, z1, p) => { const q = put(u, v); parts.push({ y: q[1], z: z0, draw: () => prism(out.map(([k, m]) => [k * SIZE, m * SIZE]), q[0], q[1], a + da, up + z0, up + z1, p) }); };
-    if (el === 0) {
-      for (const m of [-1, 1]) for (let i = 0; i < 3; i++) {
-        const spread = 2.72 - i * 0.52 - act * 0.16 + 0.05 * Math.sin(t * 3 + i), l = 40 - i * 3, r = 13 + l / 2;
-        add([[l / 2, 0], [l * 0.05, 6], [-l / 2, 3.5], [-l / 2, -3.5], [l * 0.05, -6]], Math.cos(spread) * r, m * Math.sin(spread) * r, m * spread, 2 + i * 2, 6 + i * 2, i === 1 ? amber : e.lit);
+  // One solid like the hulls and turrets of plain tanks: sides that grow darker toward the floor, a thin bright edge, an inset
+  // panel. k: how wide its top is, compared to its foot. o: panel (its size), fill (its color), treads (how many lines)
+  function solid(out, x, y, a, z0, z1, k, p, o) {
+    const c = Math.cos(a), s = Math.sin(a), n = out.length, top = dyed(p.top), side = dyed(p.side);
+    const at = (u, v, f, z) => [x + (u * c - v * s) * f, (y + (u * s + v * c) * f) * TILT - z];
+    const low = out.map(([u, v]) => at(u, v, 1, z0)), high = out.map(([u, v]) => at(u, v, k, z1));
+    let area = 0;
+    for (let i = 0; i < n; i++) { const q = out[(i + 1) % n]; area += out[i][0] * q[1] - q[0] * out[i][1]; }
+    const way = Math.sign(area), sides = [];
+    for (let i = 0; i < n; i++) {
+      const m = (i + 1) % n, turn = Math.atan2(-(out[m][0] - out[i][0]) * way, (out[m][1] - out[i][1]) * way) + a;
+      if (Math.sin(turn) > 0.001 || k < 0.9) sides.push([Math.sin(turn), i, m, 0.96 - 0.26 * Math.cos(turn)]);
+    }
+    for (const [, i, m, f] of sides.sort((q, r) => q[0] - r[0])) {
+      const l = g.createLinearGradient(0, Math.min(high[i][1], high[m][1]), 0, Math.max(low[i][1], low[m][1]));
+      l.addColorStop(0, shade(side, f * 1.1));
+      l.addColorStop(1, shade(side, f * 0.8));
+      poly([low[i], low[m], high[m], high[i]], l);
+    }
+    poly(high, top);
+    if (o.panel) poly(out.map(([u, v]) => at(u * o.panel, v * o.panel, k, z1)), o.fill ? dyed(o.fill) : mix(top, side, 0.45));
+    if (o.treads) {
+      const us = out.map((q) => q[0]), vs = out.map((q) => q[1]), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs) + 1, v1 = Math.max(...vs) - 1;
+      for (let i = 1; i < o.treads; i++) { const u = u0 + (u1 - u0) * i / o.treads; line([at(u, v0, k, z1), at(u, v1, k, z1)], "#14161d", 1.8, 0.75); }
+    }
+    line([...high, high[0]], mix(top, "#ffffff", 0.5), 1.1, 0.85);
+  }
+
+  // The tools of the sixteen hulls. Lengths go along the aim (u), widths across it (v), heights from the foot of the hull (z)
+  let bits, pose; // the solids of the tank being painted, and { x, y, a, up, back: how far a shot pushes its barrels, deck, stamp }
+  const slab = (out, u, v, turn, z0, z1, k, p, o = {}) => {
+    const c = Math.cos(pose.a), s = Math.sin(pose.a), x = pose.x + u * c - v * s, y = pose.y + u * s + v * c, { a, up } = pose;
+    // What stands in front of the hull is painted after it, even if it starts at the floor
+    const z = o.z ?? (y - pose.y > 9 && z1 > 13 && Math.abs(v) > 15 ? 14.6 : Math.max(0, z0));
+    bits.push({ z, y, draw: () => solid(out, x, y, a + turn, up + z0, up + z1, k, p, o) });
+  };
+  const both = (f) => { f(1); f(-1); };
+  const cut = (l, w, c) => [[l / 2, -w / 2 + c], [l / 2, w / 2 - c], [l / 2 - c, w / 2], [-l / 2 + c, w / 2], [-l / 2, w / 2 - c], [-l / 2, -w / 2 + c], [-l / 2 + c, -w / 2], [l / 2 - c, -w / 2]];
+  const eight = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * TAU / 8) * r, Math.sin((i + 0.5) * TAU / 8) * r]);
+  const sided = (o, m) => (m > 0 ? o : o.map(([u, v]) => [u, -v]));
+  const tracks = (v, l, w, h = 11, u = 0) => both((m) => slab(box(l, w), u, m * v, 0, -3, h, 1, tread, { treads: Math.round(l / 6) }));
+  function turret(u, l, w, z, h) {
+    const { deck, roof, stamp } = pose;
+    slab(cut(l, w, 3), u, 0, 0, z, z + h, 0.86, deck, stamp ? {} : { panel: 0.5, fill: roof });
+    if (!stamp) return;
+    const c = Math.cos(pose.a), s = Math.sin(pose.a), half = Math.min(l, w) * 0.3, up = pose.up + z + h;
+    const at = (p, q) => [pose.x + (u + p) * c - q * s, (pose.y + (u + p) * s + q * c) * TILT - up];
+    bits.push({ z: z + 0.05, y: 1e6, draw: () => dressFace(stamp, at(half, -half), at(half, half), at(-half, -half)) });
+  }
+  // A barrel of steel, its muzzle of the element. more: how much wider the muzzle is
+  function barrel(u, l, w, z, h, p, v = 0, turn = 0, more = 4) {
+    const end = l / 2 + 2, on = u - pose.back;
+    slab(box(l, w), on, v, turn, z, z + h, 1, steel);
+    slab(box(7, w + more), on + Math.cos(turn) * end, v + Math.sin(turn) * end, turn, z - 1.5, z + h + 1.5, 1, p, { z: z + 0.1 });
+  }
+  function fan(u, v, z, r, a, p) { for (let i = 0; i < 3; i++) { const q = a + i * TAU / 3; slab(box(r, 3.4), u + Math.cos(q) * r / 2, v + Math.sin(q) * r / 2, q, z, z + 1, 1, p, { z }); } }
+
+  // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
+  const hulls = [
+    (el, e, t, tip) => {
+      if (el === 0) { // Ember: tracks under plates of fire, two hot exhausts
+        tracks(22, 54, 13);
+        both((m) => { slab(sided([[27, -5], [17, 7], [-20, 7], [-26, -5]], m), 0, m * 22, 0, 11, 15, 0.94, e.lit); slab(box(13, 8), -29, m * 8, 0, 3, 11, 1, e.dark, { panel: 0.55, fill: HOT }); });
       }
-      add([[34, 0], [10, 13], [-20, 10], [-26, 0], [-20, -10], [10, -13]], 0, 0, 0, 0, 9, ivory);
-      add([[22, 0], [6, 8], [-16, 6], [-16, -6], [6, -8]], 0, 0, 0, 9, 13, deck);
-    }
-    if (el === 1) {
-      const beat = Math.sin(t * 2.6) * 4, wing = [[16, 0], [12, 14], [-2, 30], [-16, 40], [-14, 24], [-20, 8], [-18, 0]];
-      for (let i = 3; i > 0; i--) add(hex(8 - i * 1.4, 5 - i), -20 - i * 11, Math.sin(t * 3 - i * 0.8) * i * 2, 0, 1, 6 - i, i % 2 ? e.lit : e.dark);
-      for (const m of [-1, 1]) {
-        const o = m > 0 ? wing : mirrored(wing);
-        add(o, 0, m * 8, 0, 1 + beat * 0.5, 6 + beat * 0.5, e.lit);
-        add(o.map(([u, v]) => [u * 0.55 - 2, v * 0.6]), 0, m * 9, 0, 6 + beat * 0.5, 8 + beat * 0.5, deck);
+      if (el === 1) both((m) => slab([[34, 0], [24, 8], [-22, 8], [-29, 3], [-29, -3], [-22, -8], [24, -8]], 0, m * 23, 0, -3, 11, 0.86, e.lit, { panel: 0.5 })); // Tide: two floats
+      if (el === 2) both((m) => { for (let i = 0; i < 3; i++) slab(cut(17, 17, 3), 20 - i * 20, m * 25, 0, -3, [13, 16, 13][i] + Math.sin(t * 2 + i + m), 0.86, i === 1 ? e.lit : e.dark, { panel: 0.5 }); }); // Monolith: six blocks
+      if (el === 3) both((m) => { for (const u of [20, -20]) { slab(eight(13.5), u, m * 23, 0, 0, 8, 0.94, e.lit, { panel: 0.72, fill: HOLE }); fan(u, m * 23, 8.4, 9, t * 7 * m + u, e.bright); } }); // Zephyr: four fans
+      slab(cut(46, el === 2 ? 34 : 32, 5), 0, 0, 0, 0, 12, 0.94, plate, { panel: 0.8 });
+      turret(-2, 27, 27, 12, 12);
+      barrel(24, 26, 10, 14, 8, tip);
+    },
+    (el, e, t, tip) => {
+      if (el === 0) { tracks(27, 62, 14, 12); for (const u of [-22, 22]) both((m) => slab(cut(18, 18, 4), u, m * 25, 0, 12, 23, 0.8, e.lit, { panel: 0.56, fill: HOT })); } // Caldera: four furnaces
+      if (el === 1) { // Dreadnought: a wall of armor at the front
+        tracks(27, 60, 13, 11);
+        slab([[12, -40], [12, 40], [3, 46], [-8, 40], [-2, 30], [-2, -30], [-8, -40], [3, -46]], 27, 0, 0, -3, 18, 0.94, e.lit);
+        both((m) => slab(cut(36, 12, 3), -12, m * 28, 0, 11, 17, 0.9, e.lit, { panel: 0.6 }));
       }
-      add([[30, -5], [30, 5], [14, 13], [-16, 11], [-24, 0], [-16, -11], [14, -13]], 0, 0, 0, 0, 10, ivory);
-      add(hex(11, 8), 4, 0, 0, 10, 15, glass);
-    }
-    if (el === 2) {
-      const r = 30 + act * 5 + Math.sin(t * 1.8) * 1.5;
-      for (let i = 0; i < 6; i++) {
-        const q = (i + 0.5) * TAU / 6, bob = Math.sin(t * 2 + i) * 2;
-        add([[8, -12], [8, 12], [-7, 9], [-7, -9]], Math.cos(q) * r, Math.sin(q) * r, q, 1 + bob, 13 + bob, i % 2 ? e.dark : e.lit);
+      if (el === 2) both((m) => { for (const u of [-24, 24]) slab(cut(23, 23, 3), u, m * 25, 0, -4, 24, 0.86, e.lit, { panel: 0.6 }); slab(box(28, 12), 0, m * 27, 0, -2, 14, 1, e.dark); }); // Citadel: four towers
+      if (el === 3) for (let i = 0; i < 8; i++) { const q = (i + 0.5) * TAU / 8 + t * 0.5; slab([[6, -14.5], [6, 14.5], [-5, 11], [-5, -11]], Math.cos(q) * 42, Math.sin(q) * 42, q, 0, 13, 0.92, i % 2 ? e.dark : e.lit); } // Cyclone: a ring that turns
+      slab(cut(52, el === 3 ? 44 : 42, 7), 0, 0, 0, 0, 14, 0.94, plate, { panel: 0.82 });
+      turret(-3, 34, 34, 14, 13);
+      barrel(28, 26, 17, 15, 11, tip, 0, 0, 5);
+    },
+    (el, e, t, tip) => {
+      if (el === 0) { // Javelin: a large exhaust, two rings of heat on the barrel
+        tracks(16, 50, 10, 10, -10);
+        both((m) => slab(sided([[20, -4], [-16, 6], [-22, 6], [-22, -4]], m), -14, m * 16, 0, 10, 16, 0.92, e.lit));
+        slab(box(12, 14), -40, 0, 0, 2, 11, 1, e.dark, { panel: 0.55, fill: HOT });
       }
-      add(hex(18), 0, 0, 0, 0, 8, ivory);
-      add(hex(12), 0, 0, 0.5, 8, 13, deck);
-      add([[6, 0], [0, 5], [-6, 0], [0, -5]], 0, 0, t, 14, 27, gem);
-    }
-    if (el === 3) {
-      const wing = [[26, 9], [14, 20], [-6, 31], [-30, 34], [-14, 24], [-3, 13], [2, 7]], lift = Math.sin(t * 2.2) * 2;
-      for (const m of [-1, 1]) {
-        const o = m > 0 ? wing : mirrored(wing);
-        add(o, 0, m, 0, 3 + lift, 7 + lift, e.lit);
-        add(o.map(([u, v]) => [u * 0.7 - 2, v * 0.72 + m * 4]), 0, 0, 0, 7 + lift, 9 + lift, deck);
+      if (el === 1) both((m) => slab([[34, 0], [20, 6], [-24, 6], [-28, 0], [-24, -6], [20, -6]], -8, m * 17, 0, -3, 10, 0.88, e.lit, { panel: 0.5 })); // Harpoon: slim floats, a spear of ice
+      if (el === 2) both((m) => { slab(cut(25, 14, 3), 7, m * 19, 0, -4, 10, 0.88, e.lit, { panel: 0.55 }); slab(cut(25, 14, 3), -20, m * 19, 0, -4, 13, 0.88, e.dark, { panel: 0.55 }); }); // Spire: heavy stone
+      if (el === 3) both((m) => { slab(sided([[18, 0], [6, 0], [-22, 24], [-16, 28], [-4, 24]], m), -4, m * 10, 0, 1, 7, 0.96, e.lit); slab(eight(8), -36, m * 9, 0, 1, 11, 0.9, e.dark, { panel: 0.6, fill: e.bright.top }); }); // Arrow: swept plates
+      slab([[24, -7], [24, 7], [12, 13], [-32, 13], [-36, 9], [-36, -9], [-32, -13], [12, -13]], 0, 0, 0, 0, 11, 0.93, plate, { panel: 0.8 });
+      turret(-12, 28, 18, 11, 11);
+      const b = pose.back;
+      if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip)); for (const [u, l, w] of [[8, 8, 14], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, steel, { z: 14 }); return; }
+      barrel(27, 54, 6, 13, 6, tip, 0, 0, 6);
+      if (el === 0) for (const u of [22, 36]) slab(box(4, 11), u - b, 0, 0, 12, 20, 1, tip, { z: 13.2 });
+      if (el === 1) slab([[15, 0], [-3, 5], [-3, -5]], 62 - b, 0, 0, 13, 19, 1, ice, { z: 13.3 });
+      if (el === 2) slab(cut(17, 13, 2), 24 - b, 0, 0, 11.5, 21, 0.92, e.lit, { z: 13.2 });
+    },
+    (el, e, t, tip) => {
+      if (el === 0) { tracks(24, 50, 13, 11, -3); both((m) => slab(sided([[16, -6], [8, 9], [-18, 9], [-18, -6]], m), 6, m * 25, 0, 11, 18, 0.9, e.lit, { panel: 0.5, fill: HOT })); } // Scorcher: hot plates
+      if (el === 1) { // Breaker: a wide plough
+        tracks(23, 44, 12, 10, -6);
+        slab([[3, -35], [12, -15], [12, 15], [3, 35], [-6, 35], [-2, 13], [-2, -13], [-6, -35]], 28, 0, 0, -4, 12, 0.96, e.lit);
+        slab(box(4, 26), 35, 0, 0, 10.6, 12.6, 1, e.dark, { z: 0.2 });
       }
-      add([[20, 0], [4, 8], [-22, 5], [-28, 0], [-22, -5], [4, -8]], 0, 0, 0, 0, 9, ivory);
-      for (const m of [-1, 1]) add([[13, m * -2], [11, m * 2], [-10, m * 3], [-10, m * -2]], 20 + act * 5, m * (9 + act * 3), 0, 8, 12, e.lit);
-    }
-    for (const p of parts.sort((p, q) => p.z - q.z || p.y - q.y)) p.draw();
-    // The gun
-    const ahead = (u) => [x + u * c * SIZE, y + u * n * SIZE], z = up + 9;
-    prism(box(24 * SIZE, 9 * SIZE), ...ahead(26), a, z, z + 6, barrel);
-    prism(box(5 * SIZE, 11 * SIZE), ...ahead(38), a, z - 1, z + 7, e.lit);
-    // Its heart, which is brighter while it attacks
-    const [hx, hy] = put(el === 3 ? 26 : el === 0 ? -4 : 2, 0), sy = Y(hy, up + 13);
-    glow(hx, sy, 15 + act * 16, e.glow, 0.75);
-    dot(hx, sy, 3 + act * 2, e.core);
-    if (el === 3) for (let i = 0; i < 2; i++) {
-      const p = put(26, -10), q = put(26, 10);
-      arc([p[0], Y(p[1], up + 11)], [q[0], Y(q[1], up + 11)], 1.2, Math.floor(t * 14) + i, 0.4 + act * 0.6, 4);
-    }
+      if (el === 2) { tracks(23, 40, 12, 10, -10); both((m) => slab(cut(26, 21, 4), 22, m * 28, 0, -4, 19, 0.86, e.lit, { panel: 0.55 })); } // Crusher: two huge blocks
+      if (el === 3) both((m) => { slab(eight(20), 0, m * 30, 0, 0, 9, 0.94, e.lit, { panel: 0.78, fill: HOLE }); fan(0, m * 30, 9.4, 14, t * 6 * m, e.bright); }); // Squall: two very large fans
+      slab([[20, -17], [20, 17], [14, 20], [-20, 15], [-24, 10], [-24, -10], [-20, -15], [14, -20]], 0, 0, 0, 0, 12, 0.94, plate, { panel: 0.8 });
+      turret(-3, 22, 34, 12, 11);
+      for (const k of [-1, 0, 1]) barrel(18 - Math.abs(k), 18, 8, 13, 7, tip, k * 11, k * 0.12, 2);
+    },
+  ];
+  const TIPS = [[43, 18], [47, 20], [62, 16], [33, 16]]; // of each class: how far its muzzle is from the middle, and how high
+  const tipOf = (e) => TIPS[e.cls][0];
+
+  // act: 0 to 1, how much it is attacking: the muzzle glows
+  function hull(e, x, y, a, up, act, colors) {
+    const own = paints[e.ship], late = time - (e.castAt ?? -9), back = late < 0.3 ? [4, 6, 8, 4][e.cls] * (1 - late / 0.3) ** 2 : 0;
+    pose = { x, y, a, up, back, deck: colors, roof: colors.turret && colors.turret.top !== colors.top ? colors.turret.top : mix(colors.side, "#000000", 0.25), stamp: stampOf(colors) };
+    bits = [];
+    const lit = act > 0.05 ? { top: mix(own.lit.top, own.core, act * 0.8), side: mix(own.lit.side, own.glow, act * 0.8) } : own.lit;
+    hulls[e.cls](e.ship, own, calmMotion.matches ? 0 : time, lit);
+    for (const b of bits.sort((p, q) => p.z - q.z || p.y - q.y)) b.draw();
+    if (act > 0.05) { const [far, high] = TIPS[e.cls]; glow(x + Math.cos(a) * far, Y(y + Math.sin(a) * far, up + high), 14 + act * 18, own.glow, 0.7 * act); }
   }
 
   function paint(e, colors) {
@@ -250,7 +319,7 @@ const shipArt = (() => {
     const x = e.x + (e.kx || 0), y = e.y + (e.ky || 0), up = levitate(e), a = e.angle || 0, act = e.act || 0;
     if (e.halo) halo(e.ship, x, y);
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-    ctx.beginPath(); ctx.ellipse(x + 6, Y(y) + 7, 36, 28 * TILT, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 6, Y(y) + 7, 38, 30 * TILT, 0, 0, TAU); ctx.fill();
     tint = [];
     const cold = time < e.chillUntil ? 0.45 : 0.4 * frostOf(e);
     if (cold > 0.03) tint.push([ICE_TINT, cold]);
@@ -258,13 +327,13 @@ const shipArt = (() => {
     if (e.flash > 0.06) tint.push([FLASH_TINT, Math.min(1, e.flash) * 0.6]);
     paintShards(e, x, y - 8, 20, true);
     paintFrost(e, x, y, true);
-    hull(e.ship, x, y, a, up, act, colors);
+    hull(e, x, y, a, up, act, colors);
     paintShards(e, x, y - 8, 20, false);
     paintBurning(e, x, y, 26);
     paintFrost(e, x, y, false);
   }
   // Where the front of the gun is on the floor, and how high
-  const mouth = (e, far = 42) => [e.x + Math.cos(e.angle) * far, e.y + Math.sin(e.angle) * far, UP + 12];
+  const mouth = (e, far = tipOf(e)) => [e.x + Math.cos(e.angle) * far, e.y + Math.sin(e.angle) * far, UP + TIPS[e.cls][1]];
 
   // ---------- Lightning ----------
   // A jagged path, split in half again and again, painted as one shape that grows thin, with forks
@@ -310,7 +379,7 @@ const shipArt = (() => {
   // Sparks that run to the prong while it charges
   function charging(e) {
     g = ctx;
-    const c = e.load, [mx, my, mz] = mouth(e, 34), x = mx, y = Y(my, mz);
+    const c = e.load, [mx, my, mz] = mouth(e), x = mx, y = Y(my, mz);
     glow(x, y, 20 + 42 * c, "#7fe8d2", 0.85);
     for (let i = 0; i < 5; i++) {
       const s = Math.floor(time * 15) + i * 13, a = rnd(s) * TAU, d = 22 + 26 * c;
@@ -347,7 +416,7 @@ const shipArt = (() => {
     }
   }
 
-  // ---------- The beam of the Seraph and the jet of the Leviathan ----------
+  // ---------- Sunbeam and Water pump ----------
   function beam(e, far, heat) {
     g = ctx;
     const [mx, my, mz] = mouth(e), p = [mx, Y(my, mz)], z = [e.x + Math.cos(e.angle) * far, Y(e.y + Math.sin(e.angle) * far, shot.height)];
@@ -372,7 +441,7 @@ const shipArt = (() => {
     g = ctx;
     const from = Math.min(44, far - 4), n = 22, t = time, long = Math.max(4, far - from), c = Math.cos(e.angle), s = Math.sin(e.angle);
     const at = (u, v, z) => [e.x + u * c - v * s, Y(e.y + u * s + v * c, z)];
-    const wide = (u) => 7 + 13 * u * Math.min(1, long / 180), high = (u) => UP + 10 - 9 * u * u;
+    const wide = (u) => 7 + 13 * u * Math.min(1, long / 180), high = (u) => UP + 18 - 13 * u * u;
     const shape = (f) => {
       const edge = (m) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return at(from + long * u, m * (wide(u) * f + 2.2 * f * (1 - u) * Math.sin(u * 22 - t * 26 + m)), high(u)); });
       const head = Array.from({ length: 11 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 10; return at(far + Math.cos(a) * wide(1) * f * 0.95, Math.sin(a) * wide(1) * f, high(1)); });
@@ -401,10 +470,10 @@ const shipArt = (() => {
     g.globalAlpha = 1;
   }
 
-  // ---------- The slabs of the Monolith ----------
+  // ---------- The slabs of Rift ----------
   // Six sides that lean and narrow, a flat bright top, and light in the crack below. Every slab is painted once and then
   // stretched as it rises. size: 0 to 1
-  function slab(x, y, i, size, k, rise, flip) {
+  function rockSlab(x, y, i, size, k, rise, flip) {
     if (rise <= 0.02) return;
     const r = (14 + 15 * size) * (k ? 0.6 : 1), h = (30 + 62 * size) * (k ? 0.48 : 1), lean = (14 + 10 * size) * (k ? 0.45 : 1), w = r * 2.6 + lean * 2 + 6, tall = h + r * 2.6;
     const picture = artOf(`slab${i}/${k}`, w, tall, (q) => {
@@ -458,5 +527,5 @@ const shipArt = (() => {
 
   // The brushes, for strikes.js. on(canvas) says where they paint
   const kit = { TAU, rnd, poly, dot, line, glow, ribbon, jag, arc, strikeBolt, prism: (...a) => { tint = []; prism(...a); }, box, hex, on: (canvas) => { g = canvas; } };
-  return { paint, halo, mouth, charging, boltFloor, boltSky, beam, jet, slab, column, kit };
+  return { paint, halo, mouth, tipOf, charging, boltFloor, boltSky, beam, jet, slab: rockSlab, column, kit };
 })();

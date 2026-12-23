@@ -2,7 +2,7 @@
 // by thin lines, under one picture of your tank. Your path is gold, what you can pick now is white, the rest is dim.
 // Pointing at any part shows it on the tank and says what it does in the one line below the tree.
 // It is longer than the window: the wheel, a thumb or the word below it move it, and what leaves fades away. The first page
-// is the tank, the second one Ascension (ascend.js): the ship that each element becomes at level 150.
+// is the tank, the second one Ascension (ascend.js): what each element becomes at level 150.
 // The fight goes on behind it, and you can still move and shoot.
 
 const treeNodes = []; // { path, button } or { path, wire }
@@ -85,7 +85,7 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   peak.innerHTML = `<b aria-label="Level ${EVOLVE_AT[5]}">${EVOLVE_AT[5]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="awakenWire"/></svg>`;
   tree.append(peak);
   row(elementIds.map((_, i) => ["awaken", i]), 1);
-  // Level 150: every element ends in one ship
+  // Level 150: the Ascendant of each element, for your class
   const sky = document.createElement("div");
   sky.className = "wires";
   sky.innerHTML = `<b aria-label="Level ${LAST_LEVEL}">${LAST_LEVEL}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10"/><path id="shipWire"/></svg>`;
@@ -190,8 +190,9 @@ function updateShipPage() {
   set("shipPage", [mine, player.cls, player.ship, isTester(), profile.ships, reachedTop()].join("/"), () => {
     for (const { ship, button, name, attack } of shipNodes) {
       button.className = "ship " + shipState(ship);
-      name.textContent = shipList[ship].name;
-      attack.textContent = shipOf({ ship, cls: player.cls }).attack;
+      const own = shipOf({ ship, cls: player.cls });
+      name.textContent = own.name;
+      attack.textContent = own.attack;
     }
     el("shipWire").setAttribute("d", mine === undefined || !(player.ship !== null || reachedTop()) ? "" : `M${10 + 20 * mine} 0V10`);
     el("shipWire").setAttribute("class", "on");
@@ -200,7 +201,7 @@ function updateShipPage() {
   for (const { ship, button, picture } of shipNodes) {
     const alive = (shipPreview ?? player.ship) === ship && !calmMotion.matches;
     button.classList.toggle("look", shipPreview === ship);
-    const look = alive ? "" : [picture.clientWidth, picture.clientHeight, net.color, net.turret, net.stamp].join();
+    const look = alive ? "" : [player.cls, picture.clientWidth, picture.clientHeight, net.color, net.turret, net.stamp].join();
     if (look && picture.dataset.look === look) continue;
     picture.dataset.look = look;
     paintTankOn(picture, shipModel(ship, alive ? Math.sin(time * 1.2) * 0.5 : 0), paintOf(net), Math.min(picture.clientHeight / 118, picture.clientWidth / 112), 14, 1);

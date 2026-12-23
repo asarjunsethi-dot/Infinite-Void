@@ -47,7 +47,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/masters.js` | Master forms (level 75): `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
-| `src/ships.js` | The four ships: `shipList` (`arms`: the numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)` (the ship with the attack of its class), `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names) |
+| `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
 | `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charging`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
@@ -58,7 +58,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/creatures.js` | How the bots look that are neither tanks nor drones (`creatures`), and the shells of the mortar |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps, on the turret roof only |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four ships (`updateShipPage`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class (`updateShipPage`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
@@ -138,7 +138,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Ascension (asked by the user on 2026-12-23, designs approved, built in three steps)
 
-- **Step one (0.47.0) and step two (0.48.0) are built**: the climb to 150, ascending, four ships, the white circle, and all sixteen attacks (the class decides; `player.cls` is kept on a ship for this).
+- **Step one (0.47.0) and step two (0.48.0) are built**: the climb to 150, ascending, the white circle, and all sixteen attacks (the class decides; `player.cls` is kept on a ship for this).
   **Step three**: the skill tree with sixteen skills, and the circle that fills as the last skill charges (now always full). Each step waits until the user has played the one before.
 - **Ships are not a class** (the user, 0.47.1: "not a separate class! Add onto the skill tree, just make it scrollable, make old info disappear as you scroll and reappear! Don't add them to the title screen!"). Never show a ship on the title or in a row of classes;
   everything about them goes into the tree, and the skills of step three will be further rows there. My choice: a ship earned before (`profile.ships`) can be picked in the tree at any level, or "permanent" would mean nothing. `player.past` keeps the parts of the tank for the tree.
@@ -153,29 +153,29 @@ Current version: see the top entry of `CHANGELOG.md`.
   that of a tank for the pay of a knock out. The card waits until all points are spent, because it shares its place with the tiles.
 - The designs are in `design/ascension.html` (moving previews of the 4 ships, 16 attacks and the skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
 - For step three: skills at 5, 15, 30, 60, all without keys.
-- Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs of rock), Air Zephyr (Thunder, one forked bolt). The user asked for better
+- The four ships of 0.47.0 (Seraph, Leviathan, Monolith, Zephyr) were replaced by sixteen tanks in 0.49.0. The user asked for better
   lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
 - 0.48.0, rules of the attacks: every game works out the same flight from the message (`seed` in `beginStrike`), and the victim's game decides about damage and being thrown. Only Skylance and Arc web name who was struck (`choose`), because nothing flies there.
-  Everything goes by `f.age`, never by the length of a frame. Numbers in `shipList`: `full` is how many pieces of one attack hurt the same target fully (the rest a quarter): without it one Cluster or Bubble burst did over 200 damage at once. Whoever is thrown tires (`thrown`).
+  Everything goes by `f.age`, never by the length of a frame. Numbers in `shipList`: `full` is how many pieces of one attack hurt the same target fully (the rest a quarter): without it one Cluster did over 200 damage at once. Whoever is thrown tires (`thrown`).
   My choices: the bodies per class, all numbers, and that Obelisk rises where the cursor is (on a phone at the enemy in front of the thumb).
 - Any model of a ship made by hand needs `cls` too (`shipModel`), or `shipOf` finds no attack and the game stops.
 - Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
   Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
 - The user first asked to "make ascendents normal class for each class of tank", then (newest) for unique attacks for each class. So the class decides the attack and the skill of level 15, the element decides the ship, and all ships
-  have one size. Sixteen attacks (Fire, Water, Earth, Air): Normal Sunbeam, Water pump, Rift, Thunder; Tank Furnace, Tidal wave, Boulder, Thunderclap; Sniper Comet, Ice lance, Obelisk, Skylance; Shotgun Cluster, Bubble burst, Shrapnel, Arc web.
+  have one size. Sixteen attacks (Fire, Water, Earth, Air): Normal Sunbeam, Water pump, Rift, Thunder; Tank Furnace, Tidal wave, Boulder, Thunderclap; Sniper Comet, Ice lance, Obelisk, Skylance; Shotgun Cluster, Ice fangs (Bubble burst until 0.49.0), Shrapnel, Arc web.
   Comet is round everywhere (ball, tail, embers), asked by the user.
   The twelve new ones and their names are my proposals. In the page they are the table `A` (name, text, length, best moment, function).
 - Level 60 at the user's request: Maelstrom became Hailstorm, Thunderhead became Static charge (no cloud, no rain), Daybreak was redrawn (a sun half sunk into the floor). The level 5 skill of Air is called Sparks now, because Static was taken.
 
-- **Rebuild of the Ascendants, asked by the user on 2026-12-23, NOT approved yet, do not build before the user agrees**: "similar to levels 1-100", each class with its own design, unique upgrades and a new skill tree. Proposal with all pictures: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
-  Sixteen hulls (class decides the hull, element the material). Second version after the user's corrections: evolutions **only at 15, 30, 75 and 100** (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a tank part.
-  The user refused: bubbles anywhere, wrecking ball and chains, Fault line. In their place (my proposals): Ice fangs instead of Bubble burst, Elemental vents with Eruption and Living armor for the Tank, Talons for the Shotgun. They asked for new pictures of Wellspring, Hailstorm, Updraft and Static charge; these are on the page in motion.
-  It would replace step three (the sixteen skills); the other fifteen attacks stay. The code of the drawings is `ships.js` of that page.
-  **The user then asked to go one level at a time (2026-12-23): pictures of one level, their word, build, play, next level.** First level 1: sixteen ships, now each with a hull of its own instead of one hull per class: https://claude.ai/artifact/YNKcjVwFKAFyjjWorNuCj3 (code in its `ships.js`, table `hulls`). Waiting for approval; nothing built. Their first drawings were too detailed ("make the builds more simple for level 1"): level 1 is one body, one element, one weapon, about 7 to 18 pieces (a ring may have more), little glow. The detailed ones are the first version of that page and can feed the later levels.
-  Then "improve the graphics" (a glossy version, third on that page) was **refused**: "I still want to keep the visual style from before just make the builds more tank looking instead of being based off animals and better".
-  So (fourth version, newest): flat blocks like the tanks of the game (`slabNow`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive (tracks, floats, stone blocks, fans). Never animals, wings or legs. Names (Fire, Water, Earth, Air):
-  Normal Ember, Tide, Monolith, Zephyr; Tank Caldera, Dreadnought, Citadel, Cyclone; Sniper Javelin, Harpoon, Spire, Arrow; Shotgun Scorcher, Breaker, Crusher, Squall. The game still says Seraph and Leviathan until this is built.
-  The parts of the later levels must be drawn again to fit these hulls.
+- **Rebuild of the Ascendants, asked by the user on 2026-12-23**: "similar to levels 1-100", each class with its own design, unique upgrades and a new skill tree, **one level at a time: pictures, their word, build, play, next level**. It replaces step three above.
+  - **Level 1 is built (0.49.0)**, approved with "breaker doesn't need teeth of ice, update it and add it to the game and merge everything". Pictures: https://claude.ai/artifact/YNKcjVwFKAFyjjWorNuCj3
+  - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
+    First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
+  - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
+    **Refused: animals, wings, legs, glossy painting, bubbles anywhere, wrecking ball and chains, Fault line, teeth on the Breaker.** Names of parts taken from animals (Jaws, Pounce, Talons) need new ones too.
+  - My choices in 0.49.0: they float 11 units high instead of 15, so that shots leave the barrel; the hatch has the second color and the stamp sits on the turret; the pictures promised that Ice fangs freeze whoever is struck, but frost follows damage as everywhere:
+    one hit takes a healthy tank of 100 health to 87 percent of freezing. A sure freeze would hold somebody for a third of the fight.
+  - An Ascendant costs 0.11 ms to paint without a graphics card, a full plain tank 0.26, so they are painted fresh and not kept as pictures. The parts of later levels may change that.
 
 ## Decisions already made (and why)
 
@@ -324,7 +324,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-20`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-21`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -483,7 +483,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.48.1): damage per second of all sixteen attacks in the real code against the simulation; all sixteen between two players, frame rates, thrown distance, walls, 150 forged casts, three players changing ships while fighting, the climb, 32 tank builds, awakened forms, title and tree with a mouse; tap and stick on an emulated phone (one tap of Comet missed
   once with several browsers running, then five of five hit). Real server (test channel, two browsers): Comet, Cluster, Obelisk, Bubble burst, Shrapnel. Chromium only. In tests, never move a player straight through another: they crash and are hurt.
 
+- 2026-12-23 (0.49.0): all sixteen tanks looked at in the arena from three directions and in the tree. Local mode, two players: fifteen attacks from four directions and Ice fangs by itself (in front, at the far edge, beyond, beside, behind), both agree on health; the same damage at 20, 60 and 240 frames;
+  150 forged casts for eleven attacks; three players changing tank and class while fighting; the climb to 150 and back; tap and stick on an emulated phone for twelve; the tree at 8 mouse and 8 touch sizes; 32 plain builds, bots, awakened forms. Real server (test channel, two browsers): Ice fangs,
+  Tidal wave, Cluster, Thunderclap. Eight Ascendants standing cost 16 ms per frame without a graphics card, all attacking 26 to 29, eight full tanks 17. Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
+
+- Ice fangs by simulation (0.49.0): 50, 53 and 53 percent against the other fifteen at levels 1, 40 and 100, and 48 against full tanks.
 
 - Ships by simulation (0.48.1, `node tools/balance.js 40 "Sixteen"`), share of duels won at ship level 100 against full tanks of all classes (Fire, Water, Earth, Air): Normal 54, 61, 47, 58; Tank 62, 43, 61, 48; Sniper 51, 56, 61, 54; Shotgun 44, 43, 47, 56. Among the sixteen ships 41 to 58.
   At ship level 1 among themselves they still differ much (Water pump 18, Furnace 26, Boulder 68, Rift 69). The figures noted for 0.48.0 were partly wrong: slow attacks were not aimed ahead. Damage per second of the simulation now agrees with the real game code within about 20 percent (Bubble burst and Shrapnel

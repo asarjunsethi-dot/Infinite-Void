@@ -325,7 +325,8 @@ function boltTarget(e, x, y, angle) { return inTheWay(e, x, y, angle, classOf(e)
 function strikeThunder(e, x, y, a, damage, q, target) {
   const k = shipOf(e).bolt, dx = Math.cos(a), dy = Math.sin(a), far = target ? 0 : inTheWay(e, x, y, a, classOf(e).range, 0).far;
   const tx = target ? target.x : x + dx * far, ty = target ? target.y : y + dy * far;
-  thunders.push({ x: x + dx * 34, y: y + dy * 34, z: 27, tx, ty, at: time, power: q, seed: Math.random() * 7 });
+  const tip = shipArt.tipOf(e);
+  thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: q, seed: Math.random() * 7 });
   e.castAt = time;
   ring(tx, ty, "#d8fff6", 40 + 70 * q, 0.35);
   sparks(tx, ty, 0, 0, "#b8fff0", 8);
