@@ -78,11 +78,11 @@ function updateEvolution() {
   return !!options;
 }
 
-// What there is to choose now: parts, or at the very end the ship (ascend.js)
+// What there is to choose now: parts, or at the very end the Ascendant (ascend.js)
 const choicesNow = () => pendingEvolution() || (canAscend() ? ["ascend"] : null);
 const ascendCard = () => {
-  const s = shipList[player.evo[2]];
-  return { name: surely() ? "Press again" : "Ascend", line: `Level 1 again, as a ship of ${s.title.toLowerCase()}: ${s.name}, ${shipOf({ ship: player.evo[2], cls: player.cls }).attack}`, cost: "Parts and stats are lost" };
+  const s = shipOf({ ship: player.evo[2], cls: player.cls });
+  return { name: surely() ? "Press again" : "Ascend", line: `Level 1 again, as a tank of ${s.title.toLowerCase()}: ${s.name}, ${s.attack}`, cost: "Parts and stats are lost" };
 };
 
 const banner = { text: "", until: 0 };

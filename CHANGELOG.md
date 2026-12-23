@@ -2,6 +2,19 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.49.0 (2026-12-23)
+
+- **Sixteen new tanks for the Ascendants**, one for every class and element, in place of the four ships. They are built like the tanks you know: hull, turret and barrels in flat blocks, with the element as armor and drive.
+  - **Normal**: Ember (Fire), Tide (Water), Monolith (Earth), Zephyr (Air).
+  - **Tank**: Caldera, Dreadnought, Citadel, Cyclone.
+  - **Sniper**: Javelin, Harpoon, Spire, Arrow.
+  - **Shotgun**: Scorcher, Breaker, Crusher, Squall.
+- Their turrets carry your color, your second color and your stamp. Barrels jump back when they shoot, muzzles glow, and shots leave from the end of the barrel.
+- **Ice fangs replaces Bubble burst** (Breaker): five rows of ice burst out of the floor, each wider and higher, and chill whoever they strike.
+- The skill tree and the card at level 150 show the four tanks of your own class. Whatever you earned stays yours.
+- This is level 1 of the Ascendants. Their new parts at levels 15, 30, 75 and 100 follow one at a time.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.48.1 (2026-12-23)
 
 - **Weak ship attacks are stronger**: Obelisk rises sooner, wider and more often. Comet hits harder and charges again sooner. Cluster goes off sooner, wider, harder and more often. Rift and Water pump hurt slightly more.

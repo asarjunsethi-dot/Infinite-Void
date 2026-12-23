@@ -3,7 +3,7 @@
 //
 // A strike is { e: who, s: ship with its attack, k: its numbers, x, y, a: where it began, dx, dy, at, damage, q: charge, seed,
 // done: whoever it has met }. Everything that looks random follows from the seed, which follows from the message, so every game
-// sees the same bubbles and splinters. Each kind has step (true once it is over) and its pictures: floor below everything,
+// sees the same stones and splinters. Each kind has step (true once it is over) and its pictures: floor below everything,
 // items among the things that stand, sky above. The numbers are in shipList (ships.js):
 //   wide or size: how near is a hit. time: seconds from the start to the end. wait: seconds before it begins
 //   full: how many pieces of one attack hurt the same one fully
@@ -182,18 +182,51 @@ const strikeKinds = {
       return f.over !== undefined && f.age > f.over + 0.8;
     },
   },
-  // Water and Earth, Shotgun: many small pieces, each ends in the first one it meets
+  // Water, Shotgun: rows of ice burst out of the floor, each wider and higher. Whoever is struck gathers frost
+  fangs: {
+    sound: "fangs",
+    rowAt: (f, i) => ({ at: f.k.wait + i * f.k.apart, far: f.k.first + (f.range - f.k.first) * i / (f.k.rows - 1) }),
+    // Where the ice stands, for the pictures: worked out once
+    spots(f) {
+      if (f.spots) return f.spots;
+      f.spots = [];
+      for (let i = 0; i < f.k.rows; i++) for (let j = 0, n = 2 + Math.floor(i * 0.75); j < n; j++) {
+        const { at, far } = this.rowAt(f, i), a = f.a + f.k.cone * (1 - 0.06 * (f.k.rows - 1 - i)) * ((2 * j + 1) / n - 1), dx = Math.cos(a), dy = Math.sin(a), seed = f.seed + i * 10 + j;
+        const x = f.x + dx * far, y = f.y + dy * far;
+        if (Math.max(Math.abs(x), Math.abs(y)) < HALF - 10) f.spots.push({ x, y, dx, dy, row: i, seed, at: at + strikeRandom(f, i * 10 + j) * 0.03 });
+      }
+      return f.spots;
+    },
+    step(f, before) {
+      for (let i = 0; i < f.k.rows; i++) {
+        const { at, far } = this.rowAt(f, i);
+        if (f.age < at || (f.out || 0) > i) continue;
+        f.out = i + 1;
+        for (const t of allAbout(f.e)) {
+          if (f.done.has(t) || Math.abs(Math.hypot(t.x - f.x, t.y - f.y) - far) > f.k.deep + sizeOf(t) || !inFan(f.x, f.y, f.a, f.k.cone, t)) continue;
+          f.done.add(t);
+          landStrike(f, t, f.damage, ...awayFrom(f.x, f.y, t, f));
+          if (canReach(f.e, t)) addFrost(t, f.damage * f.k.frost);
+        }
+        const x = f.x + f.dx * far, y = f.y + f.dy * far;
+        pushGrass(x, y, f.dx, f.dy);
+        if (i % 2 === 0 && nearCamera(x, y, 0)) effects.shake = Math.max(effects.shake, 1);
+      }
+      return f.age > f.k.wait + f.k.rows * f.k.apart + f.k.stay + 0.5;
+    },
+  },
+  // Earth, Shotgun: many small stones, each ends in the first one it meets
   swarm: {
     sound: "swarm",
     begin(f) { f.bits = Array.from({ length: f.s.form.pellets }, () => ({ gone: 0 })); },
     step(f) {
-      const { time: long, size, throws, look } = f.k, water = look === "bubble";
+      const { time: long, size, throws } = f.k;
       f.bits.forEach((b, i) => {
         if (b.gone) return;
         const u = f.age / long, p = pieceOf(f, i, u), t = allAbout(f.e).find((t) => Math.hypot(t.x - p.x, t.y - p.y) < sizeOf(t) + size * 0.6);
         if (!t && u < 1) return;
         Object.assign(b, { gone: Math.max(f.age, 0.001), x: p.x, y: p.y });
-        if (t) { landStrike(f, t, f.damage, p.dx, p.dy, throws); sparks(p.x, p.y, p.dx, p.dy, water ? "#d9f1ff" : "#cbb7a4", 2); }
+        if (t) { landStrike(f, t, f.damage, p.dx, p.dy, throws); sparks(p.x, p.y, p.dx, p.dy, "#cbb7a4", 2); }
       });
       return f.age > long + 0.35;
     },
@@ -284,8 +317,8 @@ const strikeKinds = {
     step: (f) => f.age > 0.45,
   },
 };
-const drawStrikes = (layer) => { for (const f of strikes) if (nearCamera(f.tx ?? f.x + f.dx * f.range / 2, f.ty ?? f.y + f.dy * f.range / 2, f.range / 2 + 120)) strikeArt[layer][f.k.look || f.k.kind]?.(f); };
-const strikeItems = (items) => { for (const f of strikes) if (nearCamera(f.tx ?? f.x + f.dx * f.range / 2, f.ty ?? f.y + f.dy * f.range / 2, f.range / 2 + 120)) strikeArt.items[f.k.look || f.k.kind]?.(f, (y, draw) => items.push({ y, draw: () => { shipArt.kit.on(ctx); draw(); } })); };
+const drawStrikes = (layer) => { for (const f of strikes) if (nearCamera(f.tx ?? f.x + f.dx * f.range / 2, f.ty ?? f.y + f.dy * f.range / 2, f.range / 2 + 120)) strikeArt[layer][f.k.kind]?.(f); };
+const strikeItems = (items) => { for (const f of strikes) if (nearCamera(f.tx ?? f.x + f.dx * f.range / 2, f.ty ?? f.y + f.dy * f.range / 2, f.range / 2 + 120)) strikeArt.items[f.k.kind]?.(f, (y, draw) => items.push({ y, draw: () => { shipArt.kit.on(ctx); draw(); } })); };
 
 // ---------- How they look ----------
 const strikeArt = (() => {
@@ -305,13 +338,6 @@ const strikeArt = (() => {
 
   // A round ball of molten metal, white where the light falls
   const emberArt = () => artOf("ember", 40, 40, (q) => { const l = q.createRadialGradient(-6, -7, 0, 0, 0, 19); l.addColorStop(0, "#ffffff"); l.addColorStop(0.4, "#fff3cf"); l.addColorStop(0.75, "#ffb04a"); l.addColorStop(1, "#ff6a1f"); q.fillStyle = l; q.beginPath(); q.arc(0, 0, 19, 0, TAU); q.fill(); });
-  const bubbleArt = () => artOf("shipBubble", 40, 40, (q) => {
-    const l = q.createRadialGradient(4, 5, 2, 0, 0, 19);
-    l.addColorStop(0, "#4fb4ff33"); l.addColorStop(0.7, "#4fb4ff88"); l.addColorStop(0.93, "#d9f1ff"); l.addColorStop(1, "#ffffff");
-    q.fillStyle = l; q.beginPath(); q.arc(0, 0, 19, 0, TAU); q.fill();
-    q.fillStyle = "#ffffff"; q.beginPath(); q.ellipse(-7.6, -8.5, 5.7, 3.2, -0.7, 0, TAU); q.fill();
-    q.strokeStyle = "rgba(255, 255, 255, 0.7)"; q.lineWidth = 1.8; q.beginPath(); q.arc(0, 0, 13.7, 0.3, 1.4); q.stroke();
-  });
   // A cut stone: a ball of flat faces. Kept for every step of a turn, because each has eighty of them
   const faces = (() => {
     const k = (1 + Math.sqrt(5)) / 2, one = (p) => { const l = Math.hypot(...p); return p.map((v) => v / l); }, mid = (a, b) => one(a.map((v, i) => v + b[i]));
@@ -350,7 +376,22 @@ const strikeArt = (() => {
     const p = (u, v, z) => [x + u, Y(y + v, z)], L = p(-r, 0, 0), R = p(r, 0, 0), F = p(r * 0.15, r * 0.8, 0), l2 = p(-r * 0.8 + lean * 0.6, 0, h * 0.62), r2 = p(r * 0.8 + lean * 0.6, 0, h * 0.55), f2 = p(r * 0.1 + lean * 0.6, r * 0.7, h * 0.56), top = p(lean, 0, h);
     poly([L, F, f2, l2], "#a4dcff"); poly([F, R, r2, f2], "#3f8fd0"); poly([l2, f2, top], "#ffffff"); poly([f2, r2, top], "#7bbde9");
   }
+  // One fang of ice: six sides that widen a little and close into a point, which leans by (lx, ly) on the floor
+  const ICE = ["#3f86bd", "#6db0dd", "#9ad6fb", "#c8ebfe", "#f4fcff"];
+  function fang(x, y, lx, ly, h, r, seed) {
+    if (h < 1) return;
+    const ring = (f, k) => Array.from({ length: 6 }, (_, i) => { const a = seed + i * TAU / 6; return [x + lx * k + Math.cos(a) * r * f, Y(y + ly * k + Math.sin(a) * r * f, h * k)]; });
+    const low = ring(0.72, 0), mid = ring(1, 0.55), top = [x + lx, Y(y + ly, h)], faces = [];
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6, a = seed + (i + 0.5) * TAU / 6, s = Math.sin(a), light = 0.5 - 0.42 * Math.cos(a) - 0.1 * s;
+      if (s > -0.3) faces.push([s, [low[i], low[j], mid[j], mid[i]], light - 0.1]);
+      faces.push([s + 0.1, [mid[i], mid[j], top], light + 0.18]);
+    }
+    for (const [, points, light] of faces.sort((p, q) => p[0] - q[0])) poly(points, ICE[Math.round(part(light) * 4)]);
+    line([low[3], mid[3], top], "#ffffff", Math.max(0.7, r * 0.1), 0.55);
+  }
   const drops = (p, c, colors, seed, far = 56) => { for (let i = 0; i < 10; i++) { const v = (c * 2 + rnd(seed + i)) % 1, a = rnd(i + 4) * TAU, d = far * (1 - v); dot(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d * TILT, 2.6 * v + 0.5, colors[i % colors.length]); } };
+  const tip = shipArt.tipOf; // where their guns end
   const gun = (e) => ({ x: e.x, y: e.y, dx: Math.cos(e.angle), dy: Math.sin(e.angle) });
 
   // A spear along the aim, in the plane of the screen
@@ -367,14 +408,14 @@ const strikeArt = (() => {
   }
 
   const charging = {
-    comet(e) { on(ctx); const f = gun(e), c = e.load, p = put(f, 52, 0, HIGH); glow(...p, 20 + 46 * c, "#ff7a3a", 0.9); drops(p, time, ["#ffd27a"], 0); stamp(emberArt(), ...p, 2 * (3 + 11 * c)); },
-    lance(e) { on(ctx); const f = gun(e), c = e.load; spear(f, 52 + 26 * c, 12 + 74 * c); drops(put(f, 70, 0, HIGH), time, ["#dff4ff"], 3, 48); },
+    comet(e) { on(ctx); const f = gun(e), c = e.load, p = put(f, tip(e) + 6, 0, HIGH + 2); glow(...p, 20 + 46 * c, "#ff7a3a", 0.9); drops(p, time, ["#ffd27a"], 0); stamp(emberArt(), ...p, 2 * (3 + 11 * c)); },
+    lance(e) { on(ctx); const f = gun(e), c = e.load; spear(f, tip(e) + 26 * c, 12 + 74 * c); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); },
     line(e) {
       on(ctx);
-      const f = gun(e), c = e.load, p = put(f, 46, 0, 26), far = classOf(e).range;
+      const f = gun(e), c = e.load, from = tip(e), p = put(f, from, 0, 26), far = classOf(e).range;
       for (const m of [-1, 1]) line([p, put(f, far, m * 46 * (1 - c), 26)], "#b8fff0", 1.2, 0.2 + 0.45 * c);
       glow(...p, 16 + 34 * c, "#7fe8d2", 1);
-      for (let i = 0; i < 3; i++) { const k = (time * 1.6 + i / 3) % 1; dim(k, () => hoop(f, 60 + 24 * (1 - k), 26 * (1 - k) + 2, "#eafffa", 2)); }
+      for (let i = 0; i < 3; i++) { const k = (time * 1.6 + i / 3) % 1; dim(k, () => hoop(f, from + 12 + 24 * (1 - k), 26 * (1 - k) + 2, "#eafffa", 2)); }
       dot(...p, 3 + 5 * c, "#ffffff");
     },
   };
@@ -472,10 +513,20 @@ const strikeArt = (() => {
       flat(f.x, f.y, f.a, () => dim(a, () => { ctx.drawImage(clapArt(), -r, -r, r * 2, r * 2); }));
       for (let i = 0; i < 9; i++) { const b = f.a - 0.75 + i * 0.1875, p = (k) => [f.x + Math.cos(b) * k, Y(f.y + Math.sin(b) * k)]; ribbon(jag(p(50), p(Math.max(52, r)), i * 7 + f.seed, 12), 1, 4, "#c9fff3", 0.7 * a); }
     },
-    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6; ribbon([put(f, 46), put(f, f.end)], 30, 30, "#5fd9c4", 0.13 * a); ribbon([put(f, 46), put(f, f.end)], 9, 9, "#d8fff6", 0.22 * a); },
+    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 30, 30, "#5fd9c4", 0.13 * a); ribbon([put(f, from), put(f, f.end)], 9, 9, "#d8fff6", 0.22 * a); },
     web(f) { on(ctx); const u = f.age / 0.45; for (const [, t] of f.links) { floorGlow(t.x, t.y, 66, "#3fae9a", 0.9 * (1 - u)); loop(t.x, t.y, 24 + 34 * u, "#d8fff6", 3, 1 - u); } },
-    bubble(f) { on(ctx); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, f.k.size * 0.9 * easeOut(u * 5)); else loop(b.x, b.y, 15 * (1 + 1.6 * u), "#d9f1ff", 3.4 * (1 - u), 1 - u); }); },
-    stone(f) { on(ctx); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
+    // Frost that spreads around every fang
+    fangs(f) {
+      on(ctx);
+      for (const p of strikeKinds.fangs.spots(f)) {
+        const u = f.age - p.at, a = part((f.k.stay + 0.45 - u) * 2.2);
+        if (u < 0 || a <= 0) continue;
+        const r = (30 + p.row * 4) * easeOut(u * 7), edge = (k) => Array.from({ length: 16 }, (_, i) => { const b = i * TAU / 16, d = r * k * (i % 2 ? 0.68 : 0.92 + 0.3 * rnd(p.seed + i)); return [p.x + Math.cos(b) * d, Y(p.y + Math.sin(b) * d)]; });
+        dim(a * 0.35, () => poly(edge(1), "#6fb9e8"));
+        dim(a * 0.45, () => poly(edge(0.6), "#cfeeff"));
+      }
+    },
+    swarm(f) { on(ctx); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
   };
   const clapArt = () => artOf("clapFan", 400, 400, (q) => { const l = q.createRadialGradient(0, 0, 70, 0, 0, 200); l.addColorStop(0, "#5fd9c400"); l.addColorStop(0.75, "#8ff0dc55"); l.addColorStop(1, "#eafffa"); q.fillStyle = l; q.beginPath(); q.moveTo(0, 0); q.arc(0, 0, 200, -0.8, 0.8); q.closePath(); q.fill(); });
   // u: 0 to 1 on its way, and once it is gone 0 to 1 of its end
@@ -537,14 +588,19 @@ const strikeArt = (() => {
       add(y + 6, () => needle(x, y, 150 * grow));
       if (late < 0.6) for (let i = 0; i < 9; i++) { const b = i * TAU / 9 + rnd(i), r = 74 * (0.55 + 0.6 * easeOut(late / 0.6)), px = x + Math.cos(b) * r, py = y + Math.sin(b) * r; add(py, () => dust(px, py, 6 + 22 * late, 9 + 9 * rnd(i + 5), 0.8 * (1 - late / 0.6))); }
     },
-    bubble(f, add) {
-      eachPiece(f, (p, b, i, u) => {
-        if (b.gone) return;
-        const r = f.k.size * (0.6 + 0.65 * rnd(i + 6)) * easeOut(u * 5 + 0.25), w = 1 + 0.09 * Math.sin(time * 13 + i), z = 20 + 9 * Math.sin(time * 5 + i * 2);
-        add(p.y, () => stamp(bubbleArt(), p.x, Y(p.y, z), r * 2.1 * w, r * 2.1 / w));
-      });
+    // Three crystals for every fang, the middle one the highest, leaning away from the shooter
+    fangs(f, add) {
+      for (const p of strikeKinds.fangs.spots(f)) {
+        const u = f.age - p.at, out = part((f.k.stay + 0.2 - u) * 5);
+        if (u < 0 || out <= 0) continue;
+        const rise = easeOut(u * 9) * (1 + 0.18 * part(1 - Math.abs(u - 0.12) * 9)) * out, h = (32 + p.row * 9 + 9 * rnd(p.seed)) * rise, w = (9 + p.row) * (0.5 + 0.5 * rise);
+        for (const [side, tall, wide, lean] of [[-1, 0.55, 0.7, 9], [0, 1, 1, 18], [1, 0.62, 0.72, 10]]) {
+          const x = p.x - p.dy * side * w * 1.05, y = p.y + p.dx * side * w * 1.05;
+          add(y, () => fang(x, y, (p.dx * lean - p.dy * side * 7) * rise, (p.dy * lean + p.dx * side * 7) * rise, h * tall, w * wide, p.seed + side));
+        }
+      }
     },
-    stone(f, add) {
+    swarm(f, add) {
       eachPiece(f, (p, b, i, u) => {
         const k = easeOut(u), r = 6 + 6 * rnd(i + 5);
         if (b.gone) { add(b.y, () => dust(b.x, b.y, 5 + 9 * u, 5 + 9 * u, 0.6 * (1 - u))); return; }
@@ -618,12 +674,20 @@ const strikeArt = (() => {
         dim(1 - u * u, () => poly([[x + c * l, y + s * l], [x - s * l * 0.3, y + c * l * 0.3], [x - c * l * 0.6, y - s * l * 0.6], [x + s * l * 0.3, y - c * l * 0.3]], i % 3 ? "#cfeeff" : "#6fc4f7"));
       }
     },
-    bubble(f) {
+    // Splinters as they come out, and again as they break
+    fangs(f) {
       on(ctx);
-      if (f.age < 0.15) glow(...put(f, 48, 0, HIGH), 52, "#a9dcff", 1 - f.age / 0.15);
-      eachPiece(f, (p, b, i, u) => { if (!b.gone) return; const r = 15; dim(1 - u, () => { for (let k = 0; k < 9; k++) { const c = k * TAU / 9 + i, e = r * (1 + 1.8 * easeOut(u)); dot(b.x + Math.cos(c) * e, Y(b.y, 20) + Math.sin(c) * e + 22 * u * u, 3.6 * (1 - u) + 0.8, k % 3 ? "#d9f1ff" : "#5cbcff"); } }); });
+      if (f.age < 0.15) { const p = put(f, tip(f.e), 0, HIGH), u = f.age / 0.15; glow(...p, 54, "#a9dcff", 1 - u); star(p, 26 * (1 - u), 3, "#f2fbff"); }
+      for (const p of strikeKinds.fangs.spots(f)) for (const [from, long, count, far] of [[0, 0.35, 4, 44], [f.k.stay, 0.45, 6, 32]]) {
+        const u = (f.age - p.at - from) / long;
+        if (u <= 0 || u >= 1) continue;
+        for (let i = 0; i < count; i++) {
+          const n = p.seed + i + from * 40, b = rnd(n) * TAU, d = far * easeOut(u) * (0.4 + 0.6 * rnd(n * 3)), s = 5.5 * (1 - u) * (0.6 + rnd(n * 2)), x = p.x + Math.cos(b) * d, y = Y(p.y + Math.sin(b) * d, 8 + 70 * u * (1 - u) * (0.4 + rnd(n * 7))), q = b + u * 5;
+          poly([[x + Math.cos(q) * s * 1.7, y + Math.sin(q) * s * 1.7], [x + Math.cos(q + 2.2) * s, y + Math.sin(q + 2.2) * s], [x + Math.cos(q + 4) * s, y + Math.sin(q + 4) * s]], i % 3 ? "#bfe6ff" : "#ffffff");
+        }
+      }
     },
-    stone(f) { on(ctx); if (f.age < 0.2) { const p = put(f, 50, 0, HIGH), u = f.age / 0.2; glow(...p, 60, "#ffb04a", 1 - u); if (u < 0.5) star(p, 36, 5, "#fff0d8"); } },
+    swarm(f) { on(ctx); if (f.age < 0.2) { const p = put(f, 50, 0, HIGH), u = f.age / 0.2; glow(...p, 60, "#ffb04a", 1 - u); if (u < 0.5) star(p, 36, 5, "#fff0d8"); } },
     // Three walls behind each other, the first the brightest
     clap(f) {
       on(ctx);
@@ -640,7 +704,7 @@ const strikeArt = (() => {
     },
     line(f) {
       on(ctx);
-      const u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, p = put(f, 46, 0, 26), z = put(f, Math.max(48, f.end), 0, 26), big = 0.45 + 0.55 * f.q;
+      const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, p = put(f, from, 0, 26), z = put(f, Math.max(from + 2, f.end), 0, 26), big = 0.45 + 0.55 * f.q;
       ctx.globalCompositeOperation = "lighter";
       for (const [w, c, k] of [[42, "#1f7a6a", 0.5], [22, "#4fc9b4", 0.7]]) line([p, z], c, w * big * (0.35 + 0.65 * a), k * a);
       ctx.globalCompositeOperation = "source-over";

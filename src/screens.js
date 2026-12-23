@@ -159,8 +159,9 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
-  ["0.48", "Sixteen attacks: every class has its own on every ship"],
-  ["0.47", "Ascension: at level 150 your tank becomes a ship"],
+  ["0.49", "Sixteen new tanks for Ascendants, one for every class and element"],
+  ["0.48", "Sixteen attacks for Ascendants"],
+  ["0.47", "Ascension: begin again at level 150"],
   ["0.46", "Parts attack the enemy you aim at first"],
   ["0.45", "New levels to evolve: 5, 15, 30, 50, 75 and 100"],
   ["0.44", "The wings of a Phoenix shoot their spines at enemies"],
