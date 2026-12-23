@@ -501,38 +501,29 @@ const shipArt = (() => {
     }
     g.globalAlpha = 1;
   }
-  // Layers of water between two edges, wider toward its round end. The points are given along and across the aim
+  // Water pump: a beam like Skylance, but thinner and made of water. Rings run along it, and it bursts into drops on whoever it hits
   function jet(e, far, hits) {
     g = ctx;
-    const from = Math.min(tipOf(e), far - 4), n = 22, t = time, long = Math.max(4, far - from), c = Math.cos(e.angle), s = Math.sin(e.angle);
-    const at = (u, v, z) => [e.x + u * c - v * s, Y(e.y + u * s + v * c, z)];
-    const wide = (u) => 7 + 13 * u * Math.min(1, long / 180), high = (u) => UP + 15 - 11 * u * u;
-    const shape = (f) => {
-      const edge = (m) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return at(from + long * u, m * (wide(u) * f + 2.2 * f * (1 - u) * Math.sin(u * 22 - t * 26 + m)), high(u)); });
-      const head = Array.from({ length: 11 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 10; return at(far + Math.cos(a) * wide(1) * f * 0.95, Math.sin(a) * wide(1) * f, high(1)); });
-      const tail = Array.from({ length: 5 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return at(from + Math.cos(a) * wide(0) * f, Math.sin(a) * wide(0) * f, high(0)); });
-      return [...edge(-1), ...head, ...edge(1).reverse(), ...tail];
-    };
-    for (const [f, color] of [[1.28, "#1f6cb0"], [1, "#4fb4ff"], [0.64, "#9ad8ff"], [0.28, "#f2fbff"]]) poly(shape(f), color);
-    for (let i = 0; i < 12; i++) {
-      const u = (t * 2.6 + i / 12) % 1, v = (rnd(i) - 0.5) * 1.4 * wide(u), a = from + long * u;
-      line([at(a, v, high(u)), at(Math.min(far, a + 26), v, high(u))], i % 3 ? "#eaf8ff" : "#2f8fdc", 2.4, 0.85);
+    const from = Math.min(tipOf(e), far - 4), c = Math.cos(e.angle), s = Math.sin(e.angle), z = UP + TIPS[e.cls][1], beat = 1 + 0.08 * Math.sin(time * 38);
+    const at = (u, v = 0, h = 0) => [e.x + u * c - v * s, Y(e.y + u * s + v * c, z + h)], p = at(from), q = at(far);
+    ribbon([p, q].map(([x, y]) => [x, y + z * 0.6]), 16, 16, "#1f6cb0", 0.16); // its light on the floor
+    g.globalCompositeOperation = "lighter";
+    line([p, q], "#174f8a", 25 * beat, 0.5);
+    line([p, q], "#2f8fdc", 13 * beat, 0.7);
+    g.globalCompositeOperation = "source-over";
+    glow(...p, 34, "#7fcbff", 0.8);
+    line([p, q], "#bfe6ff", 6.5 * beat, 1);
+    line([p, q], "#ffffff", 3.2, 1);
+    const ring = (u, r, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(...at(u, Math.cos(i * TAU / 16) * r, Math.sin(i * TAU / 16) * r * 0.9)); g.stroke(); };
+    for (let u = from + (time * 330) % 58; u < far - 6; u += 58) {
+      const k = (u - from) / Math.max(120, far - from), a = Math.min(1, (u - from) / 30, (far - u) / 24), r = 9 + 7 * k;
+      faded(a, () => { ring(u, r, "#7fcbff55", 4.5); ring(u, r, "#eaf8ff", 1.7); });
     }
-    glow(...at(from, 0, high(0)), 24, "#a9dcff", 0.8);
-    if (!hits) return;
-    // Round drops that spread over the enemy like a crown
-    glow(...at(far, 0, 16), 50, "#7fcbff", 0.6);
-    for (const [r, drop, color, z] of [[1, 9, "#4fb4ff", 19], [0.88, 6, "#d3efff", 21]]) for (let i = 0; i < 9; i++) {
-      const a = -1.7 + i * 3.4 / 8, b = r * (1 + 0.22 * Math.sin(t * 17 + i * 2));
-      dot(...at(far + Math.cos(a) * 17 * b, Math.sin(a) * 25 * b, z), drop, color);
+    glow(...q, hits ? 44 : 26, "#7fcbff", 0.8);
+    if (hits) for (let i = 0; i < 9; i++) {
+      const u = (time * 2.8 + rnd(i)) % 1, a = -1.6 + i * 0.4;
+      faded(1 - u * u, () => dot(...at(far - 4 + Math.cos(a) * 34 * u, Math.sin(a) * 42 * u, 26 * u * (1 - u) * 2 - 6 * u), 5.5 * (1 - 0.5 * u), i % 3 ? "#9ad8ff" : "#f2fbff"));
     }
-    dot(...at(far, 0, 19), 14, "#f2fbff");
-    for (let i = 0; i < 14; i++) {
-      const u = (t * 2 + rnd(i)) % 1, a = -1.9 + 3.8 * rnd(i * 7), d = 18 + 48 * u;
-      g.globalAlpha = 1 - u * u;
-      dot(...at(far + Math.cos(a) * d * 0.7, Math.sin(a) * d * 1.15, 16 + 95 * u * (1 - u) * rnd(i + 5)), 4.6 - 3.4 * u, i % 3 ? "#d9f1ff" : "#5cbcff");
-    }
-    g.globalAlpha = 1;
   }
 
   // ---------- The slabs of Rift ----------

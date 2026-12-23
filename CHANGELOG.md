@@ -8,7 +8,7 @@ Every update to VOID (first called Infinite Void) is recorded here, newest first
 - **Better looking Ascendants**: a turret on a ring with cheeks, vents, a gun shield and a raised hatch, a hull with a skirt, a sloped front and lamps, barrels in two steps, and armor in layers for all sixteen.
 - **Every attack but the two beams is charged**, as those of the Snipers were: hold to gather it, let go to attack. A tap gives a small one. Cubes of the element gather in front of the gun. Furnace flows by itself once let go, for as long as was gathered. Sunbeam and Water pump stay as they were: they flow while you hold.
 - **Ascendant Shotguns reach less far**: Cluster and Shrapnel 220 (290), Ice fangs 230 (300), Arc web 200 (250).
-- **Attacks built from blocks**, in the style of the arena: Furnace, Comet, Cluster, Tidal wave, Boulder, Obelisk, Shrapnel, Thunder, Thunderclap and Arc web. Tank and Shotgun attacks have more to see, those of Air have one clear shape each. The beams (Sunbeam, Water pump, Skylance), Rift, Ice lance and Ice fangs keep their look.
+- **Attacks built from blocks**, in the style of the arena: Furnace, Comet, Cluster, Tidal wave, Boulder, Obelisk, Shrapnel, Thunder, Thunderclap and Arc web. Tank and Shotgun attacks have more to see, those of Air have one clear shape each. Water pump is a thin blue beam with rings now, like Skylance. Sunbeam, Skylance, Rift, Ice lance and Ice fangs keep their look.
 - Damage was set again for the new range and the charge. Close range and Furnace hit harder, Rift, Thunder, Boulder and Thunderclap a little less.
 - Everyone has to reload the page: old and new versions do not meet.
 
