@@ -136,14 +136,17 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
   and a new skill tree with four skills that follow class and element.
-- The designs are in `design/ascension.html` (moving previews of the 4 ships, attacks and skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
+- The designs are in `design/ascension.html` (moving previews of the 4 ships, 16 attacks and the skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
 - My proposals, not yet approved: 1500 experience for every level after 100; ascending is a button at 150; skills at 5, 15, 30, 60, all without keys; ships climb to 100; a new ship equals a tank of about level 30; knocked out keeps
   the ship; ascending is saved in the browser for good.
-- Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs from a glowing crack), Air Zephyr (Thunder, one forked bolt). The user asked for better
+- Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs of rock), Air Zephyr (Thunder, one forked bolt). The user asked for better
   lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
-- Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Maelstrom, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
+- Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
   Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
-- The user asked to "make ascendents normal class for each class of tank". My reading: every class ascends into the same normal build (one size, one gun), and the old class only decides the skill at level 15. Not confirmed yet.
+- The user first asked to "make ascendents normal class for each class of tank", then (newest) for unique attacks for each class. So the class decides the attack and the skill of level 15, the element decides the ship, and all ships
+  have one size. Sixteen attacks (Fire, Water, Earth, Air): Normal Sunbeam, Water pump, Rift, Thunder; Tank Furnace, Tidal wave, Boulder, Thunderclap; Sniper Comet, Ice lance, Obelisk, Skylance; Shotgun Cluster, Bubble burst, Shrapnel, Arc web.
+  The twelve new ones and their names are my proposals. In the page they are the table `A` (name, text, length, best moment, function).
+- Level 60 at the user's request: Maelstrom became Hailstorm, Thunderhead became Static charge (no cloud, no rain), Daybreak was redrawn (a sun half sunk into the floor). The level 5 skill of Air is called Sparks now, because Static was taken.
 
 ## Decisions already made (and why)
 

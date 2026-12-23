@@ -24,6 +24,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #mods canvas{width:100%;aspect-ratio:1;display:block}
 #mods strong{display:block;font-weight:500;color:var(--ink);font-size:17px}
 @media(max-width:860px){#mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#attacks{display:grid;align-items:start;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px}
+#attacks h3{grid-column:1/-1;margin:10px 0 -8px}#attacks h3 span{font-weight:400;color:var(--soft);font-size:15px;margin-left:10px}
+#attacks button{display:block;padding:0;border:0;background:none;text-align:start;min-height:0;border-radius:12px;font-size:15px;line-height:1.4;color:var(--soft)}
+#attacks canvas{display:block;width:100%;aspect-ratio:640/360;border-radius:12px;background:var(--floor);margin-bottom:8px}
+#attacks strong{display:block;font-weight:500;font-size:17px;color:var(--ink)}#attacks button[aria-pressed=true] strong{color:var(--gold)}
+@media(max-width:860px){#attacks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #say{min-height:3.2em;color:var(--ink);font-size:17px;margin:14px auto 0}
 .floor{background:var(--floor)}
 #ships{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 26px}
@@ -48,28 +54,32 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style></head><body>
 <header>
 <h1>Ascension</h1>
-<p>At level 150 a tank becomes an Ascendant: a floating ship in a white circle, shaped by the element you followed. Pick an element and watch it fight; the class changes one skill.</p>
+<p>At level 150 a tank becomes an Ascendant: a floating ship in a white circle, shaped by the element you followed. Pick an element and a class: together they decide the attack, sixteen in all.</p>
 <canvas id="stage" role="img" aria-label="Moving preview of the chosen ship, its attack and its skills"></canvas>
 <p id="say" aria-live="polite"></p>
 <div class="pick" id="elements"></div><div class="pick" id="classes"></div><div class="pick" id="shows"></div>
 </header>
 
 <section class="floor"><h2>Four ships</h2>
-<p>Every class ascends into the same normal build: one size, one gun, one full attack. The element decides the rest, and the deck keeps the colors of the player.</p>
+<p>The element decides the shape of the ship, and the deck keeps the colors of the player. All ships have the same size, so nobody is easier to hit.</p>
 <div id="ships"></div>
 <h2 style="margin-top:34px">What the old class builds on</h2>
 <p>At level 15 the skill of your class becomes a real part of the ship. Everyone sees it.</p><div id="mods"></div></section>
 
-<section><h2>The way there</h2>
+<section><h2>Sixteen attacks</h2>
+<p>The class you came from decides how you fight, the element what you fight with. Press a picture to see it move.</p>
+<div id="attacks"></div></section>
+
+<section class="floor"><h2>The way there</h2>
 <div class="road" id="road"></div>
 <p><b>Nothing new happens between 100 and 150</b> except the climb. At today's costs that stretch takes 188,250 experience, more than the 151,470 needed for levels 1 to 100 together. Proposal: 1,500 for every level after 100, so 75,000 in total.</p></section>
 
-<section class="floor"><h2>The new skill tree</h2>
+<section><h2>The new skill tree</h2>
 <p>Four skills for every Ascendant: three from the element, and one at level 15 from the class you came from. All work by themselves and go for the enemy you aim at, so no new keys.</p>
 <div class="tree" id="tree"></div></section>
 
-<section><h2>How it works</h2><div class="two">
-<div><h3>Ascending</h3><p>At 150 the achievement appears with a button. You choose the moment, so it never happens in the middle of a fight. The element carries over, the class lives on in one skill, and every tank part is left behind.</p></div>
+<section class="floor"><h2>How it works</h2><div class="two">
+<div><h3>Ascending</h3><p>At 150 the achievement appears with a button. You choose the moment, so it never happens in the middle of a fight. The element carries over, the class lives on in the attack and one skill, and every tank part is left behind.</p></div>
 <div><h3>Level 1 again</h3><p>Level, points and all four stats start at zero. The stats are the same: Power, Tempo, Armor and Speed. An Ascendant climbs to level 100.</p></div>
 <div><h3>Strength</h3><p>Target: a new Ascendant equals a tank of about level 30, passes a full tank near its own level 40, and ends about a quarter stronger. Simulated duels will set the numbers.</p></div>
 <div><h3>Knocked out</h3><p>Half the level, as today, but you stay an Ascendant.</p></div>
@@ -77,8 +87,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div><h3>Same arena</h3><p>Ascendants and tanks share one arena. Knocking out an Ascendant pays more, so tanks have a reason to team up on one.</p></div>
 </div></section>
 
-<section class="floor"><h2>Your decisions</h2><div class="two">
-<div><h3>Are the new attacks right?</h3><p>The skills of level 30 and 60 are redrawn, and the class now builds onto the ship. Say which to change.</p></div>
+<section><h2>Your decisions</h2><div class="two">
+<div><h3>Are the new attacks right?</h3><p>Twelve of the sixteen are new, and so are Hailstorm, Daybreak and Static charge. Say which to change.</p></div>
 <div><h3>Is ascending permanent?</h3><p>Proposal: yes, saved in the browser, and the title lets you start as an Ascendant or a tank. Otherwise closing the tab would erase the whole climb. The save can be copied or faked, because the game has no accounts.</p></div>
 <div><h3>Is 75,000 the right climb?</h3><p>Proposal: yes, until real play shows how many minutes it takes.</p></div>
 </div></section>
@@ -87,22 +97,22 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 const T = .8, TAU = Math.PI * 2, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const E = {
   fire: { name: "Fire", ship: "Seraph", glow: "#ff7a3a", hot: "#ffd27a", core: "#fff3cf", dark: { top: "#5a3a34", side: "#33201d" }, lit: { top: "#ff7a34", side: "#a83a18" },
-    about: "Six molten blades around a burning heart. They spread while it attacks.", attack: "Sunbeam: a steady beam that burns hotter the longer it stays on one enemy." },
+    about: "Six molten blades around a burning heart. They spread while it attacks." },
   water: { name: "Water", ship: "Leviathan", glow: "#4fb4ff", hot: "#a9dcff", core: "#eaf8ff", dark: { top: "#2f5f8c", side: "#1b3a5a" }, lit: { top: "#8fd3ff", side: "#4c97c9" },
-    about: "A ray of glass and armor. The wings beat and the tail follows.", attack: "Water pump: a hard jet that pushes enemies away for as long as it hits them." },
+    about: "A ray of glass and armor. The wings beat and the tail follows." },
   earth: { name: "Earth", ship: "Monolith", glow: "#e0a660", hot: "#ffcf7a", core: "#fff0d8", dark: { top: "#6a5b52", side: "#3a312c" }, lit: { top: "#a8968a", side: "#62544b" },
-    about: "Slabs of rock held around a crystal by force alone. Nothing touches.", attack: "Rift: slabs of rock burst out of the floor, each larger than the last. They cannot be shot down." },
+    about: "Slabs of rock held around a crystal by force alone. Nothing touches." },
   air: { name: "Air", ship: "Zephyr", glow: "#9fe8d6", hot: "#e2fbf4", core: "#ffffff", dark: { top: "#48606a", side: "#2a3b43" }, lit: { top: "#d8f5ee", side: "#7fb8ab" },
-    about: "Two crescent wings and a floating prong that gathers lightning.", attack: "Thunder: hold to charge, let go, and one great bolt strikes at once and runs over whoever it hits." },
+    about: "Two crescent wings and a floating prong that gathers lightning." },
 };
-// Every class ascends into the same build. The class lives on in one skill
-const plain = { s: 1, d: 270, deck: ["#5f8fff", "#355fc0"] };
-const C = { normal: { name: "Normal", ...plain }, tank: { name: "Tank", ...plain }, sniper: { name: "Sniper", ...plain }, shotgun: { name: "Shotgun", ...plain } };
+// The class decides how the ship fights, the element what it fights with
+const deck = ["#5f8fff", "#355fc0"], plain = { deck };
+const C = { normal: { name: "Normal", d: 270, way: "Steady, at medium range" }, tank: { name: "Tank", d: 180, way: "Slow and wide, close up" }, sniper: { name: "Sniper", d: 390, way: "One shot, very far" }, shotgun: { name: "Shotgun", d: 175, way: "A fan of many, close up" } };
 const HALO = 48; // the white circle
-const S1 = { fire: ["Scorched path", "Your beam leaves burning floor behind."], water: ["Crash", "Enemies pushed into a wall or into each other are hurt again."], earth: ["Rampart", "Your rocks stay for three seconds and stop shots."], air: ["Static", "Moving gathers sparks. Each one makes the next strike harder."] };
+const S1 = { fire: ["Scorched path", "Your attack leaves burning floor behind."], water: ["Crash", "Enemies pushed into a wall or into each other are hurt again."], earth: ["Rampart", "The rocks of your attack stay for three seconds and stop shots."], air: ["Sparks", "Moving gathers sparks. Each one makes the next strike harder."] };
 const S2 = { normal: ["Twin cast", "Two side guns grow on your ship. Every fourth attack, they fire it too."], tank: ["Bastion", "Four shield plates. Every 12 seconds they raise a wall of light for 2 seconds."], sniper: ["Farsight", "A long barrel. Stand still for a second, and the next attack reaches half as far again."], shotgun: ["Blink", "Two engines. Every 6 seconds your attack first carries you to the enemy you aim at."] };
 const S3 = { fire: ["Corona", "Losing a quarter of your health sends out a ring of fire."], water: ["Wellspring", "Hits fill your circle with water, and it heals you."], earth: ["Upheaval", "Enemies who come too close are thrown into the air."], air: ["Updraft", "Every 12 seconds you rise for a moment, and shots pass below."] };
-const S4 = { fire: ["Daybreak", "a small sun falls and leaves a burning field"], water: ["Maelstrom", "a whirlpool pulls everyone to its middle"], earth: ["Mountainfall", "a mountain drops from the sky"], air: ["Thunderhead", "a cloud strikes everyone below it"] };
+const S4 = { fire: ["Daybreak", "the sun comes down, sinks into the floor and sweeps the field with burning light"], water: ["Hailstorm", "stones of ice hammer the field, freeze whoever stays, and one giant stone ends it"], earth: ["Mountainfall", "a mountain drops from the sky"], air: ["Static charge", "a ball of charge lifts the floor, shocks everyone near and lets go all at once"] };
 
 let g;
 const at = (x, y, z = 0) => [x, y * T - z];
@@ -217,6 +227,7 @@ function foe(f) { // a plain tank
   const p = { top: f.hit ? "#ffffff" : "#8b92a3", side: f.hit ? "#d8dbe4" : "#535968" };
   flat(f.x + 6, f.y + 8, 0, () => { g.fillStyle = "#0005"; g.fillRect(-17, -17, 34, 34); });
   prism(box(32, 32), f.x, f.y, 0, f.up || 0, 10 + (f.up || 0), p); prism(box(20, 20), f.x, f.y, 0, 10 + (f.up || 0), 20 + (f.up || 0), p); prism(box(18, 8), f.x - 17, f.y, 0, 11 + (f.up || 0), 17 + (f.up || 0), steel);
+  if (f.ice > 0) { const o = g.globalAlpha; g.globalAlpha = o * .62; prism(hex(27, 25), f.x, f.y, .3, f.up || 0, 30 * f.ice + (f.up || 0), { top: "#eefaff", side: "#8fd3ff" }); g.globalAlpha = o; for (let i = 0; i < 4; i++) crystal(f.x + [-22, 20, -8, 12][i], f.y + [9, 13, 20, 21][i], 6, [24, 30, 17, 20][i] * f.ice, [-9, 9, -4, 5][i], ICE); }
 }
 // A slab of rock out of the floor: six sides that lean and narrow, a flat bright top, and light in the crack below
 function rock(x, y, r, h, lean, turn) {
@@ -257,8 +268,8 @@ const DUST = ["#5b4d44", "#84736a", "#ab9a8f"];
 const dustRing = (W, x, y, q, u, n = 16) => { if (u <= 0 || u >= 1) return; for (let i = 0; i < n; i++) { const a = i * TAU / n + rnd(i), d = q * (.55 + .6 * (1 - (1 - u) ** 2)) * (.9 + .2 * rnd(i + 3)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; W.items.push({ y: py, f: () => { g.globalAlpha = .9 * (1 - u); const c = at(px, py, 6 + 22 * u * rnd(i + 8)); puff(...c, (9 + 11 * rnd(i + 5)) * (.6 + .8 * u), DUST); g.globalAlpha = 1; } }); } };
 const pellets = (list, x0, x1, t, y, stop) => { for (let i = 0; i < 4; i++) { const u = (t * .8 + i / 4) % 1, x = x0 + (x1 - x0) * u; if (!stop(x, u)) list.push({ y, f: () => { glow(...at(x, y, 14), 13, "#c9cfdd", .7); g.fillStyle = "#fff"; g.beginPath(); g.arc(...at(x, y, 14), 4, 0, TAU); g.fill(); } }); } };
 
-// The attack of an element in the way of a class. q: seconds into it. Returns how strongly the ship glows
-const LONG = { fire: 2.8, water: 3, earth: 2.2, air: 2.1 };
+// The attack of a former Normal tank, the plainest of each element. q: seconds into it. Returns how strongly the ship glows
+const LONG = { air: 2.1 };
 function attack(el, x, y, q, t, W, foes, o = {}) {
   const reach = (o.reach || 1) * 330, pow = o.pow || 1, far = o.tip || 0;
   const hurt = (on, wide = 30) => foes.forEach((f) => { if (Math.abs(f.y - y) < wide && on(f.x - x)) f.hit = true; });
@@ -301,8 +312,168 @@ function attack(el, x, y, q, t, W, foes, o = {}) {
   return Math.max(0, 1 - u * 3);
 }
 
+// ---------- One attack for every class and element ----------
+const ease = (u) => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3, clip01 = (u) => Math.max(0, Math.min(1, u)), lerp = (a, b, u) => "rgb(" + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - u) + parseInt(b.substr(i, 2), 16) * u)) + ")";
+const add = (draw) => { const o = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; draw(); g.globalCompositeOperation = o; }; // light on light
+// A cut stone: a ball of flat faces that can roll. Used for boulders, hail, comets and shrapnel
+const BALL = (() => {
+  const f = (1 + Math.sqrt(5)) / 2, one = (p) => { const l = Math.hypot(...p); return p.map((v) => v / l); };
+  const p = [[-1, f, 0], [1, f, 0], [-1, -f, 0], [1, -f, 0], [0, -1, f], [0, 1, f], [0, -1, -f], [0, 1, -f], [f, 0, -1], [f, 0, 1], [-f, 0, -1], [-f, 0, 1]].map(one);
+  const s = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]].map((t) => t.map((i) => p[i]));
+  const mid = (a, b) => one(a.map((v, i) => v + b[i])), fine = s.flatMap(([a, b, c]) => { const d = mid(a, b), e = mid(b, c), h = mid(c, a); return [[a, d, h], [b, e, d], [c, h, e], [d, e, h]]; });
+  return { rough: s, fine };
+})();
+function stone(sx, sy, r, roll, [low, mid, high], seed = 0, fine = false) {
+  const c = Math.cos(roll), s = Math.sin(roll), ca = Math.cos(.6), sa = Math.sin(.6);
+  const put = ([X, Y, Z]) => { const k = 1 - .2 * rnd(Math.round(X * 40 + Y * 90 + Z * 170) + seed), x = X * c - Y * s, y = X * s + Y * c; return [x * k, (y * ca - Z * sa) * k, (y * sa + Z * ca) * k]; };
+  for (const face of BALL[fine ? "fine" : "rough"]) { const [a, b, d] = face.map(put), u = b.map((v, i) => v - a[i]), v = d.map((w, i) => w - a[i]); let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1, out = n[0] * a[0] + n[1] * a[1] + n[2] * a[2] < 0 ? -1 : 1; n = n.map((w) => w / l * out);
+    if (n[2] < 0) continue; const e = clip01(.5 + .5 * (n[0] * -.5 + n[1] * -.65 + n[2] * .57)), fill = e < .55 ? lerp(low, mid, e / .55) : lerp(mid, high, (e - .55) / .45), q = [a, b, d].map((w) => [sx + w[0] * r, sy + w[1] * r]); poly(q, fill); line([...q, q[0]], fill, .7); }
+}
+const ROCK = ["#2e2622", "#75645a", "#cbb7a4"], HOT = ["#c2331f", "#ff9a3a", "#fff8e4"], ICE = ["#3f8fd0", "#a4dcff", "#ffffff"];
+const star = (p, r, seed, color = "#fff", n = 9) => poly(Array.from({ length: n * 2 }, (_, i) => { const b = i * Math.PI / n + seed, l = i % 2 ? r * .32 : r * (.75 + .5 * rnd(seed + i)); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l * .9]; }), color);
+// A crystal: a leaning spike with one lit and one dark side
+function crystal(x, y, r, h, lean, [low, mid, high], a = 1) {
+  if (h < 1) return; const o = g.globalAlpha; g.globalAlpha = o * a; const L = at(x - r, y), R = at(x + r, y), F = at(x + r * .15, y + r * .8), l2 = at(x - r * .8 + lean * .6, y, h * .62), r2 = at(x + r * .8 + lean * .6, y, h * .55), f2 = at(x + r * .1 + lean * .6, y + r * .7, h * .56), top = at(x + lean, y, h);
+  poly([L, F, f2, l2], mid); poly([F, R, r2, f2], low); poly([l2, f2, top], high); poly([f2, r2, top], lerp(low, mid, .6)); line([F, f2, top], "#ffffff", 1, .7); g.globalAlpha = o;
+}
+// Ice that breaks: long splinters fly out in every direction
+const shatter = (W, x, y, z, u, seed, n = 14, far = 90) => { if (u < 0 || u > 1) return; W.top.push(() => { for (let i = 0; i < n; i++) { const a = i * TAU / n + rnd(seed + i), d = far * ease(u) * (.4 + .8 * rnd(seed + i * 3)), h = z + 120 * u * (1 - u) * rnd(seed + i * 5), p = at(x + Math.cos(a) * d, y + Math.sin(a) * d, h), l = (7 + 13 * rnd(seed + i * 7)) * (1 - u * .6), b = a + u * 5; g.globalAlpha = 1 - u * u; const c = [Math.cos(b), Math.sin(b)]; poly([[p[0] + c[0] * l, p[1] + c[1] * l], [p[0] - c[1] * l * .3, p[1] + c[0] * l * .3], [p[0] - c[0] * l * .6, p[1] - c[1] * l * .6], [p[0] + c[1] * l * .3, p[1] - c[0] * l * .3]], i % 3 ? "#cfeeff" : "#6fc4f7"); g.globalAlpha = 1; } }); };
+const blast = (W, x, y, u, r, seed) => { if (u < 0 || u > 1) return; W.floor.push(() => { g.globalAlpha = 1 - u; disc(x, y, r * (1 + u), [[0, "#fff3cf"], [.35, "#ff8a3acc"], [1, "#ff5a1f00"]]); g.globalAlpha = 1; ringAt(x, y, r * (.5 + 1.4 * ease(u)), "#ffd27a", 5 * (1 - u), 1 - u); });
+  W.top.push(() => { const p = at(x, y, 10); add(() => glow(...p, r * 1.8, "#ff7a3a", 1 - u)); if (u < .3) star(p, r * (.8 + u * 2), seed, "#fff8e4"); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + rnd(seed + i), d = r * 1.7 * ease(u), h = 10 + 130 * u * (1 - u) * rnd(seed + i * 2), s = 7 * (1 - u); g.globalAlpha = 1 - u * u; prism(box(s, s), x + Math.cos(a) * d, y + Math.sin(a) * d, u * 8 + i, h, h + s, i % 2 ? { top: "#ffd27a", side: "#ff7a34" } : { top: "#ff8a3a", side: "#a83a18" }); g.globalAlpha = 1; } }); };
+const near = (foes, x, y, r, f) => foes.forEach((e) => { if (Math.hypot(e.x - x, e.y - y) < r) f(e); });
+
+// Each entry: name, what it does, length in seconds, the best moment for a picture, and the attack itself
+const A = {
+  fire: {
+    normal: ["Sunbeam", "A steady beam that burns hotter the longer it stays on one enemy.", 2.8, 1.7],
+    tank: ["Furnace", "Throws a wide cone of white hot metal at everyone close in front.", 2.6, 1.4, (x, y, q, t, W, foes, o) => {
+      const on = clip01((q - .2) * 5) * clip01((2 - q) * 4), far = 225; if (q < .2) return q / .2; if (!on) return 0;
+      foes.forEach((f) => { if (f.x - x < far && Math.abs(Math.atan2(f.y - y, f.x - x)) < .56) f.hit = Math.floor(t * 8 + f.y) % 3 === 0; });
+      W.floor.push(() => { g.globalAlpha = on; flat(x, y, 0, () => { const f = g.createRadialGradient(30, 0, 10, 0, 0, far); f.addColorStop(0, "#fff3cfcc"); f.addColorStop(.35, "#ff9a3a77"); f.addColorStop(.75, "#ff5a1f33"); f.addColorStop(1, "#ff5a1f00"); g.fillStyle = f; g.beginPath(); g.moveTo(30, 0); g.arc(0, 0, far, -.55, .55); g.closePath(); g.fill(); }); g.globalAlpha = 1; });
+      const bits = Array.from({ length: 130 }, (_, i) => { const u = (t * (1.3 + .5 * rnd(i + 3)) + rnd(i)) % 1; return [u, i]; }).sort((a, b) => b[0] - a[0]);
+      W.top.push(() => { add(() => { for (let i = 0; i < 5; i++) glow(...at(x + 60 + i * 32, y, 18), 34 + i * 13, "#ff6326", .5 * on); });
+        for (const [u, i] of bits) { const a = (rnd(i * 5) - .5) * 1.02, d = 42 + (far - 50) * u, s = (3 + 8.5 * Math.sin(Math.min(1, u * 1.15) * Math.PI * .72)) * (.6 + .7 * rnd(i + 8)), z = 20 * (1 - u) ** 1.5 + 20 * u * rnd(i + 2) ** 2; if (q - .2 < u * .4) continue; g.globalAlpha = on * Math.min(1, (1 - u) * 3);
+          prism(box(s, s), x + Math.cos(a) * d, y + Math.sin(a) * d, i + t * 5, z, z + s * .9, u < .22 ? { top: "#ffffff", side: "#ffe2a0" } : u < .5 ? { top: "#ffe2a0", side: "#ff9a3a" } : u < .78 ? { top: "#ff9a3a", side: "#c2441c" } : { top: "#a83a22", side: "#4a1c14" }); g.globalAlpha = 1; }
+        glow(...at(x + 44, y, 24), 34, "#fff3cf", on); }); return 1; }],
+    sniper: ["Comet", "One burning stone flies across the arena, through everyone in line, and its trail keeps burning.", 2.8, 1.12, (x, y, q, t, W, foes, o) => {
+      const far = 520 * (o.reach || 1), p0 = 44 + (o.tip || 0), load = .7, u = (q - load) / .62;
+      if (u < 0) { const c = q / load, p = at(x + p0 + 6, y, 24); W.top.push(() => { add(() => glow(...p, 20 + 46 * c, "#ff7a3a", .9)); for (let i = 0; i < 9; i++) { const v = (c * 2 + rnd(i)) % 1, a = rnd(i + 4) * TAU, d = 56 * (1 - v); dot(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, 2.6 * v + .5, "#ffd27a"); } stone(...p, 3 + 10 * c, t * 6, HOT, 3); }); return c; }
+      const d = p0 + (far - p0) * Math.min(1, u), late = Math.max(0, u - 1);
+      foes.forEach((f) => { const e = (d - (f.x - x)) / far; if (Math.abs(f.y - y) < 32 && e > 0) f.hit = e < .16 && u < 1.2 || Math.floor(t * 6) % 3 === 0 && q < 2.4; });
+      const fade = clip01((2.7 - q) * 1.4);
+      W.floor.push(() => { for (let i = 0; i < 40; i++) { const e = p0 + 14 + (far - p0) * i / 40; if (e > d) break; const px = x + e, py = y + (rnd(i) - .5) * 17, s = (5 + 6 * rnd(i + 2)) * fade; glow(...at(px, py), 24, "#ff6326", .7 * fade); prism(box(s, s), px, py, rnd(i) * 3, 0, 3 + 2 * Math.sin(t * 7 + i), rnd(i + 7) > .45 ? { top: "#ffd27a", side: "#ff7a34" } : { top: "#ff7a34", side: "#a83a18" }); } });
+      if (late < .45) W.top.push(() => { const a = 1 - late / .45, tail = Math.min(d - p0, 250), p = at(x + d, y, 24), wave = (m, f) => Array.from({ length: 16 }, (_, i) => { const k = i / 15; return at(x + d - tail * k, y + Math.sin(k * 9 - t * 30 + m) * 7 * k * f, 24); });
+        add(() => { ribbon(wave(0, 1), 40, 2, "#c2331f", .55 * a); ribbon(wave(2, 1.2), 25, 1, "#ff7a3a", .7 * a); ribbon(wave(4, .6), 12, 0, "#ffe2a0", .9 * a); if (u < 1) glow(...p, 74, "#ff8a3a", 1); });
+        if (u < 1) { for (let i = 0; i < 16; i++) { const v = (t * 3 + rnd(i)) % 1; g.globalAlpha = 1 - v; dot(p[0] - 160 * v, p[1] + (rnd(i + 5) - .5) * 54 * v, 3.2 * (1 - v) + .6, i % 2 ? "#ffd27a" : "#ff8a3a"); g.globalAlpha = 1; } stone(...p, 15, t * 16, HOT, 3); } });
+      return Math.max(0, 1 - u * 2); }],
+    shotgun: ["Cluster", "Seven molten splinters stick where they land and go off one after another.", 2.5, 1.12, (x, y, q, t, W, foes) => {
+      if (q < .2) return q / .2; const u = (q - .2) / .34;
+      if (u < .5) W.top.push(() => { add(() => glow(...at(x + 48, y, 24), 60, "#ffb04a", 1 - u * 2)); star(at(x + 50, y, 24), 28 * (1 - u), 2, "#fff8e4"); });
+      for (let i = 0; i < 7; i++) { const a = (i - 3) * .17, far = 128 + 62 * rnd(i * 3 + 1), d = 44 + (far - 44) * ease(u), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, z = 22 * (1 - ease(u)) + 26 * Math.sin(Math.min(1, u) * Math.PI) * .5, boom = .92 + .13 * ((i * 3) % 7), v = (q - boom) / .42;
+        if (v < 0) { W.floor.push(() => glow(...at(px, py), 26 + 9 * Math.sin(t * 34 + i), "#ff5a1f", .85)); W.items.push({ y: py, f: () => { const [sx, sy] = at(px, py, z + 5), c = Math.cos(a - .5 * Math.min(1, u)), s = Math.sin(a + .5 * Math.min(1, u)) * .9; if (u < 1) line([[sx, sy], [sx - Math.cos(a) * 46, sy - Math.sin(a) * 40]], "#ff8a3a", 6, .6); poly([[sx + c * 17, sy + s * 17], [sx - s * 6, sy + c * 6], [sx - c * 13, sy - s * 13]], "#a83a18"); poly([[sx + c * 17, sy + s * 17], [sx + s * 6, sy - c * 6], [sx - c * 13, sy - s * 13]], Math.sin(t * 34 + i) > .2 && u > 1 ? "#ffffff" : "#ffb04a"); } }); }
+        else { blast(W, px, py, v, 34, i * 7); if (v < .5) near(foes, px, py, 52, (f) => { f.hit = true; }); } }
+      return Math.max(0, 1 - u); }],
+  },
+  water: {
+    normal: ["Water pump", "A hard jet that pushes an enemy back for as long as it hits.", 3, 1.2],
+    tank: ["Tidal wave", "A wall of water rolls forward and carries everyone along.", 2.8, 1.25, (x, y, q, t, W, foes) => {
+      if (q < .3) return q / .3; const u = (q - .3) / 1.7; if (u > 1) return 0;
+      const d = 40 + 270 * u ** .9, rise = ease(u * 5) * clip01((1 - u) * 4), H = 62 * rise, half = 92, bow = (v) => -((v / half) ** 2) * 30;
+      foes.forEach((f) => { const v = f.y - y; if (Math.abs(v) < half + 8 && f.x < x + d + bow(v) + 26) { f.x = x + d + bow(v) + 26; f.up = 9 * rise + 3 * Math.sin(t * 9 + v); f.hit = Math.floor(t * 6) % 4 === 0; } });
+      W.floor.push(() => { g.globalAlpha = .75 * rise; for (let i = 0; i < 12; i++) { const v = (i - 5.5) / 6 * half; ribbon([at(x + d + bow(v) - 20, y + v), at(x + d + bow(v) - 150 * Math.min(1, u * 3), y + v * .95)], 17, 3, i % 2 ? "#3f9fe6" : "#2a78bd", .45); } g.globalAlpha = 1; for (let i = 0; i < 16; i++) { const v = (rnd(i) - .5) * 2 * half, k = (t + rnd(i + 3)) % 1; g.globalAlpha = (1 - k) * rise; g.fillStyle = "#d9f1ff"; g.beginPath(); g.ellipse(...at(x + d + bow(v) - 40 - 90 * k, y + v), 9 * (1 - k) + 2, 3.5, 0, 0, TAU); g.fill(); g.globalAlpha = 1; } });
+      // The wave as strips from back to front: back slope, shoulder, crest and the lip that falls over
+      const P = [[-58, 0], [-38, .3], [-20, .7], [-4, .95], [12, 1], [27, .88], [34, .62]], col = ["#1b5a99", "#256fb4", "#2f8fdc", "#55b4f7", "#9bdaff", "#e4f6ff"], N = 22;
+      for (let j = 0; j < N; j++) { const v0 = -half + j * 2 * half / N, v1 = v0 + 2 * half / N + .8, hh = (v) => H * (1 - .3 * (v / half) ** 2) * (1 + .07 * Math.sin(v * .13 + t * 9)), put = ([a, b], v) => at(x + d + bow(v) + a, y + v, b * hh(v)); W.items.push({ y: y + v0, f: () => { for (let k = 0; k < 6; k++) poly([put(P[k], v0), put(P[k + 1], v0), put(P[k + 1], v1), put(P[k], v1)], col[k]); for (let k = 0; k < 2; k++) { const z = ((t * 1.7 + rnd(j * 3 + k)) % 1) * 4, i = Math.floor(z), e = z - i, m = (a) => [P[i][0] * (1 - a) + P[i + 1][0] * a, P[i][1] * (1 - a) + P[i + 1][1] * a]; line([put(m(e), v0 + 4), put(m(Math.min(1, e + .4)), v0 + 4)], "#d9f1ff", 2, .7); }
+        const p = put([24 + 7 * Math.sin(j * 2 + t * 13), 1], v0 + 4); dot(p[0], p[1], (6 + 3.5 * rnd(j)) * rise, "#bfe6ff"); dot(p[0] - 1, p[1] - 3, (4.4 + 2.5 * rnd(j + 4)) * rise, "#ffffff"); } }); }
+      // Its cut side, where the curl can be seen
+      W.items.push({ y: y + half + .5, f: () => { const v = half, h2 = H * .7, put = ([a, b]) => at(x + d + bow(v) + a, y + v, b * h2); poly([...P, [24, .55], [13, .62], [8, .38], [16, .14], [34, 0]].map(put), "#2474ba"); poly([[-38, 0], [-22, .45], [-6, .74], [10, .82], [20, .74], [8, .66], [0, .42], [6, .12], [18, 0]].map(put), "#4fb4ff"); line([[-26, .1], [-14, .46], [0, .62]].map(put), "#bfe6ff", 2.4, .9); } });
+      W.top.push(() => { for (let i = 0; i < 38; i++) { const k = (t * 1.8 + rnd(i)) % 1, v = (rnd(i + 2) - .5) * 2 * half, p = at(x + d + bow(v) + 26 + 46 * k, y + v, H * (1 - .3 * (v / half) ** 2) + 70 * k * (1 - k) - H * k * k); g.globalAlpha = (1 - k) * rise; dot(...p, 3.6 * (1 - k) + 1, i % 3 ? "#eaf8ff" : "#7fcbff"); g.globalAlpha = 1; } });
+      return Math.max(0, 1 - u * 3); }],
+    sniper: ["Ice lance", "A spear of ice grows on the barrel, flies far and breaks inside its target.", 2.7, 1.02, (x, y, q, t, W, foes, o) => {
+      const load = .75, fly = .36, p0 = 50 + (o.tip || 0), f = foes.find((e) => Math.abs(e.y - y) < 30 && e.x - x < 520 * (o.reach || 1)), end = f && !o.reach ? f.x - x : 500 * (o.reach || 1), u = (q - load) / fly, v = (q - load - fly) / .75;
+      if (f && u > (f.x - x - p0) / (end - p0)) { f.hit = v < .2; f.x += 74 * ease(v * 1.6 + .02); f.ice = clip01((2.6 - q) * 3); }
+      const spear = (cx, l, a = 1) => { const p = (k, w) => [cx + k * l, at(0, y, 24)[1] + w], w = 7.5 * Math.min(1, l / 40); g.globalAlpha = a; add(() => glow(...p(0, 0), l * .75, "#4fb4ff", .55)); poly([p(.5, 0), p(.26, -w), p(-.44, -w * .55), p(-.5, 0)], "#f2fbff"); poly([p(.5, 0), p(.26, w), p(-.44, w * .55), p(-.5, 0)], "#5cb8f2"); poly([p(.5, 0), p(.26, -w * .3), p(-.44, -w * .1), p(-.44, w * .2), p(.26, w * .35)], "#b9e5ff"); for (const m of [-1, 1]) poly([p(-.1, m * w * .7), p(-.4, m * w * 2.2), p(-.3, m * w * .5)], m < 0 ? "#dff4ff" : "#3f9fe0"); g.globalAlpha = 1; };
+      if (u < 0) { const c = q / load; W.top.push(() => { spear(x + p0 + 34 * c, 12 + 74 * c); for (let i = 0; i < 12; i++) { const k = (c * 2 + rnd(i)) % 1, a = rnd(i + 3) * TAU, z = at(x + p0 + 30 * c, y, 24); dot(z[0] + Math.cos(a) * 52 * (1 - k), z[1] + Math.sin(a) * 40 * (1 - k), 2.6 * k + .4, "#dff4ff"); } }); return c; }
+      const d = p0 + 34 + (end - p0 - 50) * Math.min(1, u);
+      W.floor.push(() => { const a = clip01(1.5 - v); ribbon([at(x + p0, y), at(x + d, y)], 5, 17, "#9ad8ff", .35 * a); for (let i = 0; i < 26; i++) { const e = p0 + i * 20; if (e < d) { g.globalAlpha = a * .8; dot(...at(x + e, y + (rnd(i) - .5) * 20), 1 + 2.4 * rnd(i + 3), "#e4f6ff"); g.globalAlpha = 1; } } });
+      if (u < 1) W.top.push(() => { add(() => ribbon([at(x + d, y, 24), at(x + Math.max(p0, d - 210), y, 24)], 22, 0, "#4fb4ff", .6)); spear(x + d, 88); });
+      else { const X = x + end; W.floor.push(() => { g.globalAlpha = clip01(1.6 - v); disc(X, y, 86 * ease(v * 3), [[0, "#f2fbffdd"], [.6, "#9ad8ff77"], [1, "#9ad8ff00"]]); g.globalAlpha = 1; if (v < .6) ringAt(X, y, 20 + 110 * ease(v * 1.6), "#eaf8ff", 5, 1 - v / .6); }); shatter(W, X, y, 20, v, 11, 26, 112); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, px = X + Math.cos(a) * 40, py = y + Math.sin(a) * 40; W.items.push({ y: py, f: () => crystal(px, py, 6 + 3 * rnd(i), (18 + 20 * rnd(i + 2)) * ease(v * 5) * clip01((2.6 - q) * 4), Math.cos(a) * 17, ICE) }); } if (v < .15) W.top.push(() => star(at(X, y, 20), 46, 4)); }
+      return Math.max(0, 1 - u); }],
+    shotgun: ["Bubble burst", "A swarm of heavy bubbles that burst on enemies and shove them away.", 2.5, .72, (x, y, q, t, W, foes) => {
+      if (q < .2) return q / .2; const u = (q - .2) / 1; const shove = ease((q - .62) * 1.7);
+      foes.forEach((f) => { if (Math.hypot(f.x - x, f.y - y) < 235 && q > .62) { const a = Math.atan2(f.y - y, f.x - x); f.x += Math.cos(a) * 78 * shove; f.y += Math.sin(a) * 78 * shove; f.hit = q < .9 && Math.floor(t * 9) % 2 === 0; } });
+      if (u < .2) W.top.push(() => { glow(...at(x + 48, y, 24), 52, "#a9dcff", 1 - u * 5); });
+      for (let i = 0; i < 15; i++) { const a = (rnd(i * 3) - .5) * .98, r = 8 + 13 * rnd(i + 6), far = 110 + 100 * rnd(i + 2), pop = .42 + .5 * rnd(i + 9), d = 46 + (far - 46) * ease(u * 1.5), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d + 4 * Math.sin(t * 7 + i), z = 20 + 9 * Math.sin(t * 5 + i * 2), v = (u - pop) / .26;
+        if (v < 0) { W.floor.push(() => { g.globalAlpha = .3; g.fillStyle = "#06243d"; g.beginPath(); g.ellipse(...at(px + 5, py + 7), r, r * .7, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }); W.items.push({ y: py, f: () => { const [sx, sy] = at(px, py, z), w = 1 + .09 * Math.sin(t * 13 + i), s = r * ease(u * 5 + .25), f = g.createRadialGradient(sx + s * .2, sy + s * .25, s * .1, sx, sy, s); f.addColorStop(0, "#4fb4ff33"); f.addColorStop(.7, "#4fb4ff88"); f.addColorStop(.93, "#d9f1ff"); f.addColorStop(1, "#ffffff"); g.fillStyle = f; g.beginPath(); g.ellipse(sx, sy, s * w, s / w, 0, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.ellipse(sx - s * .4, sy - s * .45, s * .3, s * .17, -.7, 0, TAU); g.fill(); line(Array.from({ length: 7 }, (_, k) => [sx + Math.cos(.3 + k * .18) * s * .72, sy + Math.sin(.3 + k * .18) * s * .72]), "#ffffff", 1.7, .7); } }); }
+        else if (v < 1) { W.floor.push(() => ringAt(px, py, r * (1 + 1.6 * v), "#d9f1ff", 3.4 * (1 - v), 1 - v)); W.top.push(() => { const c = at(px, py, z); g.globalAlpha = 1 - v; for (let k = 0; k < 11; k++) { const b = k * TAU / 11 + i, e = r * (1 + 1.8 * ease(v)); dot(c[0] + Math.cos(b) * e, c[1] + Math.sin(b) * e + 22 * v * v, (r * .24) * (1 - v) + .8, k % 3 ? "#d9f1ff" : "#5cbcff"); } g.globalAlpha = 1; }); } }
+      return Math.max(0, 1 - u * 4); }],
+  },
+  earth: {
+    normal: ["Rift", "Slabs of rock burst out of the floor, each larger than the last. They cannot be shot down.", 2.2, 1.12],
+    tank: ["Boulder", "A great boulder rolls forward and runs over everyone in its way.", 3, 1.2, (x, y, q, t, W, foes, o) => {
+      if (q < .35) { const c = q / .35; W.top.push(() => stone(...at(x + 62, y, 20 + 26 * c), 12 + 24 * c, c, ROCK, 5, true)); return c; }
+      const u = (q - .35) / 1.5, stop = Math.min(1, u), d = 62 + 250 * (1 - (1 - stop) ** 1.7), r = 38, roll = 1 + (d - 62) / r, end = 1.95 + (o.stay || .3), a = clip01((end + .35 - q) * 3); if (!a) return 0;
+      foes.forEach((f) => { const side = Math.abs(f.y - y), gap = x + d - f.x; if (side < 60 && gap > -44 && u < 1.25) { f.hit = gap < 30; const m = clip01((gap + 44) / 120); f.up = Math.sin(m * Math.PI) * 58; if (side < 20) { f.y += 92 * ease(m); f.x += 34 * m; } } });
+      W.floor.push(() => { ribbon([at(x + 62, y + 5), at(x + d, y + 5)], 22, 36, "#15171c", .75 * a); for (let i = 0; i < 20; i++) { const e = 70 + i * 13; if (e < d - 10) prism(hex(3 + 4 * rnd(i)), x + e, y + (i % 2 ? 1 : -1) * (19 + 9 * rnd(i + 3)), i, 0, 4, { top: "#84736a", side: "#3d332d" }); } g.globalAlpha = .5 * a; g.fillStyle = "#000"; g.beginPath(); g.ellipse(...at(x + d + 12, y + 14), r * 1.05, r * .62, 0, 0, TAU); g.fill(); g.globalAlpha = 1; });
+      W.items.push({ y: y + 8, f: () => { const p = at(x + d, y, r * .9 + Math.abs(Math.sin(d * .05)) * 6 * (1 - stop)); g.globalAlpha = a; stone(...p, r, roll, ROCK, 5, true); for (let i = 0; i < 4; i++) { const b = roll + i * 1.6, f = Math.cos(i * 2.1) * .5; if (Math.sin(b * .7 + i) > -.4) line([.0, .3, .6, .9].map((k) => [p[0] + Math.cos(b + k * .5) * r * (.25 + k * .55), p[1] + Math.sin(b + k * .5 + f * .2) * r * (.25 + k * .55)]), "#ff9a3a", 2.2, .9); } g.globalAlpha = 1; } });
+      if (u < 1.1) for (let i = 0; i < 12; i++) { const k = (t * 2.2 + rnd(i)) % 1, px = x + d - 26 - 64 * k, py = y + (rnd(i + 2) - .5) * 52; W.items.push({ y: py, f: () => { g.globalAlpha = .85 * (1 - k); puff(...at(px, py, 4 + 22 * k), 7 + 13 * k, DUST); g.globalAlpha = 1; } }); }
+      return Math.max(0, 1 - u * 3); }],
+    sniper: ["Obelisk", "Marks a far spot, then a great stone needle shoots up right below the enemy.", 2.8, 1.2, (x, y, q, t, W, foes, o) => {
+      const load = .85, f = foes[0], X = o.reach ? x + 480 * o.reach - 60 : f ? f.x : x + 400, u = q - load, end = load + .9 + (o.stay || 0), a = clip01((end + .3 - q) * 4), grow = clip01(u * 9) * (1 + .1 * Math.max(0, 1 - u * 5)) * a;
+      if (q < load + .5) W.floor.push(() => { const c = Math.min(1, q / load), k = clip01((load + .5 - q) * 3); disc(X, y, 60, [[0, "#ffcf7a" + (c > .6 ? "aa" : "55")], [1, "#e0a66000"]]); ringAt(X, y, 46, "#ffcf7a", 2.6, k); ringAt(X, y, 46 + 66 * (1 - c), "#fff0d8", 2, c * k); flat(X, y, t * 1.6, () => { g.globalAlpha = k; g.strokeStyle = "#ffcf7a"; g.lineWidth = 2; for (const m of [0, Math.PI / 4]) { g.rotate(m); g.strokeRect(-30, -30, 60, 60); } }); for (let i = 0; i < 9; i++) { const e = 64 + i * (X - x - 110) / 9; if (i / 9 < c) prism(box(9, 4), x + e, y, 0, 0, 2, { top: "#ffcf7a", side: "#a8763a" }); } });
+      if (u < 0) { W.top.push(() => glow(...at(x + 40 + (o.tip || 0), y, 24), 18 + 30 * q / load, "#e0a660", .9)); return q / load; }
+      near(foes, X, y, 62, (e) => { e.hit = u < .2; e.up = 112 * Math.sin(clip01(u * 1.1) * Math.PI); e.x += 46 * clip01(u); });
+      W.floor.push(() => { g.globalAlpha = a; disc(X, y, 92, [[0, "#ffb04acc"], [.5, "#e0a66055"], [1, "#e0a66000"]]); g.globalAlpha = 1; if (u < .5) ringAt(X, y, 40 + 190 * u, "#d9c3ae", 9 * (1 - u * 2), 1 - u * 2); });
+      for (let i = 0; i < 10; i++) { const b = i * TAU / 10 + .2, px = X + Math.cos(b) * 44, py = y + Math.sin(b) * 40; W.items.push({ y: py, f: () => rock(px, py, 9 + 6 * rnd(i), (20 + 26 * rnd(i + 4)) * grow, Math.cos(b) * 20, rnd(i) * 3) }); }
+      // The needle: four faces, gold lines and a burning tip
+      W.items.push({ y: y + 6, f: () => { if (grow < .02) return; const h = 168 * grow, w = 19, n = 12, L = at(X - w, y), F = at(X + 2, y + w), R = at(X + w, y), l2 = at(X - n, y, h * .84), f2 = at(X + 1, y + n, h * .84), r2 = at(X + n, y, h * .84), top = at(X, y, h); poly([L, F, f2, l2], "#8f7c6f"); poly([F, R, r2, f2], "#453a34"); poly([l2, f2, top], "#ffe2a0"); poly([f2, r2, top], "#e0a660"); line([F, f2], "#cbb7a4", 1.5);
+        for (let i = 1; i < 6; i++) { const k = i / 6.6, m = (A1, B1) => [A1[0] + (B1[0] - A1[0]) * k, A1[1] + (B1[1] - A1[1]) * k], p = m(L, l2), c = m(F, f2), r = m(R, r2), pulse = .55 + .45 * Math.sin(t * 9 - i); line([[(p[0] * 3 + c[0]) / 4, (p[1] * 3 + c[1]) / 4], [(p[0] + c[0]) / 2, (p[1] + c[1]) / 2 - (i % 2 ? 9 : -6)], [(p[0] + 3 * c[0]) / 4, (p[1] + 3 * c[1]) / 4]], "#ffcf7a", 2.4, pulse); line([[(c[0] * 3 + r[0]) / 4, (c[1] * 3 + r[1]) / 4], [(c[0] + r[0] * 3) / 4, (c[1] + r[1] * 3) / 4]], "#e0a660", 1.8, pulse * .8); } add(() => glow(...at(X, y, h * .92), 42, "#ffb04a", .8)); } });
+      dustRing(W, X, y, 74, u / .8, 14); return Math.max(0, 1 - u * 4); }],
+    shotgun: ["Shrapnel", "The shell breaks into a storm of sharp stones that bounce once along the floor.", 2.2, .5, (x, y, q, t, W, foes, o) => {
+      if (q < .2) return q / .2; const u = (q - .2) / .7, end = 1.2 + (o.stay || .2), a = clip01((end + .3 - q) * 4); if (!a) return 0;
+      if (u < .35) { W.top.push(() => { glow(...at(x + 50, y, 24), 60, "#ffb04a", 1 - u * 3); if (u < .15) star(at(x + 52, y, 24), 36, 5, "#fff0d8"); }); }
+      foes.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y); if (d < 235) { const v = q - .2 - d / 520; f.hit = v > 0 && v < .3 && Math.floor(t * 14) % 2 === 0; if (v > 0) f.x += 16 * ease(v * 4); } });
+      for (let i = 0; i < 22; i++) { const b = (i / 21 - .5) * 1 + (rnd(i) - .5) * .1, far = 130 + 105 * rnd(i * 3 + 2), k = ease(u * (1.1 + .3 * rnd(i))), d = 46 + (far - 46) * k, px = x + Math.cos(b) * d, py = y + Math.sin(b) * d, z = k < .6 ? 24 * (1 - k / .6) : 22 * Math.sin((k - .6) / .4 * Math.PI) * (1 - k * .3), r = 5 + 7 * rnd(i + 5);
+        W.floor.push(() => { g.globalAlpha = .4 * a; g.fillStyle = "#000"; g.beginPath(); g.ellipse(...at(px + 4, py + 6), r, r * .6, 0, 0, TAU); g.fill(); g.globalAlpha = 1; });
+        W.items.push({ y: py, f: () => { const p = at(px, py, z + r * .6); g.globalAlpha = a; if (k < .97) ribbon([p, [p[0] - Math.cos(b) * 58 * (1 - k * .8), p[1] - Math.sin(b) * 48 * (1 - k * .8)]], r * 1.3, 0, i % 3 ? "#cbb7a4" : "#ff9a3a", .55); stone(...p, r, i + d * .07, i % 4 ? ROCK : ["#8f4a1c", "#ff9a3a", "#ffe2a0"], i); g.globalAlpha = 1; } });
+        const hit = clip01((k - .6) * 4); if (hit > 0 && hit < 1) W.items.push({ y: py + 1, f: () => { g.globalAlpha = .6 * (1 - hit); puff(...at(x + Math.cos(b) * (46 + (far - 46) * .6), y + Math.sin(b) * (46 + (far - 46) * .6), 5 + 9 * hit), 6 + 9 * hit, DUST); g.globalAlpha = 1; } }); }
+      return Math.max(0, 1 - u * 2); }],
+  },
+  air: {
+    normal: ["Thunder", "Hold to charge, let go, and one great bolt strikes at once.", 2.1, .86],
+    tank: ["Thunderclap", "The air in front cracks. A wall of pressure and sparks throws everyone back.", 2.3, .86, (x, y, q, t, W, foes) => {
+      const load = .6, u = (q - load) / .62; if (u < 0) { const c = q / load; W.top.push(() => { for (const m of [-1, 1]) { const p = at(x + 44, y + m * (46 - 36 * c), 24); glow(...p, 18 + 24 * c, "#8ff0dc", .9); dot(...p, 3 + 4 * c, "#fff"); for (let i = 0; i < 2; i++) bolt(p, at(x + 44, y, 24), "#fff", 1.6, Math.floor(t * 16) + i * 9 + m, c, 8); } }); return c; }
+      const S = Math.floor(t * 22), r = 44 + 205 * ease(u * .95), a = clip01((1 - u) * 1.7), arc = (k, w = .86, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const b = -w + 2 * w * i / n; return [x + Math.cos(b) * k, y + Math.sin(b) * k]; });
+      foes.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y), v = (r - d) / 90; if (v > 0) { const b = Math.atan2(f.y - y, f.x - x); f.hit = v < .35 && a > 0; f.x += Math.cos(b) * 64 * ease(v); f.y += Math.sin(b) * 64 * ease(v); f.up = Math.sin(clip01(v) * Math.PI) * 26; } });
+      if (u > 1) return 0;
+      W.floor.push(() => { g.globalAlpha = a; flat(x, y, 0, () => { const f = g.createRadialGradient(0, 0, r * .35, 0, 0, r); f.addColorStop(0, "#5fd9c400"); f.addColorStop(.75, "#8ff0dc55"); f.addColorStop(1, "#eafffa"); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -.9, .9); g.closePath(); g.fill(); }); g.globalAlpha = 1; for (let i = 0; i < 9; i++) { const b = -.8 + i * .2, m = jag(at(x + Math.cos(b) * 50, y + Math.sin(b) * 50), at(x + Math.cos(b) * r, y + Math.sin(b) * r), i * 7, 12); ribbon(m, 1, 4, "#c9fff3", .7 * a); } });
+      // Three walls behind each other, the first the brightest
+      W.top.push(() => { [[1, 58, 1], [.86, 42, .55], [.72, 28, .3]].forEach(([k, h, al]) => { const p = arc(r * k), low = p.map(([X, Yy]) => at(X, Yy, 0)), top = p.map(([X, Yy], i) => at(X, Yy, h * Math.sin((.12 + .76 * i / 18) * Math.PI))); g.globalAlpha = a * al * .5; const f = g.createLinearGradient(0, y - 80, 0, y + 80); f.addColorStop(0, "#5fd9c4"); f.addColorStop(.5, "#a9f5e6"); f.addColorStop(1, "#5fd9c4"); poly([...low, ...[...top].reverse()], f); g.globalAlpha = 1; line(top, "#ffffff", 3.4 * al, a * al); line(low, "#d8fff6", 5 * al, a * al); });
+        for (let i = 0; i < 9; i++) { const b = -.8 + i * .2, c = b + .22, h = 12 + 34 * rnd(S + i); bolt(at(x + Math.cos(b) * r, y + Math.sin(b) * r, h), at(x + Math.cos(c) * r, y + Math.sin(c) * r, 46 - h * .6), "#fff", 2.6, S + i * 5, a, 14); } if (u < .25) { const p = at(x + 46, y, 24); add(() => glow(...p, 120, "#8ff0dc", 1 - u * 4)); star(p, 52, 7); } });
+      return a; }],
+    sniper: ["Skylance", "A perfectly straight line of light, across the whole screen, at once.", 2.5, .93, (x, y, q, t, W, foes, o) => {
+      const load = .85, p0 = 44 + (o.tip || 0), far = 560 * (o.reach || 1), u = (q - load) / .8, p = at(x + p0, y, 26), z = at(x + far, y, 26);
+      if (u < 0) { const c = q / load; W.top.push(() => { for (const m of [-1, 1]) line([p, [z[0], z[1] + m * 46 * (1 - c)]], "#b8fff0", 1.2, .25 + .5 * c); add(() => glow(...p, 16 + 34 * c, "#7fe8d2", 1)); for (let i = 0; i < 3; i++) { const k = (c * 3 + i / 3) % 1; g.globalAlpha = k; g.strokeStyle = "#eafffa"; g.lineWidth = 2; g.beginPath(); g.ellipse(p[0] + 16 + 24 * (1 - k), p[1], 7 * (1 - k) + 1, 26 * (1 - k) + 2, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; } dot(...p, 3 + 5 * c, "#fff"); }); return c; }
+      if (u > 1) return 0; const a = (1 - u) ** 1.6; foes.forEach((f) => { if (Math.abs(f.y - y) < 30) { f.hit = u < .3; f.pierced = u; } });
+      W.floor.push(() => { ribbon([at(x + p0, y), at(x + far, y)], 30, 30, "#5fd9c4", .13 * a); ribbon([at(x + p0, y), at(x + far, y)], 9, 9, "#d8fff6", .22 * a); });
+      W.top.push(() => { add(() => { for (const [w, c, k] of [[42, "#1f7a6a", .5], [22, "#4fc9b4", .7]]) line([p, z], c, w * (.35 + .65 * a), k * a); glow(...p, 100 * a, "#8ff0dc", a); }); line([p, z], "#c9fff3", 10 * a + 1, a); line([p, z], "#ffffff", 5.5 * a + .8, Math.min(1, a * 2));
+        // Rings of air torn open along the way
+        for (let i = 0; i < 9; i++) { const X = x + p0 + 34 + i * (far - p0 - 50) / 9, r = (10 + 34 * ease(u * 1.4)) * (.75 + .5 * rnd(i)), c = at(X, y, 26); g.globalAlpha = a; for (const [w, s] of [[6, "#8ff0dc55"], [2.2, "#ffffff"]]) { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.ellipse(c[0] + 14 * u, c[1], r * .3, r, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+        foes.forEach((f) => { if (f.pierced !== undefined && u < .45) { const c = at(f.x, y, 24); star(c, 44 * (1 - u), 9); } }); for (let i = 0; i < 26; i++) { const k = rnd(i), v = (rnd(i + 4) - .5) * 60 * ease(u); g.globalAlpha = a; dot(p[0] + (z[0] - p[0]) * k + 30 * u, p[1] + v, 2.4 * (1 - u) + .6, "#d8fff6"); g.globalAlpha = 1; } });
+      return a; }],
+    shotgun: ["Arc web", "Five short arcs leap out at once, then jump from enemy to enemy.", 2, .55, (x, y, q, t, W, foes) => {
+      const load = .3, u = (q - load) / .85, S = Math.floor(t * 20), p = at(x + 44, y, 25); if (u < 0) { W.top.push(() => { add(() => glow(...p, 20 + 60 * q, "#8ff0dc", 1)); for (let i = 0; i < 4; i++) bolt(p, [p[0] + 20 * Math.cos(S + i * 2), p[1] + 20 * Math.sin(S + i * 2)], "#fff", 1.5, S + i, 1, 6); }); return q / load; }
+      if (u > 1) return 0; const a = clip01((1 - u) * 2.2), hit = foes.filter((f) => Math.hypot(f.x - x, f.y - y) < 235); hit.forEach((f) => { f.hit = S % 3 === 0; });
+      const order = [...hit].sort((m, n) => m.y - n.y), c = (f) => at(f.x, f.y, 14);
+      W.floor.push(() => { add(() => { hit.forEach((f) => glow(...at(f.x, f.y), 66, "#3fae9a", .9 * a)); glow(...at(x + 90, y), 130, "#2a7f70", .6 * a); }); hit.forEach((f) => ringAt(f.x, f.y, 24 + 34 * ((u * 3) % 1), "#d8fff6", 3, a * (1 - (u * 3) % 1))); });
+      W.top.push(() => { add(() => glow(...p, 66, "#8ff0dc", a)); hit.forEach((f, i) => strikeBolt(p, c(f), 4.6, S * 3 + i * 41, a)); for (let i = 0; i < 4; i++) { const b = [-.62, -.2, .23, .64][i], d = 120 + 55 * rnd(S + i * 3), e = at(x + Math.cos(b) * d, y + Math.sin(b) * d, 8); bolt(p, e, "#ffffff", 2.6, S + i * 19, a * .9, 26); glow(...e, 22, "#8ff0dc", a); }
+        if (u > .1) for (let i = 1; i < order.length; i++) for (let k = 0; k < 2; k++) bolt(c(order[i - 1]), c(order[i]), "#fff", 3.4 - k * 1.6, S + i * 9 + k * 23, a, 24 + k * 14); hit.forEach((f, i) => { const m = c(f); star(m, 24 + 9 * rnd(S + i), S + i, "#ffffff", 7); for (let k = 0; k < 3; k++) { const b = rnd(S + i * 7 + k) * TAU; bolt([m[0] + Math.cos(b) * 28, m[1] + Math.sin(b) * 24], [m[0] + Math.cos(b + 1.6) * 28, m[1] + Math.sin(b + 1.6) * 24], "#d8fff6", 1.8, S + k * 3, a, 8); } }); });
+      return a; }],
+  },
+};
+const strike = (st, x, y, q, t, W, foes, o = {}) => { const f = A[st.el][st.cl][4]; return f ? f(x, y, q, t, W, foes, o) : attack(st.el, x, y, q, t, W, foes, o); };
+
 // ---------- The great skills ----------
-const ease = (u) => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3, lerp = (a, b, u) => "rgb(" + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - u) + parseInt(b.substr(i, 2), 16) * u)) + ")";
 const SPAN = 3.5; // seconds they last in the preview
 
 // Corona: a wall of molten blades runs outward over glowing floor, with loops of plasma like those of the sun
@@ -322,49 +493,85 @@ function corona(W, x, y, c, t, foes, glowShip) {
     for (let i = 0; i < 26; i++) { const e = (t * 1.3 + rnd(i)) % 1, b = rnd(i + 4) * TAU, p = at(x + Math.cos(b) * (q + 24 * e), y + Math.sin(b) * (q + 24 * e), 14 + 60 * e); g.globalAlpha = a * (1 - e); dot(...p, 3 * (1 - e) + .8, i % 2 ? "#ffe2a0" : "#ff8a3a"); g.globalAlpha = 1; } if (u < .16) glow(...at(x, y, 20), 150, "#ffd27a", 1 - u / .16); });
 }
 
-// Daybreak: a sun comes down, its light first. Where it lands stays a lake of lava with floating crust
-function daybreak(W, x, y, u, t, foes) {
-  const R = 96, land = .95, after = u - land, end = Math.min(1, (SPAN - u) * 2);
-  foes.forEach((f) => { if (after > 0 && Math.hypot(f.x - x, f.y - y) < R + 12) f.hit = after < .15 || (end > .4 && Math.floor(t * 5) % 4 === 0); });
-  if (after < 0) { const k = u / land, z = 300 * (1 - k ** 2.2) + 34;
-    W.floor.push(() => { disc(x, y, R * (1.7 - .6 * k), [[0, "#fff3cf" + (k > .5 ? "cc" : "66")], [.4, "#ffb04a88"], [1, "#ff7a3a00"]]); ringAt(x, y, R, "#ffd27a", 3, k); });
-    W.top.push(() => sun(...at(x, y, z), 40 + 6 * k, t, 1)); return; }
-  const q = R * ease(after * 5) * (.55 + .45 * end);
-  W.floor.push(() => { g.globalAlpha = end; disc(x, y, q * 1.55, [[0, "#ff7a3aaa"], [.6, "#ff5a1f55"], [1, "#ff5a1f00"]]); g.globalAlpha = 1;
-    poly(Array.from({ length: 40 }, (_, i) => at(x + Math.cos(i * TAU / 40) * q * (1.02 + .06 * rnd(i % 40)), y + Math.sin(i * TAU / 40) * q * (1.02 + .06 * rnd(i % 40)))), "#3a1a12");
-    disc(x, y, q * .97, [[0, "#fff8e4"], [.3, "#ffd27a"], [.65, "#ff8a3a"], [1, "#c2331f"]]);
-    for (let i = 0; i < 30; i++) { const a = i * 2.4 + t * .12, d = Math.sqrt((i + 4) / 34) * q * .9, z = 1 + 1.6 * Math.sin(t * 2 + i), big = (5 + 7 * rnd(i)) * (.5 + .6 * d / R) * Math.min(1, after * 2); prism(hex(big, big * (.7 + .3 * rnd(i + 2))), x + Math.cos(a) * d, y + Math.sin(a) * d, rnd(i) * 3 + t * .2, z, z + 4, { top: i % 4 ? "#4a2a22" : "#6d3a2a", side: "#24110d" }); }
-    if (after < .6) { ringAt(x, y, q + 170 * after, "#fff3cf", 12 * (1 - after / .6), 1 - after / .6); ringAt(x, y, q + 110 * after, "#ff8a3a", 18 * (1 - after / .6), .7 * (1 - after / .6)); } });
-  // A rim of glowing stone
-  for (let i = 0; i < 20; i++) { const a = i * TAU / 20, px = x + Math.cos(a) * q * 1.04, py = y + Math.sin(a) * q * 1.04; W.items.push({ y: py, f: () => { g.globalAlpha = end; prism(hex(8 + 4 * rnd(i), 6), px, py, a, 0, (8 + 9 * rnd(i + 3)) * Math.min(1, after * 6), i % 3 ? { top: "#5a3a34", side: "#33201d" } : { top: "#ff8a3a", side: "#8f3217" }); g.globalAlpha = 1; } }); }
-  W.top.push(() => { if (after < .4) { const k = after / .4; sun(...at(x, y, 26), 46 + 80 * k, t, (1 - k) ** 1.5); } const beam = Math.max(0, 1 - after / .8); if (beam) { const [px, py] = at(x, y); const f = g.createLinearGradient(0, py - 260, 0, py); f.addColorStop(0, "#ffd27a00"); f.addColorStop(1, "#fff3cf"); g.globalAlpha = beam * .75; poly([[px - 34 * beam, py - 260], [px + 34 * beam, py - 260], [px + 48 * beam, py], [px - 48 * beam, py]], f); g.globalAlpha = 1; }
-    for (let i = 0; i < 30; i++) { const e = (t * .8 + rnd(i)) % 1, a = rnd(i + 3) * TAU, d = Math.sqrt(rnd(i + 6)) * q * .9, p = at(x + Math.cos(a) * d + 6 * Math.sin(t * 3 + i), y + Math.sin(a) * d, 90 * e); g.globalAlpha = end * (1 - e); dot(...p, 3.4 * (1 - e) + .6, i % 3 ? "#ffb04a" : "#fff3cf"); g.globalAlpha = 1; } });
-}
-function sun(x, y, q, t, a) {
-  g.save(); g.globalAlpha = a; glow(x, y, q * 3.4, "#ff7a3a", 1); glow(x, y, q * 2, "#ffd27a", 1);
-  for (const [n, len, c, v] of [[14, 1.75, "#ff8a3a", .5], [14, 1.45, "#ffd27a", -.7]]) for (let i = 0; i < n; i++) { const b = i * TAU / n + t * v, l = q * len * (.9 + .12 * Math.sin(t * 9 + i * 2)); poly([[x + Math.cos(b - .15) * q * .96, y + Math.sin(b - .15) * q * .96], [x + Math.cos(b) * l, y + Math.sin(b) * l], [x + Math.cos(b + .15) * q * .96, y + Math.sin(b + .15) * q * .96]], c); }
-  const f = g.createRadialGradient(x - q * .3, y - q * .35, q * .1, x, y, q); f.addColorStop(0, "#ffffff"); f.addColorStop(.45, "#fff3cf"); f.addColorStop(.8, "#ffc45a"); f.addColorStop(1, "#ff8a3a"); dot(x, y, q, f);
-  g.beginPath(); g.arc(x, y, q, 0, TAU); g.clip(); for (let i = 0; i < 7; i++) { const b = (t * .3 + i / 7) % 1; g.globalAlpha = a * .4; g.fillStyle = "#ff9a3a"; g.beginPath(); g.ellipse(x + (b * 2 - 1) * q, y + (rnd(i) - .5) * q * 1.5, q * .3, q * .09, .2, 0, TAU); g.fill(); }
+// Daybreak: the sun comes down, sinks half into the floor and burns there. Its rays sweep over the field
+function sunFace(cx, cy, r, t, a, half) {
+  g.save(); g.globalAlpha = a; g.beginPath(); if (half) { g.arc(cx, cy, r, Math.PI, TAU); g.ellipse(cx, cy, r, r * .36, 0, 0, Math.PI); } else g.arc(cx, cy, r, 0, TAU); g.clip();
+  const f = g.createRadialGradient(cx - r * .15, cy - r * .35, r * .05, cx, cy - r * .1, r * 1.05); f.addColorStop(0, "#ffffff"); f.addColorStop(.35, "#fff3c4"); f.addColorStop(.68, "#ffc04a"); f.addColorStop(.9, "#ff7a26"); f.addColorStop(1, "#d43f16"); g.fillStyle = f; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+  // Boiling cells that turn with the ball, and darker veins between them
+  for (let i = 0; i < 90; i++) { const v = 1 - 2 * (i + .5) / 90, s = Math.sqrt(1 - v * v), b = i * 2.39996 + t * .55, z = Math.sin(b) * s; if (z < .05) continue; const px = cx + Math.cos(b) * s * r, py = cy + v * r, k = r * (.1 + .05 * Math.sin(t * 3 + i * 2)); g.globalAlpha = a * z * .5; g.fillStyle = i % 4 ? "#fffbe8" : "#f0641e"; g.beginPath(); g.ellipse(px, py, k * (.35 + z * .75), k, 0, 0, TAU); g.fill(); }
   g.restore();
 }
+function daybreak(W, x, y, u, t, foes) {
+  const R = 118, land = 1, after = u - land, end = clip01((SPAN - u) * 2.6), r = 58;
+  // Rays of light on the floor, wide and soft, that turn slowly
+  const rays = (rad, n, wide, color, alpha, v) => flat(x, y, t * v, () => { const f = g.createRadialGradient(0, 0, r * .6, 0, 0, rad); f.addColorStop(0, color); f.addColorStop(1, color + "00"); g.fillStyle = f; g.globalAlpha *= alpha; for (let i = 0; i < n; i++) { g.rotate(TAU / n); const w = wide * (1 + .35 * Math.sin(t * 2.4 + i * 2.2)); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, rad, -w, w); g.closePath(); g.fill(); } });
+  const loops = (cx, cy, q, a, from, to) => { for (let i = 0; i < 5; i++) { const life = (t * .45 + i / 5) % 1, b = from + (to - from) * rnd(Math.floor(t * .45 + i / 5) * 7 + i), h = q * (.2 * Math.sin(life * Math.PI)), w = .17, p0 = [cx + Math.cos(b - w) * q * .97, cy + Math.sin(b - w) * q * .97], p1 = [cx + Math.cos(b + w) * q * .97, cy + Math.sin(b + w) * q * .97], c = [cx + Math.cos(b) * (q + h * 2), cy + Math.sin(b) * (q + h * 2)], pts = Array.from({ length: 13 }, (_, j) => { const e = j / 12; return [0, 1].map((k) => (1 - e) ** 2 * p0[k] + 2 * e * (1 - e) * c[k] + e * e * p1[k]); }); line(pts, "#ff4a14", 7, .35 * a); line(pts, "#ff9a3a", 3, .8 * a); line(pts, "#fff3cf", 1.1, .9 * a); } };
+  const crown = (cx, cy, q, a, from, to, n) => { for (const [len, c, w] of [[.8, "#ff4a14", .4], [.5, "#ff8a26", .6], [.26, "#ffd27a", .9]]) for (let i = 0; i <= n; i++) { const b = from + (to - from) * i / n, l = q * (1 + len * (.45 + .55 * Math.abs(Math.sin(i * 2.7 + t * 1.7 + len * 4)))), k = (to - from) / n * .62; g.globalAlpha = .55 * a * w; poly([[cx + Math.cos(b - k) * q * .93, cy + Math.sin(b - k) * q * .93], [cx + Math.cos(b + .05 * Math.sin(t * 3 + i)) * l, cy + Math.sin(b + .05 * Math.sin(t * 3 + i)) * l], [cx + Math.cos(b + k) * q * .93, cy + Math.sin(b + k) * q * .93]], c); g.globalAlpha = 1; } };
+  if (after < 0) { const k = u / land, z = 250 * (1 - k ** 2.4) + 16, q = 34 + 13 * k;
+    W.floor.push(() => { add(() => { disc(x, y, R * 1.5, [[0, "#ffb04a" + (k > .5 ? "cc" : "77")], [.5, "#ff7a3a55"], [1, "#ff5a1f00"]]); rays(R * 1.7, 9, .13, "#ffb04a", .35 + .4 * k, .5); }); ringAt(x, y, R, "#ffd27a", 2.5, k); ringAt(x, y, R * (1.6 - .6 * k), "#fff3cf", 2, k); });
+    W.top.push(() => { const [cx, cy] = at(x, y, z); add(() => { glow(cx, cy, q * 4, "#ff6a1f", .9); glow(cx, cy, q * 2.4, "#ffb04a", .9); ribbon([[cx, cy], [cx, cy - 230 * k]], q * 1.9, 4, "#ff6a1f", .4 * k); }); crown(cx, cy, q, 1, 0, TAU, 26); sunFace(cx, cy, q, t, 1, false); loops(cx, cy, q, 1, 0, TAU); }); return; }
+  const q = R * ease(after * 4) * (.5 + .5 * end), sink = r * (1 + .1 * Math.exp(-after * 6) * Math.sin(after * 30)) * (end < 1 ? end : 1);
+  foes.forEach((f) => { let d = Math.hypot(f.x - x, f.y - y); if (d < 80) { const b = d < 5 ? .55 : Math.atan2(f.y - y, f.x - x), n = d + (88 - d) * ease(after * 5); f.x = x + Math.cos(b) * n; f.y = y + Math.sin(b) * n; f.up = Math.sin(clip01(after * 3) * Math.PI) * 32; d = n; } if (d < R + 8) f.hit = after < .15 || (end > .4 && Math.floor(t * 5 + f.y) % 4 === 0); });
+  W.floor.push(() => { g.globalAlpha = end; add(() => disc(x, y, q * 1.75, [[0, "#ff5a1f88"], [.55, "#e2401444"], [1, "#ff3a1000"]])); g.globalAlpha = end;
+    // Molten floor: a lit pool with a soft uneven edge, and hot veins that run outward
+    poly(Array.from({ length: 60 }, (_, i) => { const b = i * TAU / 60, k = q * (.96 + .045 * Math.sin(i * 1.9 + t) + .03 * Math.sin(i * .7 - t * 1.6)); return at(x + Math.cos(b) * k, y + Math.sin(b) * k); }), "#7a2312");
+    disc(x, y, q * .95, [[0, "#ff9a3a"], [.5, "#f2752a"], [.68, "#cf4218"], [.88, "#98290f"], [1, "#5a1a0e"]]); add(() => rays(q * 1.55, 9, .085, "#ff9a3a", .6, .55)); add(() => rays(q * 1.2, 7, .05, "#ffcf7a", .5, -.4));
+    for (let i = 0; i < 14; i++) { const b = i * TAU / 14 + .2, m = jag(at(x + Math.cos(b) * q * .6, y + Math.sin(b) * q * .6), at(x + Math.cos(b) * q * 1.16, y + Math.sin(b) * q * 1.16), i * 9, 15); ribbon(m, 8, 0, "#ff8a26", .5); ribbon(m, 3, 0, "#ffe9b0", .9); }
+    for (let i = 0; i < 3; i++) { const k = (after * .9 + i / 3) % 1; ringAt(x, y, r + (q * 1.1 - r) * k, "#fff8e4", 5 * (1 - k) + 1, .8 * (1 - k)); }
+    g.globalAlpha = 1; if (after < .6) { const k = after / .6; ringAt(x, y, 60 + 210 * ease(k), "#fff3cf", 15 * (1 - k), 1 - k); ringAt(x, y, 50 + 150 * ease(k), "#ff8a3a", 26 * (1 - k), .7 * (1 - k)); } });
+  W.items.push({ y, f: () => { const [cx, cy] = at(x, y, 3); add(() => { glow(cx, cy - 22, r * 2.9, "#ff4a14", .7 * end); glow(cx, cy - 22, r * 1.8, "#ff9a3a", .6 * end); }); crown(cx, cy, sink, end, Math.PI * 1.02, Math.PI * 1.98, 17); sunFace(cx, cy, sink, t, 1, true); loops(cx, cy, sink, end, Math.PI * 1.15, Math.PI * 1.85); line(Array.from({ length: 17 }, (_, i) => [cx + Math.cos(i * Math.PI / 16) * sink, cy + Math.sin(i * Math.PI / 16) * sink * .36]), "#ffffff", 3, .9 * end); } });
+  W.top.push(() => { if (after < .35) { const k = after / .35, c = at(x, y, 20); add(() => { glow(...c, 130 + 200 * k, "#ffd27a", 1 - k); const [px, py] = at(x, y), f = g.createLinearGradient(0, py - 300, 0, py); f.addColorStop(0, "#ffb04a00"); f.addColorStop(1, "#fff3cf"); g.globalAlpha = 1 - k; poly([[px - 50, py - 300], [px + 50, py - 300], [px + 60 * (1 - k), py], [px - 60 * (1 - k), py]], f); g.globalAlpha = 1; }); }
+    add(() => { for (let i = 0; i < 44; i++) { const e = (t * .6 + rnd(i)) % 1, b = rnd(i + 3) * TAU + e, d = r * .9 + Math.sqrt(rnd(i + 6)) * (q - r * .9), p = at(x + Math.cos(b) * d, y + Math.sin(b) * d, 100 * e); g.globalAlpha = end * (1 - e); dot(...p, 3 * (1 - e) + .7, i % 3 ? "#ff9a3a" : "#fff3cf"); } g.globalAlpha = 1; }); });
+}
 
-// Maelstrom: a real funnel, darker with every ring down, with arms of foam that run into it and a crest around it
-function maelstrom(W, x, y, u, t, foes) {
-  const open = ease(u * 1.6) * ease((SPAN - u) * 2), R = 108 * open, D = 62 * open; if (R < 2) return;
-  const deep = (k) => D * k ** 1.7, spin = t * 1.9;
-  foes.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y), a = Math.atan2(f.y - y, f.x - x) + Math.min(u, SPAN - .5) * (d < 5 ? 0 : 1.5), n = Math.max(d < 5 ? 0 : 36, d * (1 - .62 * ease(u / 2.4))); f.x = x + Math.cos(a) * n; f.y = y + Math.sin(a) * n; const k = Math.max(0, 1 - n / 108); f.up = -deep(k) * .8; f.hit = u > .4 && open > .5 && Math.floor(t * 4) % 4 === 0; });
-  W.floor.push(() => {
-    disc(x, y, R * 1.35, [[0, "#4fb4ff88"], [.7, "#4fb4ff55"], [1, "#4fb4ff00"]]);
-    const n = 22; for (let i = 0; i < n; i++) { const k = i / n, q = R * (1 - k) + 1; disc(x, y, q, [[0, lerp("#3f9fe6", "#04162b", Math.min(1, k * 1.15 + .12))], [1, lerp("#58baff", "#0a2f57", Math.min(1, k * 1.1))]], -deep(k)); }
-    // Arms: a broad blue band, light foam on it, and a white edge
-    const arm = (a0, turns, wide, color, alpha, from = .06) => { const pts = Array.from({ length: 26 }, (_, i) => { const k = from + (.95 - from) * i / 25, q = R * (1 - k), a = a0 + spin + k * turns; return at(x + Math.cos(a) * q, y + Math.sin(a) * q, -deep(k)); }); ribbon(pts, wide * open, .8, color, alpha); };
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6; arm(a, 4.4, 24, "#2f86cf", .75); arm(a + .1, 4.4, 13, "#8fd3ff", .8); arm(a + .17, 4.4, 5, "#ffffff", .95); arm(a + .6, 4.8, 4, "#bfe6ff", .7, .2); }
-    disc(x, y, R * .13, [[0, "#010813"], [.7, "#03101f"], [1, "#03101f00"]], -deep(.93));
-    for (let i = 0; i < 34; i++) { const k = (rnd(i) + t * .32) % 1, a = i * 2.4 + spin * (1 + k) + k * 2, q = R * (1 - k); g.globalAlpha = 1 - k; dot(...at(x + Math.cos(a) * q, y + Math.sin(a) * q, 2 - deep(k)), 3.4 * (1 - k) + .8, "#eaf8ff"); g.globalAlpha = 1; }
-  });
-  // The crest: water piled up at the edge, turning, with foam on top
-  for (let i = 0; i < 40; i++) { const a = i * TAU / 40 + spin * .55, q = R * (1.01 + .03 * Math.sin(i * 1.9)), px = x + Math.cos(a) * q, py = y + Math.sin(a) * q, h = (8 + 6 * Math.sin(i * 2.1 + t * 4)) * open; W.items.push({ y: py - 3, f: () => { const p = at(px, py, h * .5); dot(p[0], p[1], 10.5 * open, "#2f86cf"); dot(p[0] - 1, p[1] - h * .4, 8 * open, "#6cc3ff"); dot(p[0] - 2, p[1] - h * .8, 4.6 * open, "#f2fbff"); } }); }
-  W.top.push(() => { for (let i = 0; i < 24; i++) { const e = (t * 1.1 + rnd(i)) % 1, a = rnd(i + 2) * TAU + spin * .5 + e, q = R * (1.02 + .16 * e); g.globalAlpha = (1 - e) * open; dot(...at(x + Math.cos(a) * q, y + Math.sin(a) * q, 10 + 110 * e * (1 - e)), 3.2 * (1 - e) + .8, i % 3 ? "#d9f1ff" : "#7fcbff"); g.globalAlpha = 1; } });
+// Hailstorm: stones of ice hammer the field, the floor freezes over, and one giant stone ends it
+function hailstorm(W, x, y, u, t, foes) {
+  const R = 116, end = clip01((SPAN - u) * 2.4), cold = ease(u * .9), q = R * cold, big = 2.35, last = (u - big) / .55, blow = u - big - .55;
+  foes.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y); if (d < R + 6 && u > .4) { f.ice = clip01((u - .7) * .8) * end; f.hit = blow > 0 && blow < .16 || Math.floor(t * 7 + f.y) % 4 === 0 && u < 2.7; if (d < 5) { f.y += 62 * ease((u - 1.7) * 2); f.x += 34 * ease((u - 1.7) * 2); } } });
+  W.floor.push(() => { g.globalAlpha = end; add(() => disc(x, y, q * 1.4, [[0, "#2f6fa8aa"], [.7, "#2f6fa855"], [1, "#2f6fa800"]]));
+    // A sheet of ice made of flat pieces, each with its own light
+    const n = 18, rad = [0, .3, .56, .8, 1], P = (i, k) => { const b = (i % n) * TAU / n + (k % 2) * .17 + .1 * (rnd((i % n) + k * 31) - .5), e = q * rad[k] * (k ? .93 + .13 * rnd((i % n) * 3 + k * 7) : 0); return at(x + Math.cos(b) * e, y + Math.sin(b) * e); };
+    for (let k = 1; k < rad.length; k++) for (let i = 0; i < n; i++) { const tone = (s) => lerp("#4b9fd8", "#eefaff", clip01(.12 + .75 * rnd(i * 5 + k * 13 + s) + .12 * Math.sin(t * 1.5 + i))); poly([P(i, k - 1), P(i, k), P(i + 1, k)], tone(1)); if (k > 1) poly([P(i, k - 1), P(i + 1, k), P(i + 1, k - 1)], tone(4)); }
+    disc(x, y, q, [[0, "#ffffffaa"], [.4, "#d9f1ff33"], [1, "#2f8fdc55"]]); g.globalAlpha = .85 * end;
+    // Frost grows over it like a snow crystal
+    for (let i = 0; i < 6; i++) { const b = i * TAU / 6 + .25, tip = (d, a = b) => at(x + Math.cos(a) * d, y + Math.sin(a) * d); line([tip(6), tip(q * .92)], "#ffffff", 2.6, .85); for (const k of [.34, .55, .74]) for (const m of [-1, 1]) line([tip(q * k), at(x + Math.cos(b) * q * k + Math.cos(b + m * .95) * q * .2, y + Math.sin(b) * q * k + Math.sin(b + m * .95) * q * .2)], "#ffffff", 2, .8); }
+    g.globalAlpha = 1; });
+  // Crystals at the edge
+  for (let i = 0; i < 26; i++) { const b = i * TAU / 26 + .1, d = q * (1 + .07 * rnd(i)), px = x + Math.cos(b) * d, py = y + Math.sin(b) * d, h = (17 + 31 * rnd(i + 5)) * ease((u - .25 - .4 * rnd(i + 9)) * 3) * end; W.items.push({ y: py, f: () => crystal(px, py, 6 + 4 * rnd(i + 2), h, Math.cos(b) * 14, ICE) }); }
+  // The stones. Each has its place, its size and its beat; each breaks where it lands
+  if (u < big + .3) for (let i = 0; i < 30; i++) { const beat = .72 + .3 * rnd(i + 11), c = u / beat + rnd(i), n = Math.floor(c), v = c - n, s = i * 17 + n * 5, b = rnd(s) * TAU, d = Math.sqrt(rnd(s + 1)) * R * .92, px = x + Math.cos(b) * d, py = y + Math.sin(b) * d, r = 5 + 8 * rnd(s + 2) ** 2, fall = v / .55; if (n === 0 && v < rnd(i)) continue;
+    if (fall < 1) { const z = 290 * (1 - fall), sx = px + z * .22; W.floor.push(() => { g.globalAlpha = .4 * fall; g.fillStyle = "#0a2f57"; g.beginPath(); g.ellipse(...at(px, py), r * 1.3, r * .8, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }); W.top.push(() => { const p = at(sx, py, z + r); add(() => ribbon([p, [p[0] + 17, p[1] - 78]], r * 1.7, 0, "#4f9fd8", .75)); stone(...p, r, t * 9 + i, ICE, i); }); }
+    else { const e = (v - .55) / .45; W.floor.push(() => ringAt(px, py, r * (1 + 2.4 * ease(e)), "#ffffff", 3 * (1 - e), 1 - e)); W.top.push(() => { g.globalAlpha = 1 - e; if (e < .25) star(at(px, py, 5), r * 1.9, i); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + i, l = r * 3.2 * ease(e), p = at(px + Math.cos(a) * l, py + Math.sin(a) * l, 60 * e * (1 - e) * (.6 + rnd(k + i))), w = r * .5 * (1 - e * .6); poly([[p[0] - w, p[1]], [p[0], p[1] - w * 1.5], [p[0] + w, p[1]], [p[0], p[1] + w]], k % 2 ? "#ffffff" : "#8fd3ff"); } g.globalAlpha = 1; }); } }
+  // Cold mist close to the floor
+  for (let i = 0; i < 12; i++) { const b = i * TAU / 12 + t * .25, d = q * (.95 + .1 * Math.sin(i * 3 + t)), p = [x + Math.cos(b) * d, y + Math.sin(b) * d]; W.items.push({ y: p[1] + 4, f: () => { g.globalAlpha = .34 * end; glow(...at(...p, 8), 40, "#cfeeff", .8); g.globalAlpha = 1; } }); }
+  if (last > 0 && last < 1) { const z = 360 * (1 - last ** 2); W.floor.push(() => { disc(x, y, 58 * (.6 + .4 * last), [[0, "#06243dcc"], [.7, "#06243d88"], [1, "#06243d00"]]); ringAt(x, y, 58, "#ffffff", 3, last); }); W.top.push(() => { const p = at(x, y, z + 40); add(() => { ribbon([p, [p[0] + 26, p[1] - 200]], 84, 6, "#3f8fd0", .6); glow(...p, 100, "#4fb4ff", .7); }); stone(...p, 44, t * 3, ICE, 7, true); }); }
+  if (blow > 0) { W.floor.push(() => { const k = clip01(blow / .5); ringAt(x, y, 50 + 170 * ease(k), "#ffffff", 13 * (1 - k), 1 - k); ringAt(x, y, 40 + 110 * ease(k), "#8fd3ff", 20 * (1 - k), .7 * (1 - k)); }); shatter(W, x, y, 20, blow / .6, 3, 44, 175); for (let i = 0; i < 9; i++) { const b = i * TAU / 9, px = x + Math.cos(b) * 26, py = y + Math.sin(b) * 24; W.items.push({ y: py, f: () => crystal(px, py, 11, (34 + 38 * rnd(i)) * ease(blow * 9) * end, Math.cos(b) * 26, ICE) }); } W.top.push(() => { if (blow < .2) { add(() => glow(...at(x, y, 20), 190, "#8fd3ff", 1 - blow * 5)); star(at(x, y, 20), 88 * (1 - blow * 2), 3); } }); }
+}
+
+// Static charge: no cloud. A ball of charge hangs over the field, lifts the floor in pieces, and lets go all at once
+function staticCharge(W, x, y, u, t, foes) {
+  const R = 116, grow = ease(u * 1.4), burst = 2.75, late = u - burst, S = Math.floor(t * 16), load = clip01(u / burst), H = 74, a = late < 0 ? 1 : clip01(1 - late * 2.2), c = at(x, y, H), hum = 1 + .05 * Math.sin(t * 40);
+  if (foes[0] && Math.hypot(foes[0].x - x, foes[0].y - y) < 5) { foes[0].x += 48; foes[0].y += 22; }
+  foes.forEach((f, i) => { f.up = (6 + 9 * load + 3 * Math.sin(t * 6 + i)) * grow * a; f.hit = late > 0 && late < .2 || (S + i * 2) % 7 === 0 && u > .5 && late < 0; });
+  W.floor.push(() => { g.globalAlpha = a * grow; add(() => disc(x, y, R * 1.35, [[0, "#3fae9a"], [.45, "#1f6a5e99"], [.82, "#1f6a5e55"], [1, "#1f6a5e00"]])); g.globalAlpha = 1; ringAt(x, y, R * grow, "#d8fff6", 2.6, .9 * a);
+    // Charge creeps over the floor in fine branches
+    for (let i = 0; i < 15; i++) { const s = Math.floor(t * 7 + i * .37) + i * 23, b = i * TAU / 15 + .25 * rnd(s), m = jag(at(x + Math.cos(b) * 15, y + Math.sin(b) * 15), at(x + Math.cos(b + .22) * R * grow * (.7 + .3 * rnd(s + 1)), y + Math.sin(b + .22) * R * grow * (.7 + .3 * rnd(s + 1))), s, 19); ribbon(m, 7, 2, "#3fae9a", .5 * a); ribbon(m, 2.4, .5, "#e2fbf4", (.45 + .5 * load) * a); const k = m[8], w = rnd(s + 4) * TAU; ribbon(jag(k, [k[0] + Math.cos(w) * 28, k[1] + Math.sin(w) * 22], s + 3, 8), 1.9, .3, "#b8fff0", .8 * a); }
+    for (let i = 0; i < 3; i++) { const k = 1 - (t * .9 + i / 3) % 1; ringAt(x, y, R * k * grow, "#8ff0dc", 2.4, .6 * (1 - k) * a); } });
+  // Pieces of the floor float up, each with a spark below
+  for (let i = 0; i < 26; i++) { const b = i * 2.4, d = R * grow * (.3 + .66 * Math.sqrt(rnd(i))), px = x + Math.cos(b + t * .12) * d, py = y + Math.sin(b + t * .12) * d, z = (8 + 44 * rnd(i + 4) * load + 5 * Math.sin(t * 2.6 + i)) * grow * (late < 0 ? 1 : a), s = 5 + 7 * rnd(i + 8); W.floor.push(() => { g.globalAlpha = .45 * a; g.fillStyle = "#000"; g.beginPath(); g.ellipse(...at(px, py), s * .8, s * .5, 0, 0, TAU); g.fill(); g.globalAlpha = 1; });
+    W.items.push({ y: py, f: () => { prism(box(s * 1.3, s * 1.3), px, py, b + t * .8, z, z + s * .7, i % 3 ? { top: "#5d7480", side: "#27343b" } : { top: "#c9fff3", side: "#3fae9a" }); if ((S + i) % 5 === 0) bolt(at(px, py, z), at(px, py), "#fff", 1.4, S + i, a, 6); } }); }
+  W.top.push(() => {
+    const q = (15 + 15 * load) * grow * hum * (late < 0 ? 1 : 1 + late * 3);
+    add(() => { glow(...c, q * 5, "#1f8a78", .9 * a); glow(...c, q * 2.8, "#4fc9b4", .9 * a); });
+    // Arms from the ball to the ring, like those in a glass ball of plasma
+    if (late < 0) for (let i = 0; i < 10; i++) { const b = i * TAU / 10 + t * .5 + .5 * Math.sin(t * 1.3 + i * 2), d = R * grow * (.9 + .1 * Math.sin(i + t)), s = S + i * 29, e = at(x + Math.cos(b) * d, y + Math.sin(b) * d, 2), m = [c[0] + Math.cos(b) * d * .62, c[1] + Math.sin(b) * d * .42 - 14], p1 = jag(c, m, s, 15), p2 = jag(m, e, s + 5, 15), full = [...p1, ...p2.slice(1)]; ribbon(full, 11, 4, "#3fae9a", .4); ribbon(full, 4.6, 1.8, "#8ff0dc", .75); ribbon(full, 2, .8, "#ffffff", 1); glow(...e, 17, "#8ff0dc", .9); }
+    if (u > .5 && late < 0) foes.forEach((f, i) => { if ((S + i * 3) % 7 < 3) { const m = at(f.x, f.y, 18 + f.up); strikeBolt(c, m, 3.4, S + i * 31, 1); star(m, 21, S + i, "#fff", 7); } });
+    // The ball itself
+    g.globalAlpha = a; const f = g.createRadialGradient(c[0] - q * .25, c[1] - q * .3, 0, ...c, q); f.addColorStop(0, "#ffffff"); f.addColorStop(.5, "#d8fff6"); f.addColorStop(.82, "#6fe0cb"); f.addColorStop(1, "#2a9a86"); dot(...c, q, f); for (let i = 0; i < 5; i++) { const s = S * 2 + i * 7, b = rnd(s) * TAU, w = rnd(s + 1) * 2 + 1; bolt([c[0] + Math.cos(b) * q, c[1] + Math.sin(b) * q], [c[0] + Math.cos(b + w) * q * 1.25, c[1] + Math.sin(b + w) * q * 1.25], "#fff", 1.8, s, a, 13); } g.globalAlpha = 1;
+    for (let i = 0; i < 40; i++) { const e = (t * .8 + rnd(i)) % 1, b = rnd(i + 5) * TAU, d = R * grow * Math.sqrt(rnd(i + 2)) * (1 - e * e * .8), p = at(x + Math.cos(b + e) * d, y + Math.sin(b + e) * d, H * e); g.globalAlpha = Math.sin(e * Math.PI) * a; dot(...p, 1.9, i % 3 ? "#b8fff0" : "#ffffff"); g.globalAlpha = 1; }
+    // It lets go: one white moment, and a great bolt to everybody
+    if (late > 0) { const k = clip01(late / .5); if (late < .32) { foes.forEach((f, i) => { const m = at(f.x, f.y, 14); strikeBolt(c, m, 9, S * 3 + i * 17, 1 - late * 2.4); star(m, 50, i + 2); }); for (let i = 0; i < 9; i++) { const b = i * TAU / 9 + .3; strikeBolt(c, at(x + Math.cos(b) * R * 1.1, y + Math.sin(b) * R * 1.1), 4.5, S + i * 13, 1 - late * 2.6); } } add(() => glow(...c, 240 * (1 - k * .3), "#8ff0dc", (1 - k) * .95)); } });
+  if (late > 0) W.floor.push(() => { const k = clip01(late / .55); ringAt(x, y, R + 130 * ease(k), "#ffffff", 13 * (1 - k), 1 - k); ringAt(x, y, R * .6 + 120 * ease(k), "#8ff0dc", 21 * (1 - k), .7 * (1 - k)); });
 }
 
 // Mountainfall: its shadow first, then the peak, which throws up dust and a ring of slabs
@@ -381,36 +588,24 @@ function mountainfall(W, x, y, u, t, foes) {
     if (after < .9) W.top.push(() => { for (let i = 0; i < 16; i++) { const b = i * TAU / 16 + rnd(i), e = after / .9, d = 60 + (90 + 60 * rnd(i)) * e, h = 170 * e * (1 - e) * (1 + rnd(i + 4)); g.globalAlpha = 1 - e ** 3; prism(hex(5 + 4 * rnd(i + 7)), x + Math.cos(b) * d, y + Math.sin(b) * d, e * 8 + i, h, h + 7, i % 2 ? { top: "#a8968a", side: "#62544b" } : { top: "#6a5b52", side: "#3a312c" }); g.globalAlpha = 1; } }); }
 }
 
-// Thunderhead: a heavy cloud with depth. It lights up from inside just before each strike, and rain falls below it
-function thunderhead(W, x, y, u, t, foes) {
-  const grow = ease(u * 1.5), end = Math.min(1, (SPAN - u) * 2), R = 100, beat = .42, n = Math.floor(u / beat), e = (u % beat) / beat, on = u > .6 && end > .6, flash = on ? Math.max(0, 1 - e * 1.7) : 0, H = 152; if (foes[2]) { foes[2].x = x + 58; foes[2].y = -40; }
-  const goal = foes[n % foes.length], spot = n % 4 === 3 || !goal ? { x: x + (rnd(n) - .5) * R * 1.3, y: y + (rnd(n + 3) - .5) * R * 1.3 } : goal; if (on && spot === goal && e < .45) goal.hit = true;
-  W.floor.push(() => { g.globalAlpha = end * grow; disc(x, y, R * 1.15, [[0, "#000000aa"], [.75, "#00000077"], [1, "#00000000"]]); g.globalAlpha = 1; ringAt(x, y, R * grow, "#9fe8d6", 2.5, .8 * end); if (flash) { disc(spot.x, spot.y, 96, [[0, "#ffffff"], [.2, "#8ff0dccc"], [1, "#5fd9c400"]]); ringAt(spot.x, spot.y, 14 + 70 * e, "#e2fbf4", 5, flash); }
-    for (let i = 0; i < 16; i++) { const v = (t * 2 + rnd(i)) % 1, b = rnd(i + 3) * TAU, d = Math.sqrt(rnd(i + 5)) * R * .9; ringAt(x + Math.cos(b) * d, y + Math.sin(b) * d, 8 * v, "#b8f0e2", 1.4, .7 * (1 - v) * end * grow); } });
-  W.top.push(() => { const a = end * grow;
-    for (let i = 0; i < 46; i++) { const v = (t * 1.9 + rnd(i)) % 1, b = rnd(i + 2) * TAU, d = Math.sqrt(rnd(i + 7)) * R * .88, h = H * (1 - v), p = at(x + Math.cos(b) * d, y + Math.sin(b) * d, h); line([p, [p[0] + 1.5, p[1] - 14]], "#bfeee2", 1.5, .5 * a); }
-    if (flash) { const top = at(x + (spot.x - x) * .45, y, H - 12), low = at(spot.x, spot.y, 12); strikeBolt(top, low, 6.5 * (.6 + .4 * flash), 60 + n * 17 + Math.floor(e * 3) * 5, Math.min(1, flash * 1.5)); glow(...low, 60, "#b8fff0", flash); g.globalAlpha = Math.min(1, flash * 1.4); poly(Array.from({ length: 16 }, (_, i) => { const b = i * TAU / 16, l = i % 2 ? 8 : 24 + 12 * rnd(n + i); return [low[0] + Math.cos(b) * l, low[1] + Math.sin(b) * l * .85]; }), "#fff"); g.globalAlpha = 1; }
-    g.globalAlpha = a; const list = []; for (const [m, q, z, big] of [[16, 1, 0, 25], [12, .68, 15, 29], [7, .34, 28, 31], [1, 0, 34, 32]]) for (let i = 0; i < m; i++) { const b = i * TAU / m + z + Math.sin(t * .5 + i) * .05; list.push([Math.cos(b) * R * .92 * q * grow, Math.sin(b) * R * .62 * q * grow, z, big * (.85 + .3 * rnd(i + z)) * grow, i]); }
-    list.sort((p, q) => p[1] - q[1] || p[2] - q[2]); const up2 = at(x, y, H);
-    for (const [dx, dy, z, q, i] of list) { const lit = Math.max(0, flash * (1 - Math.hypot(dx - (spot.x - x) * .45, dy) / 95)), base = (z / 34) * .35; puff(up2[0] + dx, up2[1] + dy * T - z, q, [lerp("#26343c", "#7fe8d2", lit * .8), lerp(["#40545e", "#4a606b"][i % 2], "#c9fff3", Math.min(1, base + lit)), lerp("#5f7884", "#ffffff", Math.min(1, base * 1.3 + lit))]); }
-    if (flash) glow(up2[0] + (spot.x - x) * .45, up2[1] + 4, 90, "#b8fff0", flash * .8); g.globalAlpha = 1; });
-}
-
+// When the water has pushed an enemy into the one behind: tried out once, then remembered
+const crashes = {};
+const crash = (cl, x, from, wall) => crashes[cl] ??= (() => { for (let q = 0; q < 3; q += .02) { const f = { x: from, y: 0 }; strike({ el: "water", cl }, x, 0, q, q, { floor: [], items: [], top: [] }, [f]); if (f.x > wall - 34) return q; } return 9; })();
 function scene(cv, st, t) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); } if (cv.height !== Math.round(h * dpr)) cv.height = Math.round(h * dpr);
-  g = cv.getContext("2d"); const { el, cl, show } = st, k = C[cl], e = E[el], high = show === "s4", zoom = Math.min(w / 640, h / 330) * (high || show === "s3" || (show === "s2" && cl === "sniper") ? .85 : 1);
+  g = cv.getContext("2d"); const { el, cl, show } = st, k = C[cl], e = E[el], high = show === "s4", zoom = Math.min(w / 640, h / 330) * (show === "s2" && cl === "sniper" ? .72 : high || show === "s3" || cl === "sniper" ? .85 : 1);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#23262f"; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2 + (high ? 62 : 12) * zoom); g.scale(zoom, zoom);
   g.strokeStyle = "#ffffff0d"; g.lineWidth = 1; g.beginPath(); for (let i = -8; i <= 8; i++) { g.moveTo(i * 100, -400); g.lineTo(i * 100, 400); g.moveTo(-900, i * 80); g.lineTo(900, i * 80); } g.stroke();
-  const W = { floor: [], items: [], top: [] }; let x = -k.d / 2 - 18, y = 0, up = 0, rush = 0, full = (t / 9) % 1, act = 0;
-  const f0 = { x: x + k.d, y: 0 }, foes = [f0, { x: x + k.d + 26, y: 92 }, { x: x + k.d - 4, y: -88 }], home = foes.map((f) => [f.x, f.y]);
-  const L = LONG[el], q = t % L, fire = (o = {}, qq = q) => { act = attack(el, x, y, qq, t, W, foes, o); };
+  const W = { floor: [], items: [], top: [] }; const far = show === "s3" || show === "s4" ? 270 : k.d; let x = -far / 2 - 18, y = 0, up = 0, rush = 0, full = (t / 9) % 1, act = 0;
+  const f0 = { x: x + far, y: 0 }, foes = [f0, { x: x + far + 26, y: 92 }, { x: x + far - 4, y: -88 }], home = foes.map((f) => [f.x, f.y]);
+  const L = A[el][cl][2], q = t % L, fire = (o = {}, qq = q) => { act = strike(st, x, y, qq, t, W, foes, o); };
   if (show === "attack") fire();
   if (show === "s1") {
     if (el === "fire") { fire(); const a = q > .5 ? Math.min(1, (q - .5) * 2) : Math.max(0, 1 - q * 2); for (let d = 60; d < k.d + 60; d += 17) W.floor.push(() => { const p = at(x + d, y + (rnd(d) - .5) * 26); glow(...p, 24, "#ff6326", .7 * a); g.globalAlpha = a; prism(box(9, 9), p[0], p[1] / T, rnd(d) * 3, 0, 3 + 2 * Math.sin(t * 6 + d), { top: rnd(d) > .5 ? "#ffd27a" : "#ff7a34", side: "#a83a18" }); g.globalAlpha = 1; }); }
-    if (el === "water") { foes.length = 1; fire(); const wall = { x: home[0][0] + 128, y: 0 }, c = q - 1.35; if (f0.x > wall.x - 34) { const over = f0.x - wall.x + 34; f0.x -= over; wall.x += over * .7; } if (c > 0 && c < .5) { wall.hit = f0.hit = c < .25; W.top.push(() => { const p = at(wall.x - 17, 0, 16); g.globalAlpha = 1 - c * 2; poly(Array.from({ length: 14 }, (_, i) => { const b = i * TAU / 14, l = (i % 2 ? 12 : 34) * (.7 + c * 2); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l]; }), "#fff"); g.globalAlpha = 1; }); } foes.push(wall); }
-    if (el === "earth") { const qq = t % 3.6; fire({ stay: 2.6 }, qq); const wall = x + (k.d + 40) * .8; pellets(W.items, x + k.d + 150, x, t, -4, (px) => (qq > .7 && qq < 3 ? px < wall : false)); foes.length = 0; }
-    if (el === "air") { const c = t % 4, n = Math.min(5, Math.floor(c * 2)); if (c < 2.6) { y = Math.sin(c / 2.6 * TAU) * 50; x += Math.sin(c / 2.6 * Math.PI) * 26; } else fire({ pow: 1.7 }, (c - 2.6) * 1.3); if (c < 3.4) for (let i = 0; i < n; i++) W.top.push(() => { const a = i * TAU / 5 + t * 2, p = at(x + Math.cos(a) * 44, y + Math.sin(a) * 44, 20); glow(...p, 15, "#9fe8d6", .9); g.fillStyle = "#fff"; g.beginPath(); g.arc(...p, 3, 0, TAU); g.fill(); }); }
+    if (el === "water") { foes.length = 1; fire(); const wall = { x: home[0][0] + (cl === "sniper" || cl === "shotgun" ? 88 : 116), y: 0 }, c = q - crash(cl, x, home[0][0], wall.x); if (f0.x > wall.x - 34) { const over = f0.x - wall.x + 34; f0.x -= over; wall.x += over * .7; } if (c > 0 && c < .5) { wall.hit = f0.hit = c < .25; W.top.push(() => { const p = at(wall.x - 17, 0, 16); g.globalAlpha = 1 - c * 2; poly(Array.from({ length: 14 }, (_, i) => { const b = i * TAU / 14, l = (i % 2 ? 12 : 34) * (.7 + c * 2); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l]; }), "#fff"); g.globalAlpha = 1; }); } foes.push(wall); }
+    if (el === "earth") { const qq = t % 4; fire({ stay: 1.9 }, qq); const wall = x + { normal: (k.d + 40) * .8, tank: 350, sniper: k.d + 26, shotgun: 190 }[cl]; pellets(W.items, x + k.d + 230, x, t, -4, (px) => (qq > 1 && qq < 3 ? px < wall : false)); foes.length = 0; }
+    if (el === "air") { const c = t % 4, n = Math.min(5, Math.floor(c * 2)); if (c < 2.6) { y = Math.sin(c / 2.6 * TAU) * 50; x += Math.sin(c / 2.6 * Math.PI) * 26; } else fire({ pow: 1.7 }, (c - 2.6) * L / 1.4); if (c < 3.4) for (let i = 0; i < n; i++) W.top.push(() => { const a = i * TAU / 5 + t * 2, p = at(x + Math.cos(a) * 44, y + Math.sin(a) * 44, 20); glow(...p, 15, "#9fe8d6", .9); g.fillStyle = "#fff"; g.beginPath(); g.arc(...p, 3, 0, TAU); g.fill(); }); }
   }
   if (show === "s2") {
     if (cl === "normal") { fire(); const keep = act; for (const m of [-38, 38]) attack(el, x + 4, y + m, q, t, W, foes, { pow: .62, push: 0 }); act = keep; }
@@ -438,7 +633,7 @@ function scene(cv, st, t) {
   }
   if (show === "s4") {
     const c = t % 5, u = c - 1.3; full = Math.min(1, c / 1.2); act = c < 1.4 ? c / 1.4 : 0;
-    if (u > 0) ({ fire: daybreak, water: maelstrom, earth: mountainfall, air: thunderhead })[el](W, f0.x, 0, u, t, foes);
+    if (u > 0) ({ fire: daybreak, water: hailstorm, earth: mountainfall, air: staticCharge })[el](W, f0.x, 0, u, t, foes);
   }
   // The circle first, then what lies on the floor, then everything that stands
   circle(x, y, HALO, t, full, el);
@@ -451,24 +646,29 @@ function scene(cv, st, t) {
 
 // ---------- The page ----------
 const $ = (id) => document.getElementById(id), st = { el: "fire", cl: "normal", show: "attack" };
-const label = (show) => ({ attack: "Attack", s1: S1[st.el][0], s2: S2[st.cl][0], s3: S3[st.el][0], s4: S4[st.el][0] })[show];
+const label = (show) => ({ attack: A[st.el][st.cl][0], s1: S1[st.el][0], s2: S2[st.cl][0], s3: S3[st.el][0], s4: S4[st.el][0] })[show];
 function draw() {
   const row = (id, key, list) => { $(id).innerHTML = list.map(([v, n]) => `<button id="${key}-${v}" data-k="${key}" data-v="${v}" aria-pressed="${st[key] === v}">${n}</button>`).join(""); };
   row("elements", "el", Object.entries(E).map(([k, e]) => [k, e.name])); row("classes", "cl", Object.entries(C).map(([k, c]) => [k, c.name])); row("shows", "show", ["attack", "s1", "s2", "s3", "s4"].map((s) => [s, label(s)]));
-  const s4 = S4[st.el], text = { attack: E[st.el].attack, s1: S1[st.el].join(": "), s2: S2[st.cl].join(": ") + " For those who were a " + C[st.cl].name + " tank.", s3: S3[st.el].join(": "), s4: `${s4[0]}: ${s4[1]}, where you aim. Charged by the damage you deal.` }[st.show];
-  $("say").innerHTML = `<b>${E[st.el].ship}.</b> ${text}`; born = clock();
+  const s4 = S4[st.el], text = { attack: A[st.el][st.cl].slice(0, 2).join(": "), s1: S1[st.el].join(": "), s2: S2[st.cl].join(": ") + " For those who were a " + C[st.cl].name + " tank.", s3: S3[st.el].join(": "), s4: `${s4[0]}: ${s4[1]}, where you aim. Charged by the damage you deal.` }[st.show];
+  $("say").innerHTML = `<b>${E[st.el].ship}.</b> ${text}`; document.querySelectorAll("#attacks button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.el === st.el && b.dataset.cl === st.cl)); born = clock();
 }
 const clock = () => performance.now() / 1000; let born = clock();
 document.addEventListener("click", (ev) => { const b = ev.target.closest("button[data-k]"); if (!b) return; st[b.dataset.k] = b.dataset.v; const id = b.id; draw(); $(id).focus({ preventScroll: true }); if (still) frame(); });
-$("ships").innerHTML = Object.entries(E).map(([k, e]) => `<div><canvas data-el="${k}"></canvas><h3>${e.ship}, ${e.name.toLowerCase()}</h3><p>${e.about}</p><p>${e.attack}</p></div>`).join("");
+$("ships").innerHTML = Object.entries(E).map(([k, e]) => `<div><canvas data-el="${k}"></canvas><h3>${e.ship}, ${e.name.toLowerCase()}</h3><p>${e.about}</p></div>`).join("");
 const MODS = { normal: "Two side guns on arms. They fire along every fourth time.", tank: "Four shield plates float around the hull and raise the wall of light.", sniper: "A long barrel with rings and a lens at the end.", shotgun: "Two engines at the back and blades at the front." };
 $("mods").innerHTML = Object.entries(MODS).map(([k, d], i) => `<div><canvas data-el="${Object.keys(E)[i]}" data-mod="${k}"></canvas><strong>${S2[k][0]} (${C[k].name})</strong>${d}</div>`).join("");
+$("attacks").innerHTML = Object.entries(C).map(([c, k]) => `<h3>${k.name}<span>${k.way}</span></h3>` + Object.keys(E).map((e) => `<button data-el="${e}" data-cl="${c}"><canvas></canvas><strong>${A[e][c][0]}</strong>${A[e][c][1]}</button>`).join("")).join("");
+$("attacks").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; Object.assign(st, { el: b.dataset.el, cl: b.dataset.cl, show: "attack" }); draw(); $("stage").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); if (still) frame(); });
+// The pictures: one still moment of each attack, painted when the page has its size
+const cards = () => document.querySelectorAll("#attacks button").forEach((b) => { const s = { el: b.dataset.el, cl: b.dataset.cl, show: "attack" }; scene(b.querySelector("canvas"), s, A[s.el][s.cl][3]); });
+let sized = 0; new ResizeObserver(([e]) => { if (Math.abs(e.contentRect.width - sized) > 1) { sized = e.contentRect.width; cards(); } }).observe($("attacks"));
 const road = (marks, most) => `<div><i></i>${marks.map(([l, n]) => `<span style="left:${l <= 1 ? 0 : l / most * 100}%"></span><em style="left:${l <= 1 ? 0 : l / most * 100}%">${n}</em>`).join("")}</div>`;
 $("road").innerHTML = road([[1, "Tank"], [50, "50"], [100, "100"], [150, "Ascend at 150"]], 150) + road([[1, "Ship"], [15, "15"], [30, "30"], [60, "60"], [100, "100"]], 100);
 const cells = (lv, list) => `<div class="lv">${lv}</div>` + list.map(([n, d]) => `<div><strong>${n}</strong>${d}</div>`).join("");
 $("tree").innerHTML = cells(5, Object.entries(S1).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(15, Object.entries(S2).map(([k, v]) => [`${v[0]} (${C[k].name})`, v[1]])) + cells(30, Object.entries(S3).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(60, Object.entries(S4).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1][0].toUpperCase() + v[1].slice(1) + "."]));
 const seen = new Set(), watch = new IntersectionObserver((l) => l.forEach((i) => seen[i.isIntersecting ? "add" : "delete"](i.target)), { rootMargin: "80px" });
-document.querySelectorAll("canvas").forEach((c) => watch.observe(c));
+document.querySelectorAll("#stage, #ships canvas, #mods canvas").forEach((c) => watch.observe(c));
 function small(cv, t) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth; if (cv.width !== Math.round(w * dpr)) cv.width = cv.height = Math.round(w * dpr);
   g = cv.getContext("2d"); const z = w / (cv.dataset.mod === "sniper" ? 236 : cv.dataset.mod ? 190 : 170); g.setTransform(dpr * z, 0, 0, dpr * z, 0, 0); g.clearRect(0, 0, 240, 240); const m = w / z / 170; g.translate(82 * m - (cv.dataset.mod === "sniper" ? 22 : 0), 92 * m); ship(cv.dataset.el, 0, 0, -.5, t, { mod: cv.dataset.mod });
