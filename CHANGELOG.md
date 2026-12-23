@@ -2,6 +2,14 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.51.0 (2026-12-23)
+
+- **First passive skills of the Ascendants**: Ember (Normal, Fire) picks one of two at level 15, on the cards (Q and R) or in the skill tree, and wears it as parts on its body.
+  - **Ashen Recovery**: the beam leaves a fire for 1 second (10 percent more damage). When it goes out on an enemy, its ash flies back and returns 30 percent of the beam and 6 health. Scoops, pipes and an ash bin.
+  - **Furnace**: hits heat the tank, heat adds up to 40 percent damage, and at full heat it loses 12 health and starts cold again. Never knocks you out. A boiler with chimneys, ribs and collars that glow with the heat, and a ring above the tank.
+- **Skill tree**: Ascendants are names like every other evolution, and the picture at the top shows the one you point at. Their skills are in a row below.
+- The tree now opens fully at the Ascendants the first time too.
+
 ## 0.50.2 (2026-12-23)
 
 - **No more ball at the gun while charging** for Monolith, Caldera, Dreadnought, Cyclone, Spire, Arrow and all four Shotguns. The light of the muzzle still grows. Arrow keeps its two aiming lines, Javelin its ball of fire, Citadel its rock and Harpoon its spear.

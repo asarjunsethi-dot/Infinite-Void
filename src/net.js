@@ -97,9 +97,11 @@ function take(type, d) {
     receiveShip(r, d);
     r.level = within(Math.floor(d.lv), 1, topLevel(r), 1);
     // Evolutions: the number of each choice, and only as many as the level allows
-    const evo = (Array.isArray(d.e) && r.ship === null ? d.e : []).slice(0, EVOLVE_AT.filter((at) => r.level >= at).length);
+    const picks = r.ship === null ? EVOLVE_CHOICES : shipOf(r).skills.map((list) => list.length);
+    const evo = (Array.isArray(d.e) ? d.e : []).slice(0, Math.min(picks.length, (r.ship === null ? EVOLVE_AT : SKILL_AT).filter((at) => r.level >= at).length));
     const grown = r.evo && evo.length > r.evo.length;
-    r.evo = evo.every((v, i) => isCount(v) && v < EVOLVE_CHOICES[i]) ? evo : [];
+    r.evo = evo.every((v, i) => isCount(v) && v < picks[i]) ? evo : [];
+    receiveHeat(r, d);
     r.guard = within(d.g, 0, 1, 1);
     r.rush = within(d.j, 0, 1);
     r.frost = within(d.f, 0, 1);
@@ -173,7 +175,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-22", {
+  const ch = client.channel("infinite-void-arena-23", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {

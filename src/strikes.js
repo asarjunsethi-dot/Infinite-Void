@@ -692,5 +692,15 @@ const strikeArt = (() => {
       });
     },
   };
-  return { floor, items, sky, charge, furnace };
+  // Ashen Recovery: flakes of ash with a few embers rise at (x, y) and run into the bin at the back of the tank. u: 0 to 1
+  const FLAKE = [{ top: "#d8d3cc", side: "#8a837b" }, { top: "#a39c94", side: "#5f5953" }, EMBER[2]];
+  function ash(e, x, y, u, seed) {
+    on(ctx);
+    const bx = e.x - Math.cos(e.angle) * 26, by = e.y - Math.sin(e.angle) * 26;
+    for (let i = 0; i < 9; i++) {
+      const w = part(u * 1.5 - i * 0.055), k = w * w * (3 - 2 * w), out = Math.sin(w * Math.PI), a = seed + i * 2.4;
+      if (w > 0 && w < 1) cube(x + (bx - x) * k + Math.cos(a) * 26 * out, y + (by - y) * k + Math.sin(a) * 20 * out, 12 + 34 * out * (0.5 + 0.5 * rnd(seed + i)), 5 + 5 * rnd(i + seed * 2), a + u * 5, FLAKE[i % 3]);
+    }
+  }
+  return { floor, items, sky, charge, furnace, ash };
 })();

@@ -41,6 +41,15 @@ function testShip(i) {
   showAscent(player);
   sendStateNow();
 }
+// And with one of its passive skills
+function testSkill(ship, i) {
+  if (build.level < SKILL_AT[0]) { build.points += pointsAt(SKILL_AT[0]) - pointsAt(build.level); build.level = SKILL_AT[0]; build.xp = 0; }
+  if (player.ship !== ship) testShip(ship);
+  freshShip(player);
+  player.evo = [i];
+  showEvolution(player, playerColors[net.color]);
+  sendStateNow();
+}
 
 function updateTest() {
   set("testerName", testerName(), (on) => document.body.classList.toggle("tester", on));

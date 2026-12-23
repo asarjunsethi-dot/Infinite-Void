@@ -13,7 +13,7 @@ const JET_BEAT = 0.12; // seconds between two hits of a stream, for everyone
 const reachedTop = () => phase === "play" && !player.dead && player.ship === null && build.level >= LAST_LEVEL && player.evo.length === EVOLVE_AT.length;
 const canAscend = () => reachedTop() && build.points === 0 && !isTester();
 // For the pictures on the page
-const shipModel = (ship, turn = 0) => ({ ship, cls: player.cls, halo: true, angle: 0.55 + turn });
+const shipModel = (ship, turn = 0, evo = []) => ({ ship, cls: player.cls, evo, halo: true, angle: 0.55 + turn, kiln: 0.5 + 0.5 * Math.sin(time * 1.5), ashAt: time - time % 2.4 });
 const ascent = { sureUntil: 0, asked: null, told: false };
 const surely = () => time < ascent.sureUntil;
 
@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = 0; e.heatOn = null; }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -64,7 +64,7 @@ function updateAscension() {
 
 // ---------- Shooting, for your own ship ----------
 // How strong a hit is. Tempo makes the beat of a gun faster; a stream has one beat for all, so there it adds to the hit
-const jetPower = () => tune.damage * (classOf(player).rate / tune.rate) * JET_BEAT / classOf(player).rate;
+const jetPower = () => kilnGain(player) * tune.damage * (classOf(player).rate / tune.rate) * JET_BEAT / classOf(player).rate;
 const attackSpeed = () => classOf(player).rate / tune.rate / numbOf(player);
 
 // Every attack is gathered while you hold and begins when you let go. A tap gives the least there is, automatic fire and a
@@ -157,7 +157,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -170,7 +170,7 @@ function receiveShip(r, d) {
   r.firing = !!s.jet && d.pm > 0;
   r.load = r.firing ? 0 : within(d.p, 0, 1);
   const c = s.form, least = c.damage * JET_BEAT / c.rate;
-  if (s.jet) r.jetPower = limited(d.pm, least, least * mostGain("damage") * mostGain("tempo"));
+  if (s.jet) r.jetPower = limited(d.pm, least, least * mostGain("damage") * mostGain("tempo") * (hasSkill(r, "kiln") ? 1 + skillList.kiln.heat.gain : 1));
 }
 function receiveCast(r, d) {
   const s = shipOf(r), c = classOf(r);
@@ -249,7 +249,9 @@ function updateStream(e, dt) {
   const heat = k.heat ? k.heat[0] + (k.heat[1] - k.heat[0]) * e.heat : 1;
   const first = time - (hit.streamedAt ?? -9) > 0.6; // the jolt of a hit once, not eight times a second
   hit.streamedAt = time;
-  shipHit(e, hit, (e === player ? jetPower() : e.jetPower) * heat, dx, dy, !first);
+  const amount = (e === player ? jetPower() : e.jetPower) * heat;
+  shipHit(e, hit, amount, dx, dy, !first);
+  beamLanded(e, hit, amount);
   const x = e.x + dx * far, y = e.y + dy * far;
   if (Math.random() < 0.5) sparks(x, y, dx, dy, k.push ? "#bfe4ff" : "#ffc46b", 2);
 }
@@ -362,6 +364,7 @@ function updateShips(dt) {
     const goal = Math.max(e.jet || 0, e.load || 0, 1 - (time - (e.castAt ?? -9)) / 0.4);
     e.act = (e.act || 0) + ((goal || 0) - (e.act || 0)) * (1 - Math.exp(-14 * dt));
   }
+  updatePassives(dt);
   updateRifts();
   updateStrikes(dt);
   while (thunders.length && time - thunders[0].at > 0.9) thunders.shift();
@@ -385,5 +388,6 @@ function drawShipSky() {
   }
   for (const b of thunders) if (nearCamera(b.x, b.y, 500)) shipArt.boltSky(b);
   drawStrikes("sky");
+  drawAshes();
   for (const a of ascents) if (nearCamera(a.e.x, a.e.y, 200)) shipArt.column(a.e.x, a.e.y, (time - a.at) / ASCENT_TIME);
 }

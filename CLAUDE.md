@@ -49,6 +49,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
+| `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), `receiveHeat`, the ring of heat. Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts` and `kilnParts` there |
 | `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
@@ -58,7 +59,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/creatures.js` | How the bots look that are neither tanks nor drones (`creatures`), and the shells of the mortar |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps, on the turret roof only |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class (`updateShipPage`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class with the skills of the one pointed at (`updateShipPage`, `skillsAt`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
@@ -178,7 +179,13 @@ Current version: see the top entry of `CHANGELOG.md`.
     they are not in the user's list and their ball or spear is the shot itself; Skylance keeps its aiming lines; the warning of Obelisk became eight blocks, because without any nobody could step aside; Thunder keeps the light and cracks where it strikes, asked back one message before; small shadows stay.
     Cyclone is a front in steps, Arc web a net of glowing bolts (`bolt`, `arc`). `zig`, the plain lightning, is gone.
     Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `bolt`, `arc`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
-  - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
+  - **Level 15 has begun (0.51.0)**: passive skills with parts on the body, two for each Ascendant, named by the user one tank at a time. `skills` of an attack in `shipList` is a list for each level; what was picked is in `evo`, as with plain tanks. A tank without `skills` shows no row.
+    **Ember is built** (Ashen Recovery, Furnace). My choices: the numbers, that the ash also returns 6 health, that only enemies give it (never shapes), that a Furnace cannot knock you out. "Furnace" is also the name of the attack of Caldera; the user chose it, and was told.
+    **Tide is designed, not built ("Design don't implement yet")**: Cryostasis (below 20 percent health 2 seconds in ice, nothing hurts, no moving) and Thermal Lock (healing slower on chilled enemies you damaged). The painting code is kept in `design/tide15.patch` (`draft`, `full`, `shell`, `locked` stand for the real state).
+    My proposals, not answered yet: the ice catches the hit that crosses the line, bursts outward and needs 30 seconds; the pump chills, the lock lasts 6 seconds, halves healing and delays regeneration by 2 seconds.
+    Pictures of both: https://claude.ai/artifact/AZTstGo1abUKQRXyJkHWEk
+    Asked in the same message: no pictures of the Ascendants inside the tree, only the one at the top, like every other evolution.
+  - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
     **Refused: animals, wings, legs, glossy painting, bubbles anywhere, wrecking ball and chains, Fault line, teeth on the Breaker.** Names of parts taken from animals (Jaws, Pounce, Talons) need new ones too.
@@ -333,7 +340,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-22`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-23`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -506,7 +513,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-23 (0.50.2): all sixteen attacks looked at, Cyclone and Arc web from three directions; all sixteen between two players in local mode, both agree on health; the same damage at 20, 60 and 240 frames; taps on an emulated phone for six; three players changing tanks; real server (test channel): Thunderclap, Arc web, Rift, Obelisk. Chromium only.
 
+- 2026-12-23 (0.51.0): local mode, two players: cards, Q and R, ash and heat seen by both, both agree on health, overheating once, cooling, strange fields and levels refused, a knock out at 15; the same damage at 20, 60 and 240 frames (4 percent more at 20); by mouse, emulated touch and with the tester tools; the tree at 8 mouse and 8 touch sizes; the climb to 150; three players changing tanks.
+  Real server (test channel, two browsers): both skills. Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
+
+- Skills of Ember by simulation (0.51.0), against Ember without one at levels 15, 40 and 100: Ashen Recovery 57, 64, 63; Furnace 63, 63, 57. Against each other 42 to 51. With 60 duels per pair, so a few points of noise. The simulation never lets a Furnace cool on purpose.
 
 - 0.50.0 after the beams came back (12 duels per pair, noisy), against the other fifteen at levels 1, 40, 100: Sunbeam 49, 57, 57; Water pump 36, 56, 57; Skylance 38, 37, 37; Ice fangs 54, 47, 50. Water pump wins 70 percent against full tanks at 100, the most of these four.
 - 0.50.0 before that by simulation, share won against the other fifteen at levels 1, 40 and 100: 29 to 74, 36 to 59, 38 to 61. Against full tanks at 100: 39 to 70. Weakest: Skylance (38), strongest: Boulder (61). The simulation waits for the full charge and knows neither missing a release nor hitting several at once.

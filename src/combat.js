@@ -457,17 +457,21 @@ function namePicture(text, size, half) {
 function drawFrostSign(e, y) {
   const held = icedNow(e), part = held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
   if (part < 0.03) return;
+  drawSign(e.x, y, part, held ? "#ffffff" : "#6fc3ff");
+}
+// A ring that fills: 0 to 1
+function drawSign(x, y, part, color) {
   const r = 7;
   ctx.globalAlpha = Math.min(1, part * 6);
   ctx.beginPath();
-  ctx.arc(e.x, y, r + 2.5, 0, Math.PI * 2);
+  ctx.arc(x, y, r + 2.5, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(12, 13, 16, 0.75)";
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(e.x, y, r - 1, -Math.PI / 2, (part * 2 - 0.5) * Math.PI);
+  ctx.arc(x, y, r - 1, -Math.PI / 2, (part * 2 - 0.5) * Math.PI);
   ctx.lineCap = "butt";
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = held ? "#ffffff" : "#6fc3ff";
+  ctx.strokeStyle = color;
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
@@ -476,9 +480,11 @@ function drawFrostSign(e, y) {
 function drawLabels() {
   const list = [...net.remotes.values()].filter((r) => !r.dead && canSee(r) && nearCamera(r.x, r.y, 80));
   drawNames(list);
+  if (!player.dead) drawHeatSign(player, player.x, Y(player.y, player.height + 48)); // your own, above the chimneys
   for (const e of list) {
     drawHealthBar(e, BAR_DROP - combat.radius + (e.radius || combat.radius));
     drawFrostSign(e, e.nameY - 22);
+    drawHeatSign(e, e.x + (frostOf(e) > 0.03 || icedNow(e) ? 22 : 0), e.nameY - 22);
     if (marks.has(e.id)) drawMarkSign(e);
   }
   for (const b of bots.list) if (nearCamera(b.x, b.y, 80)) {

@@ -161,14 +161,8 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #treePad) { display: none;
 #treeRows::-webkit-scrollbar { display: none; }
 .treePage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; align-content: start; padding-bottom: 20px; }
 .treePage + .treePage { min-height: var(--box, 0); box-sizing: border-box; padding: 24px 0 0; }
-.treePage + .treePage .wires { height: 34px; }
-#tree button.ship { width: 100%; padding: 0; display: grid; justify-items: center; opacity: 0.6; }
-#tree button.ship:is(.on, .now, .look) { opacity: 1; }
-#tree button.ship.lost { color: rgba(255, 255, 255, 0.75); }
-#tree button.ship.lost:not(.look) { opacity: 0.4; }
-#tree button.ship canvas { width: 100%; touch-action: inherit; height: clamp(64px, var(--box, 300px) - 134px, 170px); max-height: 26vw; }
-#tree button.ship strong { font-weight: 400; }
-#tree button.ship small { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.6); }
+.wires.none { visibility: hidden; } /* no skills yet */
+#tree button.look:not(.on) { color: #fff; }
 #tree #treeMore { margin-top: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.75); pointer-events: auto; cursor: pointer; }
 #tree #treeMore:hover { color: #fff; }
 /* The open tree puts away what would stand in its way. Your health stays */

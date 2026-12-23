@@ -64,7 +64,7 @@ function updateEvolution() {
     const id = options[i];
     card.hidden = !id;
     if (!id) return;
-    const part = last ? ascendCard() : partList[id];
+    const part = last ? ascendCard() : partList[id] || skillList[id];
     cards[i].name.textContent = part.name;
     cards[i].line.textContent = part.line;
     cards[i].cost.textContent = part.cost;
@@ -73,6 +73,7 @@ function updateEvolution() {
   if (options && !input.help) cards.slice(0, options.length).forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
     if (last) { paintTankOn(picture, shipModel(player.evo[2], turn), paintOf(net), picture.clientHeight / 98, 12, 1); return; }
+    if (player.ship !== null) { paintTankOn(picture, shipModel(player.ship, turn, [...player.evo, i]), paintOf(net), picture.clientHeight / 108, 16, 1); return; }
     paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length === 1 ? 126 : options.length > 2 ? 96 : 84), 5, 1);
   });
   return !!options;
