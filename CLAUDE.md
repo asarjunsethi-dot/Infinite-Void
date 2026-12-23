@@ -145,6 +145,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
 - The user first asked to "make ascendents normal class for each class of tank", then (newest) for unique attacks for each class. So the class decides the attack and the skill of level 15, the element decides the ship, and all ships
   have one size. Sixteen attacks (Fire, Water, Earth, Air): Normal Sunbeam, Water pump, Rift, Thunder; Tank Furnace, Tidal wave, Boulder, Thunderclap; Sniper Comet, Ice lance, Obelisk, Skylance; Shotgun Cluster, Bubble burst, Shrapnel, Arc web.
+  Comet is round everywhere (ball, tail, embers), asked by the user.
   The twelve new ones and their names are my proposals. In the page they are the table `A` (name, text, length, best moment, function).
 - Level 60 at the user's request: Maelstrom became Hailstorm, Thunderhead became Static charge (no cloud, no rain), Daybreak was redrawn (a sun half sunk into the floor). The level 5 skill of Air is called Sparks now, because Static was taken.
 

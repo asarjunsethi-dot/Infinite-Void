@@ -342,6 +342,8 @@ const blast = (W, x, y, u, r, seed) => { if (u < 0 || u > 1) return; W.floor.pus
   W.top.push(() => { const p = at(x, y, 10); add(() => glow(...p, r * 1.8, "#ff7a3a", 1 - u)); if (u < .3) star(p, r * (.8 + u * 2), seed, "#fff8e4"); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + rnd(seed + i), d = r * 1.7 * ease(u), h = 10 + 130 * u * (1 - u) * rnd(seed + i * 2), s = 7 * (1 - u); g.globalAlpha = 1 - u * u; prism(box(s, s), x + Math.cos(a) * d, y + Math.sin(a) * d, u * 8 + i, h, h + s, i % 2 ? { top: "#ffd27a", side: "#ff7a34" } : { top: "#ff8a3a", side: "#a83a18" }); g.globalAlpha = 1; } }); };
 const near = (foes, x, y, r, f) => foes.forEach((e) => { if (Math.hypot(e.x - x, e.y - y) < r) f(e); });
 
+// A smooth ball of molten metal, white where the light falls
+const ember = (x, y, q) => { const f = g.createRadialGradient(x - q * .3, y - q * .35, 0, x, y, q); f.addColorStop(0, "#ffffff"); f.addColorStop(.4, "#fff3cf"); f.addColorStop(.75, "#ffb04a"); f.addColorStop(1, "#ff6a1f"); dot(x, y, q, f); };
 // Each entry: name, what it does, length in seconds, the best moment for a picture, and the attack itself
 const A = {
   fire: {
@@ -355,16 +357,18 @@ const A = {
         for (const [u, i] of bits) { const a = (rnd(i * 5) - .5) * 1.02, d = 42 + (far - 50) * u, s = (3 + 8.5 * Math.sin(Math.min(1, u * 1.15) * Math.PI * .72)) * (.6 + .7 * rnd(i + 8)), z = 20 * (1 - u) ** 1.5 + 20 * u * rnd(i + 2) ** 2; if (q - .2 < u * .4) continue; g.globalAlpha = on * Math.min(1, (1 - u) * 3);
           prism(box(s, s), x + Math.cos(a) * d, y + Math.sin(a) * d, i + t * 5, z, z + s * .9, u < .22 ? { top: "#ffffff", side: "#ffe2a0" } : u < .5 ? { top: "#ffe2a0", side: "#ff9a3a" } : u < .78 ? { top: "#ff9a3a", side: "#c2441c" } : { top: "#a83a22", side: "#4a1c14" }); g.globalAlpha = 1; }
         glow(...at(x + 44, y, 24), 34, "#fff3cf", on); }); return 1; }],
-    sniper: ["Comet", "One burning stone flies across the arena, through everyone in line, and its trail keeps burning.", 2.8, 1.12, (x, y, q, t, W, foes, o) => {
+    sniper: ["Comet", "One round ball of fire flies across the arena, through everyone in line, and its trail keeps burning.", 2.8, 1.12, (x, y, q, t, W, foes, o) => {
       const far = 520 * (o.reach || 1), p0 = 44 + (o.tip || 0), load = .7, u = (q - load) / .62;
-      if (u < 0) { const c = q / load, p = at(x + p0 + 6, y, 24); W.top.push(() => { add(() => glow(...p, 20 + 46 * c, "#ff7a3a", .9)); for (let i = 0; i < 9; i++) { const v = (c * 2 + rnd(i)) % 1, a = rnd(i + 4) * TAU, d = 56 * (1 - v); dot(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, 2.6 * v + .5, "#ffd27a"); } stone(...p, 3 + 10 * c, t * 6, HOT, 3); }); return c; }
+      if (u < 0) { const c = q / load, p = at(x + p0 + 6, y, 24); W.top.push(() => { add(() => glow(...p, 20 + 46 * c, "#ff7a3a", .9)); for (let i = 0; i < 9; i++) { const v = (c * 2 + rnd(i)) % 1, a = rnd(i + 4) * TAU, d = 56 * (1 - v); dot(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, 2.6 * v + .5, "#ffd27a"); } ember(...p, 3 + 11 * c); }); return c; }
       const d = p0 + (far - p0) * Math.min(1, u), late = Math.max(0, u - 1);
       foes.forEach((f) => { const e = (d - (f.x - x)) / far; if (Math.abs(f.y - y) < 32 && e > 0) f.hit = e < .16 && u < 1.2 || Math.floor(t * 6) % 3 === 0 && q < 2.4; });
       const fade = clip01((2.7 - q) * 1.4);
-      W.floor.push(() => { for (let i = 0; i < 40; i++) { const e = p0 + 14 + (far - p0) * i / 40; if (e > d) break; const px = x + e, py = y + (rnd(i) - .5) * 17, s = (5 + 6 * rnd(i + 2)) * fade; glow(...at(px, py), 24, "#ff6326", .7 * fade); prism(box(s, s), px, py, rnd(i) * 3, 0, 3 + 2 * Math.sin(t * 7 + i), rnd(i + 7) > .45 ? { top: "#ffd27a", side: "#ff7a34" } : { top: "#ff7a34", side: "#a83a18" }); } });
-      if (late < .45) W.top.push(() => { const a = 1 - late / .45, tail = Math.min(d - p0, 250), p = at(x + d, y, 24), wave = (m, f) => Array.from({ length: 16 }, (_, i) => { const k = i / 15; return at(x + d - tail * k, y + Math.sin(k * 9 - t * 30 + m) * 7 * k * f, 24); });
-        add(() => { ribbon(wave(0, 1), 40, 2, "#c2331f", .55 * a); ribbon(wave(2, 1.2), 25, 1, "#ff7a3a", .7 * a); ribbon(wave(4, .6), 12, 0, "#ffe2a0", .9 * a); if (u < 1) glow(...p, 74, "#ff8a3a", 1); });
-        if (u < 1) { for (let i = 0; i < 16; i++) { const v = (t * 3 + rnd(i)) % 1; g.globalAlpha = 1 - v; dot(p[0] - 160 * v, p[1] + (rnd(i + 5) - .5) * 54 * v, 3.2 * (1 - v) + .6, i % 2 ? "#ffd27a" : "#ff8a3a"); g.globalAlpha = 1; } stone(...p, 15, t * 16, HOT, 3); } });
+      W.floor.push(() => { for (let i = 0; i < 40; i++) { const e = p0 + 14 + (far - p0) * i / 40; if (e > d) break; const px = x + e, py = y + (rnd(i) - .5) * 17, s = (5 + 6 * rnd(i + 2)) * fade; glow(...at(px, py), 24, "#ff6326", .7 * fade); const e2 = at(px, py, 3 + 2 * Math.sin(t * 7 + i)); dot(e2[0], e2[1] + 2, s * .62, "#a83a18"); dot(...e2, s * .58, rnd(i + 7) > .45 ? "#ffd27a" : "#ff7a34"); dot(e2[0] - s * .15, e2[1] - s * .18, s * .24, "#fff3cf"); } });
+      if (late < .45) W.top.push(() => { const a = 1 - late / .45, tail = Math.min(d - p0, 250), p = at(x + d, y, 24), wave = (m, f) => Array.from({ length: 25 }, (_, i) => { const k = i / 24; return at(x + d - tail * k, y + Math.sin(k * 9 - t * 30 + m) * 7 * k * f, 24); }),
+          // One layer of the tail: round in front, thin at its end, all one shape so that no seam shows
+          drop = (m, f, w, color, al) => { const line2 = wave(m, f), up2 = [], low2 = []; line2.forEach(([X, Yy], i) => { const h = w * (1 - i / 24) ** .8; up2.push([X, Yy - h]); low2.unshift([X, Yy + h]); }); const nose = Array.from({ length: 13 }, (_, i) => { const b = Math.PI / 2 - i * Math.PI / 12; return [p[0] + Math.cos(b) * w, p[1] + Math.sin(b) * w]; }); const o3 = g.globalAlpha; g.globalAlpha = o3 * al; poly([...up2, ...low2, ...nose], color); g.globalAlpha = o3; };
+        add(() => { drop(0, 1, 27, "#c2331f", .55 * a); drop(2, 1.2, 20, "#ff7a3a", .7 * a); drop(4, .6, 12, "#ffe2a0", .8 * a); if (u < 1) glow(...p, 74, "#ff8a3a", 1); });
+        if (u < 1) { for (let i = 0; i < 16; i++) { const v = (t * 3 + rnd(i)) % 1; g.globalAlpha = 1 - v; dot(p[0] - 160 * v, p[1] + (rnd(i + 5) - .5) * 54 * v, 3.2 * (1 - v) + .6, i % 2 ? "#ffd27a" : "#ff8a3a"); g.globalAlpha = 1; } ember(...p, 15); } });
       return Math.max(0, 1 - u * 2); }],
     shotgun: ["Cluster", "Seven molten splinters stick where they land and go off one after another.", 2.5, 1.12, (x, y, q, t, W, foes) => {
       if (q < .2) return q / .2; const u = (q - .2) / .34;
