@@ -82,6 +82,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/progress.js` | Experience, levels, the four stats; `tune` holds the numbers in use right now |
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
+| `design/ascension.html` | Designs of the planned Ascension, a page of its own. Not part of the game |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -130,6 +131,15 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
+
+## Ascension plan (asked by the user on 2026-12-23, NOT built: the user wants to approve the designs first)
+
+- Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
+  and a new skill tree with four skills that follow class and element.
+- The designs are in `design/ascension.html` (moving previews of all 16 ships, attacks and skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
+- My proposals, not yet approved: 1500 experience for every level after 100; ascending is a button at 150; skills at 5, 15, 30, 60, all without keys; ships climb to 100; a new ship equals a tank of about level 30; knocked out keeps
+  the ship; ascending is saved in the browser for good.
+- Hulls and attacks: Fire Seraph (Sunbeam), Water Leviathan (Tide), Earth Monolith (Rift), Air Zephyr (Thunder). The class sets size, gun and form: Normal one, Tank wide and short, Sniper thin and far, Shotgun three.
 
 ## Decisions already made (and why)
 
