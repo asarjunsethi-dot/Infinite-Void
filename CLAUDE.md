@@ -141,6 +141,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   the ship; ascending is saved in the browser for good.
 - Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs from a glowing crack), Air Zephyr (Thunder, one forked bolt). The user asked for better
   lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
+- Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Maelstrom, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
+  Twin cast two side guns, Bastion four shield plates, Farsight a long barrel with a lens, Blink two engines and blades. How many of these large effects run smoothly at once in the game is not measured.
 - The user asked to "make ascendents normal class for each class of tank". My reading: every class ascends into the same normal build (one size, one gun), and the old class only decides the skill at level 15. Not confirmed yet.
 
 ## Decisions already made (and why)
