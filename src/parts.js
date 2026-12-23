@@ -1,15 +1,16 @@
 // Evolution parts: what a tank can bolt onto its body, what each part does to its numbers, and how
 // it looks. How the parts act in a fight is in evolve.js.
 //
-// A tank evolves five times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
+// A tank evolves six times, at the levels in EVOLVE_AT. The first two times it picks one of two parts. Every
 // part belongs to one class only, and the second choice depends on the first, so all 24 are different.
 // The third time it picks one of four elements (elements.js), which are the same for every class.
 // The fourth time nothing is left to pick: the first part grows into its final form by itself (`finals`).
-// The fifth time the second part grows in the same way (`masters`).
-// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0], [1, 0, 3, 0, 0]. Every part of the first
+// The fifth time the second part grows in the same way (`masters`), and the sixth time the element (`awakened`).
+// Choices are stored by number, so `evo` is [], [0], [1, 0], [1, 0, 3], [1, 0, 3, 0], [1, 0, 3, 0, 0], [1, 0, 3, 0, 0, 0]. Every part of the first
 // two stages costs something, so no build is simply better.
 
-const EVOLVE_AT = [10, 25, 40, 65, 90];
+const EVOLVE_AT = [10, 25, 40, 65, 90, 100];
+const EVOLVE_CHOICES = [2, 2, 4, 1, 1, 1]; // how many there are to pick from each time
 
 // line: what it does. cost: what it takes away. change: multiplies class numbers. add: is added to them.
 // blast: { damage, size, wait } an explosion around a point
@@ -132,6 +133,16 @@ const partList = {
     barb: { count: 5, cone: 0.24, damage: 6, speed: 720, range: 340, near: 270, wait: 4, part: 1.2, time: 3, xp: 2 } }, // xp: for each point drained
   shockwave: { name: "Shockwave", line: "A harder second shot that throws enemies away", cost: "",
     push: 16, part: 0.56 }, // push: units for each pellet that hits. part: takes the place of the one of Second volley
+
+  // Awakened elements at level 100. The element stays and grows a body of its own, with a skill that works by itself (awaken.js)
+  phoenix: { name: "Phoenix", line: "Molten wings bring you back once a minute, in a blast of fire", cost: "",
+    rise: { wait: 60, health: 0.15, damage: 12, size: 150 } }, // health: the part of it that you come back with
+  glacier: { name: "Glacier", line: "Four plates of ice take damage first, and freeze who is near as they break", cost: "",
+    plates: { count: 4, part: 0.035, wait: 5, size: 160, frost: 0.34 } }, // part: of full health, that one plate takes. wait: seconds to grow one. frost: 1 is frozen
+  colossus: { name: "Colossus", line: "Three boulders circle you and throw themselves at enemies", cost: "",
+    boulders: { count: 3, wait: 5, apart: 0.7, damage: 15, speed: 620, range: 380, near: 330, wide: 12, push: 26 } }, // wide: hitbox. push: units it shoves whoever it hits
+  tempest: { name: "Tempest", line: "Four turbines bend shots away from you", cost: "",
+    change: { speed: 1.05 }, veer: { reach: 160, turn: 0.0006 } }, // turn: radians for each unit a shot flies within reach
 };
 // What each first part becomes, and the parts whose model it takes the place of
 const seekReach = (ahead) => partList.mark.seek.near + partList.mark.seek.wide * ahead; // also used by tools/balance.js
@@ -141,6 +152,8 @@ const replaced = { twin: "turret", saw: "spikes" };
 const masters = { drones: "swarm", repair: "core", fire: "ringfire", rockets: "quad", magnet: "gravity", quake: "stunquake", mirror: "truemirror", nova: "supernova",
   pierce: "railgun", longshot: "ricochet", ambush: "boomerang", mines: "cluster", shatter: "adrenaline", coldfield: "blizzard", venom: "quills", echo: "shockwave" };
 const elementIds = ["flame", "water", "earth", "air"];
+// What each element becomes at level 100
+const awakened = { flame: "phoenix", water: "glacier", earth: "colossus", air: "tempest" };
 
 // For each class: the two first choices, and the two that each of them leads to
 const evolutions = {
@@ -152,7 +165,7 @@ const evolutions = {
 // What there is to choose from after the choices in `evo`, or undefined once all are made
 const nextParts = (id, evo) => {
   const [first, second] = evolutions[id], part = second[evo[0]]?.[evo[1]];
-  return [first, second[evo[0]], elementIds, [finals[first[evo[0]]]], [masters[part]]][evo.length];
+  return [first, second[evo[0]], elementIds, [finals[first[evo[0]]]], [masters[part]], [awakened[elementIds[evo[2]]]]][evo.length];
 };
 
 // A class with its parts on: the same kind of object as in classList, with the numbers changed
@@ -174,6 +187,8 @@ function formOf(c, evo) {
   }
   return form;
 }
+// How strongly an awakened element works in the hands of a class (`fit` in classes.js)
+const awakenedFit = (c, id) => c.fit?.[id] ?? 1;
 const hasPart = (e, id) => !!classOf(e).parts?.includes(id);
 // The master form of a second part when this tank has it, and numbers that it may replace
 const masterOf = (e, id) => (hasPart(e, masters[id]) ? partList[masters[id]] : null);

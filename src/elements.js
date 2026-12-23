@@ -59,7 +59,7 @@ function freeze(e, seconds) {
 // A rock that struck something at (p.x, p.y) flies apart. The directions follow from the shot itself, so
 // every game sees the same pieces. The pieces pass whatever was struck, and do not split again
 function splitRock(p, hit) {
-  if (p.element !== "earth" || !p.parts) return;
+  if (p.element !== "earth" || !(p.parts || p.boulder)) return;
   const k = partList.earth.split, n = p.split, first = Math.atan2(p.dy, p.dx) + Math.PI / n;
   burstBits("earth", p.x, p.y, p.dx, p.dy, 4);
   playSound("split", p.x, p.y);

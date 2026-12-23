@@ -5,7 +5,7 @@
 // `tune` holds the numbers your tank uses right now; every other file reads them from there.
 // Uses player, combat, time, effects and showBanner from the other files.
 
-const MAX_LEVEL = 90;
+const MAX_LEVEL = 100;
 const MAX_RANK = 6;
 const levelCost = (level) => 30 + level * 30;            // experience from this level to the next
 const pointsAt = (level) => Math.floor(Math.min(level, 40) / 2) + Math.min(3, Math.floor(Math.max(0, level - 40) / 10)); // points earned in total by this level

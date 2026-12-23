@@ -548,6 +548,7 @@ function tick(now) {
   drawTrails();
   drawHealingFloor();
   drawMasterFloor();
+  drawAwakenedFloor();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();

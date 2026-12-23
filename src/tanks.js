@@ -190,6 +190,7 @@ function paintBlock(p, colors) {
   paintShards(p, x, y, c.size / 2, true);
   paintFrost(p, x, y, true);
   paintOrbit(p, x, y, true);
+  paintAwakened(p, c, mount, true);
   paintJets(p, c, mount, true);
   // The body is only ten high, so its lean needs few steps
   const sx = Math.round(lx / 2) * 2, sy = Math.round(ly / 2) * 2;
@@ -215,6 +216,7 @@ function paintBlock(p, colors) {
   paintBurning(p, x, y, c.size / 2 + 3);
   paintFrost(p, x, y, false);
   paintOrbit(p, x, y, false);
+  paintAwakened(p, c, mount, false);
   paintAura(p, x, y, false);
   paintBubble(p, c, x, y);
 }

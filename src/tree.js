@@ -67,6 +67,12 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   end.innerHTML = `<b aria-label="Level ${EVOLVE_AT[4]}">${EVOLVE_AT[4]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0V5M60 0V5M10 10V5H30V10M50 10V5H70V10"/><path id="masterWire"/></svg>`;
   tree.append(end);
   row([0, 1, 2, 3].map((i) => ["master", i]), 1);
+  // Level 100: what the element becomes. All ends meet once more, as above the elements
+  const peak = document.createElement("div");
+  peak.className = "wires";
+  peak.innerHTML = `<b aria-label="Level ${EVOLVE_AT[5]}">${EVOLVE_AT[5]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="awakenWire"/></svg>`;
+  tree.append(peak);
+  row(elementIds.map((_, i) => ["awaken", i]), 1);
   const note = document.createElement("p");
   note.id = "treeNote";
   note.innerHTML = "<span></span><em></em>";
@@ -78,12 +84,13 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   pick.addEventListener("click", () => { if (treePreview && nodeState(treePreview) === "now") evolve(treePreview.at(-1)); });
   info.append(note, pick);
 }
-// An element stands below whatever was chosen before it, a final form below its first part, and a master form below its second. For the tester missing
-// choices are filled in
+// An element stands below whatever was chosen before it, a final form below its first part, a master form below its
+// second, and an awakened element below its element. For the tester missing choices are filled in
 function pathOf(path) {
   const evo = player.evo;
   if (path[0] === "final") return [path[1], evo[0] === path[1] ? evo[1] ?? 0 : 0, evo[2] ?? 0, 0];
   if (path[0] === "master") return [path[1] >> 1, path[1] & 1, evo[2] ?? 0, 0, 0];
+  if (path[0] === "awaken") return [evo[0] ?? 0, evo[1] ?? 0, path[1], 0, 0, 0];
   if (path[0] !== "element") return path;
   return [evo[0] ?? 0, evo[1] ?? 0, path[1]];
 }
@@ -105,10 +112,12 @@ function nodeState(path) {
   return path.length === evo.length + 1 && pendingEvolution() ? "now" : "later";
 }
 
-// The names on the way through a part. A first part leads to its final form, a second one to its master form as well
+// The names on the way through a part. A first part leads to its final form, a second one to its master form as well.
+// Elements belong to every path, so they light only what they become themselves
 function trailOf(path) {
   const id = classOf(player).id, [a, b] = path, ends = [];
-  if (path.length === 3 || !path.length) return ends; // an element belongs to every path
+  if (!path.length) return ends;
+  if (path.length === 3 || path.length === 6) return [elementIds[path[2]], awakened[elementIds[path[2]]]].map((part) => partList[part].name);
   const first = evolutions[id][0][a];
   ends.push(first, finals[first]);
   const seconds = path.length > 1 && !(path.length === 4) ? [evolutions[id][1][a][b]] : evolutions[id][1][a];
@@ -139,11 +148,12 @@ function updateTree() {
       button.className = state;
       button.textContent = path.length ? partAt(path).name : classOf(player).name;
     }
-    const [a, b, element, grown, master] = player.evo;
+    const [a, b, element, grown, master, awake] = player.evo;
     el("elementWire").setAttribute("d", element === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
     el("finalWire").setAttribute("d", grown === undefined ? "" : `M${10 + 20 * element} 0V5H${20 + 40 * a}V10`);
     el("masterWire").setAttribute("d", master === undefined ? "" : `M${20 + 40 * a} 0V5H${10 + 40 * a + 20 * b}V10`);
-    for (const id of ["elementWire", "finalWire", "masterWire"]) el(id).setAttribute("class", "on");
+    el("awakenWire").setAttribute("d", awake === undefined ? "" : `M${10 + 40 * a + 20 * b} 0V5H${10 + 20 * element}V10`);
+    for (const id of ["elementWire", "finalWire", "masterWire", "awakenWire"]) el(id).setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
   const shownPath = treePreview || player.evo;
@@ -174,5 +184,5 @@ function updateTree() {
     setClass("dock", "tight", reach > bars.top - 8);
   }
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
-  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
+  paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 5 ? 138 : shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
 }

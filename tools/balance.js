@@ -12,8 +12,8 @@ const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math })
 for (const file of ["classes.js", "parts.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf, seekReach, masters } =
-  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters })", game);
+const { classList, partList, statList, formOf, seekReach, masters, awakenedFit } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -42,10 +42,11 @@ function makeTank({ cls, evo = [], ranks = {} }, skill, x) {
   return { c, t, has, skill, x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
-    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], sly: has("ambush") };
+    coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], riseAt: 0, safeTill: -9, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
 }
 
 function hurt(e, amount, now, foe, through) {
+  if (now < e.safeTill) return;
   if (e.guard > 0 && e.has("shield") && !through) {
     const full = e.c.guard * e.t.health, taken = Math.min(amount, e.guard * full);
     e.guard -= taken / full;
@@ -55,8 +56,39 @@ function hurt(e, amount, now, foe, through) {
       if (e.has("nova")) blast(e, foe, "nova", e.x, e.y, now);
     }
   }
+  if (e.has("glacier") && e.plates && amount > 0) { // as stopOnIce in awaken.js
+    const k = partList.glacier.plates, strong = k.part * awakenedFit(e.c, "glacier") * e.t.health, before = e.plates;
+    while (amount > 0 && e.plates > 0) {
+      const taken = Math.min(amount, strong * (1 - e.crack));
+      amount -= taken;
+      e.crack += taken / strong;
+      if (e.crack < 0.999) break;
+      e.plates--;
+      e.crack = 0;
+    }
+    if (e.plates < before) {
+      if (before === k.count) e.plateAt = now + k.wait;
+      if (Math.hypot(foe.x - e.x, foe.y - e.y) - foe.c.radius < k.size) addFrost(foe, k.frost, now);
+    }
+  }
   e.hp -= amount;
   e.hurtAt = now;
+  if (e.hp <= 0 && e.has("phoenix") && now >= e.riseAt) { // as riseAgain in awaken.js
+    const k = partList.phoenix.rise, far = Math.max(0, Math.hypot(foe.x - e.x, foe.y - e.y) - foe.c.radius);
+    e.riseAt = now + k.wait;
+    e.hp = e.t.health * k.health * awakenedFit(e.c, "phoenix");
+    e.safeTill = now + e.t.rate / 2; // the short shield ends with the next shot
+    e.venom = [];
+    e.heldTill = e.stunTill = e.coldTill = e.numbTill = -9;
+    if (far < k.size) { burn(foe, k.damage * e.gain * partList.flame.burn.part, partList.flame.burn.time, now); hurt(foe, k.damage * e.gain * (1 - 0.5 * far / k.size), now, e); }
+  }
+}
+function addFrost(o, part, now) {
+  if (now <= o.thawTill) return;
+  const k = partList.water.freeze;
+  o.frost = frostOf(o, now) + part;
+  o.frostAt = now;
+  if (o.frost >= 1) { o.frost = 0; o.heldTill = now + k.hold; o.thawTill = now + k.hold + k.rest; o.sx = o.sy = 0; cool(o, k.hold, now); o.numbTill = o.heldTill; }
 }
 // An explosion of one of e's parts at (x, y); true when it reached the other tank
 function blast(e, o, id, x, y, now) {
@@ -90,6 +122,12 @@ function land(p, o, now, shots) {
     o.caught.amount += amount;
     return;
   }
+  if (p.boulder) {
+    const times = partList.colossus.boulders.push * 3.5;
+    hurt(o, amount, now, e);
+    o.sx += p.dx * times; o.sy += p.dy * times;
+    return;
+  }
   if (p.quill) {
     const k = partList.quills.barb;
     hurt(o, amount, now, e);
@@ -117,12 +155,7 @@ function land(p, o, now, shots) {
     if (++e.hits >= partList.adrenaline.sprint.hits) { e.hits = 0; e.sprintTill = now + partList.adrenaline.sprint.time; }
   }
   if (e.has("flame")) burn(o, amount * fitOf(e) * partList.flame.burn.part, partList.flame.burn.time, now);
-  if (e.has("water") && now > o.thawTill) {
-    const k = partList.water.freeze;
-    o.frost = frostOf(o, now) + amount * fitOf(e) / (o.t.health * k.need);
-    o.frostAt = now;
-    if (o.frost >= 1) { o.frost = 0; o.heldTill = now + k.hold; o.thawTill = now + k.hold + k.rest; o.sx = o.sy = 0; cool(o, k.hold, now); o.numbTill = o.heldTill; }
-  }
+  if (e.has("water")) addFrost(o, amount * fitOf(e) / (o.t.health * partList.water.freeze.need), now);
   if (e.has("frost")) cool(o, partList.frost.chill, now);
   if (e.has("fang")) {
     const { drink, drain } = partList.fang;
@@ -242,6 +275,21 @@ function duel(buildA, buildB, skill) {
         e.quillAt = now + k.wait;
         for (let i = 0; i < k.count; i++) shoot(e, middle + (i / (k.count - 1) - 0.5) * 2 * k.cone, { damage: k.damage * e.gain, speed: k.speed, range: k.range, quill: true }, 20);
       }
+      if (e.has("glacier")) {
+        const k = partList.glacier.plates;
+        e.crack = Math.max(0, e.crack - DT / k.wait);
+        if (e.plates < k.count && now > e.plateAt) { e.plates++; e.plateAt = now + k.wait; }
+      }
+      if (e.has("colossus")) {
+        const k = partList.colossus.boulders;
+        if (e.rocks < k.count && now > e.rockAt) { e.rocks++; e.rockAt = now + k.wait; }
+        if (e.rocks && now > e.throwAt && d - o.c.radius < k.near) {
+          if (e.rocks === k.count) e.rockAt = now + k.wait;
+          e.rocks--;
+          e.throwAt = now + k.apart;
+          shoot(e, lead(k.speed, 0.05), { damage: k.damage * awakenedFit(e.c, "colossus") * e.gain, speed: k.speed, range: k.range, boulder: true, wide: k.wide }, 24);
+        }
+      }
       // Closing a ring around someone who moves works now and then. How often is an assumption
       if (e.has("ringfire") && now > e.ringAt && d < 160) { e.ringAt = now + 6; if (random() < 0.4) hurt(o, partList.ringfire.ring.damage * e.gain, now, e); }
       e.x += e.sx * DT; e.y += e.sy * DT; e.sx *= 1 - partList.air.wind.fade * DT; e.sy *= 1 - partList.air.wind.fade * DT;
@@ -318,8 +366,15 @@ function duel(buildA, buildB, skill) {
         if (far < 28) { shots.splice(i, 1); continue; }
         p.dx = x / far; p.dy = y / far;
       }
+      if (o.has("tempest")) { // as bendShot in awaken.js
+        const k = partList.tempest.veer, x = o.x - p.x, y = o.y - p.y, ahead = x * p.dx + y * p.dy, aside = p.dx * y - p.dy * x;
+        if (Math.hypot(x, y) < k.reach && ahead > 0 && Math.abs(aside) < o.c.radius + 40) {
+          const by = (aside >= 0 ? -1 : 1) * k.turn * awakenedFit(o.c, "tempest") * step, cos = Math.cos(by), sin = Math.sin(by);
+          [p.dx, p.dy] = [p.dx * cos - p.dy * sin, p.dx * sin + p.dy * cos];
+        }
+      }
       const t = clamp((o.x - p.x) * p.dx + (o.y - p.y) * p.dy, 0, step);
-      const hit = !p.done && Math.hypot(p.x + p.dx * t - o.x, p.y + p.dy * t - o.y) < o.c.radius + PELLET;
+      const hit = !p.done && Math.hypot(p.x + p.dx * t - o.x, p.y + p.dy * t - o.y) < o.c.radius + (p.wide || PELLET);
       p.x += p.dx * step; p.y += p.dy * step; p.dist += step;
       const over = p.dist >= p.range;
       // The great bubble also stops what would have missed, and only the bubble pays for it
@@ -364,6 +419,9 @@ classList.forEach((c, cls) => {
   // simulated, so Railgun, Ricochet and most of Gravity well do not count here
   const mastered = second.map(([a, z]) => [a, z, 2, 0, 0]);
   groups.push({ title: `${c.name}, level 90`, plain: null, builds: mastered.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[4]].name, plain: make(e.slice(0, 4), even(5)) })), rivals: others(mastered, even(5)) });
+  // Awakened elements: the same, on one build of each class without a choice that changes much
+  const awake = [0, 1, 2, 3].map((k) => [0, 1, k, 0, 0, 0]);
+  groups.push({ title: `${c.name}, level 100`, plain: null, builds: awake.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[5]].name, plain: make(e.slice(0, 5), even(5)) })), rivals: others(awake, even(5)) });
   groups.push({ title: `${c.name}, six points in one stat`, plain: make([], {}),
     builds: statList.map((s) => ({ cls, evo: [], ranks: { [s.id]: 6 }, name: s.name })),
     rivals: classList.flatMap((_, k) => (k === cls ? [] : [{ cls: k, evo: [], ranks: { power: 2, tempo: 2, armor: 1, speed: 1 } }])) });
