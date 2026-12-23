@@ -204,12 +204,12 @@ function updateShipPage() {
     const look = alive ? "" : [player.cls, picture.clientWidth, picture.clientHeight, net.color, net.turret, net.stamp].join();
     if (look && picture.dataset.look === look) continue;
     picture.dataset.look = look;
-    paintTankOn(picture, shipModel(ship, alive ? Math.sin(time * 1.2) * 0.5 : 0), paintOf(net), Math.min(picture.clientHeight / 118, picture.clientWidth / 112), 14, 1);
+    paintTankOn(picture, shipModel(ship, alive ? Math.sin(time * 1.2) * 0.5 : 0), paintOf(net), Math.min(picture.clientHeight / 98, picture.clientWidth / 104), 14, 1);
   }
 }
 function shipNote(i) {
   const s = shipOf({ ship: i, cls: player.cls }), state = shipState(i), sure = surely() && ascent.asked === i;
-  return [`${s.name}. ${s.line}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
+  return [`${s.name}. ${s.line}${state === "on" && !s.jet?.held ? ". Hold to charge" : ""}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
 }
 
 function updateTree() {
@@ -272,7 +272,7 @@ function updateTree() {
     const reach = Math.max(...[...document.querySelectorAll("#treeRows, #treeMore, #treePick:not(.idle), #treeNote")].map((e) => e.getBoundingClientRect()).filter((b) => b.right > bars.left - 8 && b.left < bars.right + 8).map((b) => b.bottom));
     setClass("dock", "tight", reach > bars.top - 8);
   }
-  if (ship !== null) { paintTankOn(treePicture, shipModel(ship, calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5), paintOf(net), treePicture.clientHeight / 124, 14, 1); return; }
+  if (ship !== null) { paintTankOn(treePicture, shipModel(ship, calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5), paintOf(net), treePicture.clientHeight / 102, 12, 1); return; }
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
   paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 5 ? 138 : shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
 }
