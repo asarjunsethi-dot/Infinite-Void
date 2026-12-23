@@ -43,11 +43,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `index.html` | Page, heads up text, the screens, script order. Game scripts carry `data-game`; their number is `boot.files` |
 | `src/boot.js` | The version number. Loading bar: counts arriving scripts, reports a failed one. Also `uiScale`, the size of the screens |
 | `src/classes.js` | `classList`: every number and model part of the four classes, `classOf(e)` |
-| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `finals` (level 65), `masters` (level 90), `awakened` (level 100) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
+| `src/parts.js` | Evolution parts: `partList` (numbers, cost), `evolutions`, `EVOLVE_AT` (the six levels), `finals` (fourth), `masters` (fifth), `awakened` (sixth) and `nextParts` (choices of each class), `formOf`, how each part looks (`looks`: rows of boxes, discs, six sided pieces and wedges; the dome in `paintBubble`) |
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
-| `src/masters.js` | Master forms at level 90: `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
+| `src/masters.js` | Master forms (level 75): `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
-| `src/elements.js` | The four elements of level 40: what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
+| `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
 | `src/lake.js` | The lake: shape (`shoreAt`, `inLake`), slowing (`wade`), drawing, ripples. Its still part is one picture, copied without smoothing for speed |
@@ -101,13 +101,15 @@ Current version: see the top entry of `CHANGELOG.md`.
   hidden players are invisible to others beyond 150 pixels
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
-- Level cost 30 + 30 per level (24570 in total to level 40, 13920 to level 30, 64320 to level 65, 122820 to level 90, 151470 to level 100).
+- Evolutions at levels 5, 15, 30, 50, 75, 100 (`EVOLVE_AT` in `parts.js`)
+- Level cost 30 + 30 per level. In total to level 5: 420, 15: 3570, 30: 13920, 50: 38220, 75: 85470, 100: 151470
 - Recoil (class `push`, `kick`, `slide`, `settle`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
 - A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
 - Shapes: health 24, 56, 120, 320 and experience 10, 25, 65, 200 (`shapeKinds`)
 
 ## Skill tree plan (chosen by the user on 2026-12-21)
 
+- **Levels since 0.45.0: 5, 15, 30, 50, 75, 100** (chosen by the user from three proposals). The entries below name the levels of their time: 10, 25, 40, 65, 90, 100.
 - Stage one (done, 0.14.0, rebuilt in 0.15.0): shapes, experience, levels, stats.
 - Classes (done, 0.16.0): the user asked for Normal, Tank, Sniper and Shotgun, picked at the title only. This replaces the evolution at level 5.
 - Stage two (done, 0.23.0): the user moved the evolutions to levels 10 and 25 and asked for parts on the body and a skill
@@ -221,7 +223,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   Its turning speed stayed, so close shots gain nothing. The healing (`drawHealingFloor`, `drawHealingSigns` in `evolve.js`) is worked out from the clock, without particles.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
-- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed and
+- The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed (until 0.45.0) and
   the tester tools, which skip them, became a switch that is off by default.
 - `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
 
@@ -268,11 +270,12 @@ Current version: see the top entry of `CHANGELOG.md`.
   The game of the one who is shot at decides whether a bent shot hits them, as with every shot, but every game draws it, so all must bend it the same way.
 - 0.44.0 (asked by the user): Phoenix shoots the ten spines its wings are made of, instead of the second life of 0.43.0, which was removed whole. My choices: all ten at once in a fan at whoever is nearest, and only with full wings.
   Its reach (`near`) decides its strength, not its damage: at 200 units a Normal gained nothing in simulation whatever the damage.
+- 0.45.0: other players believe no part before its level (`EVOLVE_AT` in `net.js`), so a change of these levels needs a new channel. `tools/balance.js` reads the levels, but its stat points per stage (`early`, `even`) are written by hand.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-16`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-17`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -411,10 +414,14 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.44.0): local mode, two players: ten spines leave at once, burn, both agree on health, grow back at the same pace for both, wait while nobody is near; forged messages (100 at once give one burst, with limited damage); a knock out at 100
   is real; the other three forms again; all 64 builds; bots; the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): all four forms. Chromium only, no real phone or Safari. Sound not listened to.
 
+- 2026-12-23 (0.45.0): local mode: all four classes climbed from 1 to 100 level by level, evolving exactly at 5, 15, 30, 50, 75, 100 with the experience above; what others believe one level before and at each stage; a knock out at 100 (level 50, four stages
+  back); all 64 builds; the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): four full builds seen. A newcomer hurts nobody for a second, so an attack test under load must wait longer than that. Chromium only.
+
 ## Open items
 
 - Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 65, 63, 49, 59 (0.44.0); Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63.
-- How long the climb from 90 to 100 takes is not measured.
+- How long the climb to each of the new levels takes in real play is not measured. By simulation the parts stay balanced at their new levels: at 15 and 30, choices of one class win 39 to 61 percent against each other. At 5 Auto turret wins 55 against 35 for Rocket boost,
+  and Scope 63 against 38 for Cloak (few duels, so a few points of noise).
 
 - Security, still open: anyone can send messages with the id of another player, and change their own health, place and speed; 40 invented players can fill the arena for others; the channel
   can be flooded until the free limits of Supabase are reached. Only a server that decides, or signed messages for the first, can solve these.
@@ -430,7 +437,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Final forms by simulation (0.35.0), against the same tank without the last step: Great bubble 68, Mark 71 (0.37.0), Fang 61, Icicle blast 58, Spinning saw 56,
   Twin turrets 55, Hydro boost 53, Stealth 49 percent (water and hiding are not simulated).
-- How long the climb from 40 to 65 takes is not measured. A knock out at 90 leaves level 45, at 65 level 32, so the element and the final form are lost.
+- How long the climb from 40 to 65 takes is not measured. A knock out at 100 leaves level 50 (final form kept), at 75 level 37 (element kept), at 50 level 25 (element lost).
 
 - Balance to watch (simulated duels, 0.29.0): choices of one class win 36 to 59 percent against each other. The Speed stat is still weakest.
 - 0.35.0 by simulation, at levels 40 and 65: choices of one class win 40 to 62 percent against each other. Speed is still the weakest stat for a Tank (24).

@@ -2,6 +2,14 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.45.0 (2026-12-23)
+
+- **New levels to evolve**: 5, 15, 30, 50, 75 and 100, instead of 10, 25, 40, 65, 90 and 100. The start is fast, and each step is longer than the one before.
+- Experience needed in total: first part 420 (was 1620), second part 3570 (was 9720), element 13920 (was 24570), final form 38220 (was 64320), master form 85470 (was 122820), awakened element 151470 (the same).
+- A knock out at level 100 leaves level 50, which now gives you four of the six stages back at once instead of three.
+- What a level costs, the stat points and the highest level did not change.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.44.0 (2026-12-23)
 
 - **Phoenix is new**: the wings are now ten real spines of molten stone. When an enemy comes close, all ten shoot out of the wings in a fan and set whoever they hit on fire. Your tank is then without wings, and the spines grow back one by one within 7 seconds.

@@ -1,5 +1,5 @@
 // Balance check: plays thousands of duels between builds, with the numbers the game really uses.
-// Run from the repository folder:  node tools/balance.js [duels per pair] [part of a title, such as "level 65"]
+// Run from the repository folder:  node tools/balance.js [duels per pair] [part of a title, such as "level 50"]
 //
 // The simulated players strafe, keep the distance their gun wants, lead their shots and miss like
 // people do. It compares builds with each other; it does not replace real players. Not simulated:
@@ -12,8 +12,8 @@ const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math })
 for (const file of ["classes.js", "parts.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf, seekReach, masters, awakenedFit } =
-  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit })", game);
+const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -402,26 +402,28 @@ function duel(buildA, buildB, skill) {
 // depends too much on how people move, so this tool gives no verdict on it.
 const even = (n) => ({ power: n, tempo: n, armor: n, speed: n });
 const partName = (cls, evo) => (formOf(classList[cls], evo).parts || []).map((id) => partList[id].name).join(" + ") || "No part";
+// Stat points a tank has at each evolution, about evenly spent (pointsAt in progress.js)
+const early = { power: 1, tempo: 1, armor: 0, speed: 0 };
 const groups = []; // { title, builds, rivals }: each build meets the others of its group, and every rival
 classList.forEach((c, cls) => {
   const make = (evo, ranks) => ({ cls, evo, ranks, name: partName(cls, evo) });
   const others = (list, ranks) => classList.flatMap((_, k) => (k === cls ? [] : list.map((evo) => ({ cls: k, evo, ranks }))));
   const first = [[0], [1]], second = [[0, 0], [0, 1], [1, 0], [1, 1]];
-  groups.push({ title: `${c.name}, level 10`, plain: make([], even(1)), builds: first.map((e) => make(e, even(1))), rivals: others(first, even(1)) });
-  groups.push({ title: `${c.name}, level 25`, plain: make([], even(3)), builds: second.map((e) => make(e, even(3))), rivals: others(second, even(3)) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[0]}`, plain: make([], early), builds: first.map((e) => make(e, early)), rivals: others(first, early) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[1]}`, plain: make([], even(2)), builds: second.map((e) => make(e, even(2))), rivals: others(second, even(2)) });
   // The four elements, each on the same middling build of its class
   const last = [0, 1, 2, 3].map((k) => [0, 1, k]);
-  groups.push({ title: `${c.name}, level 40`, plain: make([0, 1], even(5)), builds: last.map((e) => make(e, even(5))), rivals: others(last, even(5)) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[2]}`, plain: make([0, 1], even(4)), builds: last.map((e) => make(e, even(4))), rivals: others(last, even(4)) });
   // Final forms: each side against the other, and against itself without the last step
   const grown = [[0, 1, 2, 0], [1, 1, 2, 0]];
-  groups.push({ title: `${c.name}, level 65`, plain: null, builds: grown.map((e) => ({ ...make(e, even(5)), plain: make(e.slice(0, 3), even(5)) })), rivals: others(grown, even(5)) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[3]}`, plain: null, builds: grown.map((e) => ({ ...make(e, even(5)), plain: make(e.slice(0, 3), even(5)) })), rivals: others(grown, even(5)) });
   // Master forms: each against the other, and against itself without it. More than two tanks, shapes and experience are not
   // simulated, so Railgun, Ricochet and most of Gravity well do not count here
   const mastered = second.map(([a, z]) => [a, z, 2, 0, 0]);
-  groups.push({ title: `${c.name}, level 90`, plain: null, builds: mastered.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[4]].name, plain: make(e.slice(0, 4), even(5)) })), rivals: others(mastered, even(5)) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[4]}`, plain: null, builds: mastered.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[4]].name, plain: make(e.slice(0, 4), even(5)) })), rivals: others(mastered, even(5)) });
   // Awakened elements: the same, on one build of each class without a choice that changes much
   const awake = [0, 1, 2, 3].map((k) => [0, 1, k, 0, 0, 0]);
-  groups.push({ title: `${c.name}, level 100`, plain: null, builds: awake.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[5]].name, plain: make(e.slice(0, 5), even(5)) })), rivals: others(awake, even(5)) });
+  groups.push({ title: `${c.name}, level ${EVOLVE_AT[5]}`, plain: null, builds: awake.map((e) => ({ ...make(e, even(5)), name: partList[formOf(c, e).parts[5]].name, plain: make(e.slice(0, 5), even(5)) })), rivals: others(awake, even(5)) });
   groups.push({ title: `${c.name}, six points in one stat`, plain: make([], {}),
     builds: statList.map((s) => ({ cls, evo: [], ranks: { [s.id]: 6 }, name: s.name })),
     rivals: classList.flatMap((_, k) => (k === cls ? [] : [{ cls: k, evo: [], ranks: { power: 2, tempo: 2, armor: 1, speed: 1 } }])) });

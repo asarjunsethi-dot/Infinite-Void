@@ -1,4 +1,4 @@
-// Awakened elements at level 100: what the element of level 40 grows into. Each is a real piece of the tank with a skill
+// Awakened elements, the sixth evolution: what the element grows into. Each is a real piece of the tank with a skill
 // that works by itself, without a key:
 //   phoenix   (fire)   wings of ten molten spines: they shoot out at who comes close, burn and grow back
 //   glacier   (water)  plates of ice around the hull: they take damage first, and each one that breaks chills who is near
