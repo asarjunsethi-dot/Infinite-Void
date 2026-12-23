@@ -1,6 +1,6 @@
 // Awakened elements at level 100: what the element of level 40 grows into. Each is a real piece of the tank with a skill
 // that works by itself, without a key:
-//   phoenix   (fire)   wings of molten stone: a knock out becomes a blast of fire, once a minute
+//   phoenix   (fire)   wings of molten stone: a knock out becomes a blast of fire, once a minute (Shotgun: two)
 //   glacier   (water)  plates of ice around the hull: they take damage first, and each one that breaks chills who is near
 //   colossus  (earth)  boulders circling the tank: they throw themselves at enemies and split
 //   tempest   (air)    turbines on the corners: shots of others bend away from the tank
@@ -21,15 +21,15 @@ freshAwakened();
 // ---------- Messages ----------
 // All travel as a burst (evolve.js). For each kind: how often it may come per second, and how many at once
 const awakenedPace = {
-  phoenix: [1 / (partList.phoenix.rise.wait * 0.6), 1],
-  glacier: [1 / (partList.glacier.plates.wait * 0.6), partList.glacier.plates.count],
-  colossus: [1 / (partList.colossus.boulders.wait * 0.6), partList.colossus.boulders.count],
+  phoenix: (r) => [1 / (riseWait(classOf(r)) * 0.6), 1],
+  glacier: () => [1 / (partList.glacier.plates.wait * 0.6), partList.glacier.plates.count],
+  colossus: () => [1 / (partList.colossus.boulders.wait * 0.6), partList.colossus.boulders.count],
 };
 function sendAwakened(id, more) {
   net.send("burst", { id: net.id, k: burstKinds.indexOf(id), x: Math.round(player.x), y: Math.round(player.y), ...more });
 }
 function receiveAwakened(r, id, d) {
-  if (!hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 250 || !allowed(r.id, id, ...awakenedPace[id])) return;
+  if (!hasPart(r, id) || !Number.isFinite(d.x) || !Number.isFinite(d.y) || Math.hypot(d.x - r.x, d.y - r.y) > 250 || !allowed(r.id, id, ...awakenedPace[id](r))) return;
   const at = { x: within(d.x, -HALF, HALF), y: within(d.y, -HALF, HALF) }, gain = mostGain("damage"), stone = partList.colossus.boulders.damage * fitAwake(r, "colossus");
   if (id === "phoenix") rise(r, at.x, at.y, limited(d.m, partList.phoenix.rise.damage, partList.phoenix.rise.damage * gain));
   if (id === "glacier") breakPlate(r, at.x, at.y);
@@ -41,7 +41,7 @@ function receiveAwakened(r, id, d) {
 function riseAgain() {
   const k = awakenedPart(player, "phoenix")?.rise;
   if (!k || time < own.riseAt) return false;
-  own.riseAt = time + k.wait;
+  own.riseAt = time + riseWait(classOf(player));
   player.ward = 0;
   player.hp = Math.round(tune.health * k.health * fitAwake(player, "phoenix"));
   // Nothing that was already at work ends the new life at once
@@ -184,7 +184,7 @@ function bendShot(p, step) {
 function updateAwakened(dt) {
   gatherStorms();
   if (player.dead || player.evo.length < 6) return;
-  if (hasPart(player, "phoenix")) player.ward = Math.max(0, Math.min(1, 1 - (own.riseAt - time) / partList.phoenix.rise.wait));
+  if (hasPart(player, "phoenix")) player.ward = Math.max(0, Math.min(1, 1 - (own.riseAt - time) / riseWait(classOf(player))));
   if (hasPart(player, "glacier")) growIce(dt);
   if (hasPart(player, "colossus")) updateBoulders();
 }

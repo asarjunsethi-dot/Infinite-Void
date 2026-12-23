@@ -48,6 +48,7 @@ const classList = [
     damage: 8, pellets: 6, rate: 0.72, pellet: 900, range: 310,
     cone: 0.15, spread: 0, zoom: 1, look: 70, kick: 15, push: 16, slide: 11, settle: 6.5,
     fit: { water: 1.2, phoenix: 0.4, glacier: 1.15, colossus: 1.1 },
+    rest: { phoenix: 2 }, // times the wait of an awakened element: a second life swallows a whole volley here
     size: 34, turret: [17, 28], posts: false, muzzle: 25, streak: 45, bore: 4.5,
     barrels: [{ from: 8, len: 17, wide: 9, side: -6.5 }, { from: 8, len: 17, wide: 9, side: 6.5 }],
   },

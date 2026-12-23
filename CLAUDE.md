@@ -401,7 +401,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   the headers and the fingerprint. 0.42.1: the same seed and walk before and after at 2560 by 1440 with the processor slowed twice (worst frame 258 to 46 ms, 3217 to 912 pictures painted), without a graphics
   card; not measured on the computer of the user. Emulated phone, songs, a forced crash. Not tested: the headers on Vercel itself, bad connections with long gaps, Safari, a real phone. The settings of Supabase were not looked at.
 
-- 2026-12-23 (0.43.0): two players in local mode: 22 checks of the four forms (returning once a minute, plates first, frost, boulders by themselves, 49 of 49 shots hit without Tempest and 35 with it, the same at 20 and
+- 2026-12-23 (0.43.0): two players in local mode: 22 checks of the four forms (returning once a minute, every two minutes with a Shotgun, plates first, frost, boulders by themselves, 49 of 49 shots hit without Tempest and 35 with it, the same at 20 and
   240 frames, forged messages, the climb to 100). All 64 builds at level 100 firing while a second player watches. Boulders, frost and the blast on bots. The four forms picked by mouse and emulated touch. The tree at 14 mouse
   and 12 touch sizes with and without tester tools. Real server (test channel, two browsers, with the headers): all four forms seen, Phoenix, Glacier and Colossus felt by the other. Painting one tank took 0.3 ms more
   on average without a graphics card (1.4 to 1.7). Chromium only, no real phone or Safari. Sound checked to run, not listened to.
@@ -410,6 +410,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 74, 70, 74, 90; Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63. Phoenix on a Shotgun is too strong in
   a duel of equals. Less health or a weaker blast changes nothing (88 to 90 in four versions), because it swallows one whole volley; so only a price elsewhere would (inferred, not tried).
+  The user chose a longer wait instead (`rest` in `classes.js`: 120 seconds, the others 60). It makes the second life rarer, but a single duel stays the same.
 - How long the climb from 90 to 100 takes is not measured.
 
 - Security, still open: anyone can send messages with the id of another player, and change their own health, place and speed; 40 invented players can fill the arena for others; the channel

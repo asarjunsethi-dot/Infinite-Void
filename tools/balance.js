@@ -12,8 +12,8 @@ const game = vm.createContext({ player: { cls: 0, evo: [], dead: true }, Math })
 for (const file of ["classes.js", "parts.js", "progress.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), game, { filename: file });
 }
-const { classList, partList, statList, formOf, seekReach, masters, awakenedFit } =
-  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit })", game);
+const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, riseWait } =
+  vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, riseWait })", game);
 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
@@ -75,7 +75,7 @@ function hurt(e, amount, now, foe, through) {
   e.hurtAt = now;
   if (e.hp <= 0 && e.has("phoenix") && now >= e.riseAt) { // as riseAgain in awaken.js
     const k = partList.phoenix.rise, far = Math.max(0, Math.hypot(foe.x - e.x, foe.y - e.y) - foe.c.radius);
-    e.riseAt = now + k.wait;
+    e.riseAt = now + riseWait(e.c);
     e.hp = e.t.health * k.health * awakenedFit(e.c, "phoenix");
     e.safeTill = now + e.t.rate / 2; // the short shield ends with the next shot
     e.venom = [];

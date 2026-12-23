@@ -135,7 +135,7 @@ const partList = {
     push: 16, part: 0.56 }, // push: units for each pellet that hits. part: takes the place of the one of Second volley
 
   // Awakened elements at level 100. The element stays and grows a body of its own, with a skill that works by itself (awaken.js)
-  phoenix: { name: "Phoenix", line: "Molten wings bring you back once a minute, in a blast of fire", cost: "",
+  phoenix: { name: "Phoenix", line: "Molten wings bring you back in a blast of fire, then must glow again", cost: "",
     rise: { wait: 60, health: 0.15, damage: 12, size: 150 } }, // health: the part of it that you come back with
   glacier: { name: "Glacier", line: "Four plates of ice take damage first, and freeze who is near as they break", cost: "",
     plates: { count: 4, part: 0.035, wait: 5, size: 160, frost: 0.34 } }, // part: of full health, that one plate takes. wait: seconds to grow one. frost: 1 is frozen
@@ -189,6 +189,7 @@ function formOf(c, evo) {
 }
 // How strongly an awakened element works in the hands of a class (`fit` in classes.js)
 const awakenedFit = (c, id) => c.fit?.[id] ?? 1;
+const riseWait = (c) => partList.phoenix.rise.wait * (c.rest?.phoenix ?? 1);
 const hasPart = (e, id) => !!classOf(e).parts?.includes(id);
 // The master form of a second part when this tank has it, and numbers that it may replace
 const masterOf = (e, id) => (hasPart(e, masters[id]) ? partList[masters[id]] : null);
