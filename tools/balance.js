@@ -210,11 +210,9 @@ function shipAttack(e, o, d, angle, now, shoot) {
     if (!q.done.hit && (q.stuck || (q.fits ? q.fits() : away < q.size + o.c.radius))) {
       q.done.hit = true;
       hurt(o, q.damage * lessLater(q.met), now, e);
-      if (q.throws) { // it tires, as throwAway in strikes.js
-        const worn = Math.max(0, (o.thrown || 0) - (now - (o.thrownAt || 0)) * 70), units = q.throws * Math.max(0.3, 1 - worn / 300);
-        o.thrown = worn + units; o.thrownAt = now;
-        const x = (o.x - e.x) / d, y = (o.y - e.y) / d;
-        o.x = clamp(o.x + x * units, -ARENA, ARENA); o.y = clamp(o.y + y * units, -ARENA, ARENA);
+      if (q.throws) {
+        const [x, y] = q.way ? q.way() : q.x === e.x ? [(o.x - e.x) / d, (o.y - e.y) / d] : [(o.x - q.x) / away, (o.y - q.y) / away];
+        throwAway(o, x, y, q.throws, now);
       }
     }
     return false;
@@ -227,6 +225,21 @@ function shipAttack(e, o, d, angle, now, shoot) {
   }
 }
 
+// How fast the attack of a ship reaches somebody, for leading the aim. Pieces start fast and slow down (easeOut in strikes.js)
+function strikePace({ c, ship: { strike: k } }) {
+  if (k?.kind === "wave") return (c.range - 40) / k.time;
+  if (k?.kind === "boulder") return 1.5 * (c.range - 46) / k.time;
+  if (k?.kind === "swarm") return 1.9 * c.range / k.time;
+  if (k?.kind === "cluster") return 1.9 * c.range / k.fly;
+  return c.pellet;
+}
+// Thrown at once, and tired by it, as throwAway in strikes.js
+function throwAway(o, dx, dy, units, now) {
+  const worn = Math.max(0, (o.thrown || 0) - (now - (o.thrownAt || 0)) * 70), far = units * Math.max(0.3, 1 - worn / 300);
+  o.thrown = worn + far;
+  o.thrownAt = now;
+  o.x = clamp(o.x + dx * far, -ARENA, ARENA); o.y = clamp(o.y + dy * far, -ARENA, ARENA);
+}
 // The attacks of strikes.js, as things that happen at a time and a place. Charges are always full
 function shipStrike(e, o, d, angle, now, shoot, k) {
   const dx = Math.cos(angle), dy = Math.sin(angle), damage = e.t.damage, x0 = e.x, y0 = e.y, range = e.c.range;
@@ -236,15 +249,17 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
   const inFan = (cone) => () => { const { along, aside, far } = from(); return far < range + o.c.radius && Math.abs(Math.atan2(aside, along)) < cone + Math.asin(Math.min(1, o.c.radius / far)); };
   const met = { count: 0, full: k.full };
   const add = (after, q) => e.slabs.push({ at: now + after, x: x0, y: y0, damage, done: {}, met, ...q });
-  if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost }, 46);
-  if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: range / k.time, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
+  if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost, throws: k.throws }, 46);
+  if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: 1.9 * range / k.time, throws: k.throws, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
   if (k.kind === "cluster") for (let i = 0; i < e.c.pellets; i++) {
     const a = angle + (random() * 2 - 1) * k.cone, far = range * (0.5 + 0.5 * random()), x = o.x - x0, y = o.y - y0, along = x * Math.cos(a) + y * Math.sin(a);
     add(k.fuse + i * k.apart, { x: x0 + Math.cos(a) * far, y: y0 + Math.sin(a) * far, size: k.size, stuck: along > 0 && along < far + o.c.radius && Math.abs(x * Math.sin(a) - y * Math.cos(a)) < o.c.radius + 5 });
   }
   if (k.kind === "wave" || k.kind === "boulder") {
+    // The rock throws to its side, the water along its way
+    const way = () => { if (k.kind === "wave") return [dx, dy]; const m = (o.y - y0) * dx - (o.x - x0) * dy < 0 ? -1 : 1; return [dx * 0.5 - dy * m * 0.87, dy * 0.5 + dx * m * 0.87]; };
     const wide = k.kind === "wave" ? k.half : k.wide * 0.8, done = {};
-    for (let i = 0; i <= 14; i++) { const far = 45 + (range - 45) * i / 14; add(k.time * i / 14, { done, throws: k.throws || (1 - i / 14) * 200, fits: () => { const { along, aside } = from(); return aside < wide + o.c.radius && Math.abs(along - far) < 26 + o.c.radius; } }); }
+    for (let i = 0; i <= 14; i++) { const far = 45 + (range - 45) * i / 14; add(k.time * (k.kind === "wave" ? i / 14 : 1 - (1 - i / 14) ** (1 / 1.7)), { done, way, throws: k.throws || (1 - i / 14) * 200, fits: () => { const { along, aside } = from(); return aside < wide + o.c.radius && Math.abs(along - far) < 26 + o.c.radius; } }); }
   }
   if (k.kind === "obelisk") add(k.wait, { x: x0 + dx * d + o.vx * 0.3, y: y0 + dy * d + o.vy * 0.3, size: k.size, throws: k.throws }); // people lead a little over half of the way
   if (k.kind === "clap") add(k.wait + k.time * d / range * 0.6, { throws: k.throws, fits: inFan(k.cone) });
@@ -295,7 +310,7 @@ function duel(buildA, buildB, skill) {
       // A frozen tank is much easier to hit than one that strafes. How much is an assumption, not a measurement
       const off = now > o.stunTill && (now < o.heldTill - partList.water.freeze.hold + s.delay || now > o.heldTill) ? e.off : e.off * 0.4;
       if (now - e.shotAt > 0.22) e.spread = Math.max(0, e.spread - 3.5 * DT);
-      if (e.ship) shipAttack(e, o, d, lead(e.c.pellet, s.delay) + off, now, shoot);
+      if (e.ship) shipAttack(e, o, d, lead(strikePace(e), s.delay) + off, now, shoot);
       else e.fire -= DT;
       if (!e.ship && e.fire <= 0 && d < e.t.range + o.c.radius) {
         e.fire += e.t.rate * (now < e.numbTill ? 1.25 : 1); e.fire = Math.max(e.fire, 0);
@@ -471,6 +486,7 @@ function duel(buildA, buildB, skill) {
       const caught = !hit && o.has("bigdome") && o.guard > 0.02 && !p.from.has("pierce") && Math.hypot(p.x - o.x, p.y - o.y) < partList.bigdome.dome && Math.abs((o.x - p.x) * p.dy - (o.y - p.y) * p.dx) > o.c.radius + PELLET;
       if (caught) { const before = o.hp; hurt(o, p.damage, now, p.from); o.hp = before; shots.splice(i, 1); continue; }
       if (hit) land(p, o, now, shots);
+      if (hit && p.throws) throwAway(o, p.dx, p.dy, p.throws, now);
       if (hit && p.chills) addFrost(o, p.damage * p.chills / (o.t.health * partList.water.freeze.need), now);
       else if (over && p.splash) {
         const far = Math.hypot(o.x - p.x, o.y - p.y) - o.c.radius;
@@ -527,6 +543,9 @@ const younger = classList.flatMap((_, cls) => [[0, 0], [0, 1], [1, 0], [1, 1]].m
 for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) {
   classList.forEach((c, cls) => groups.push({ title: `Ships of a ${c.name}, their level ${level}`, plain: null, builds: shipList.map((s, ship) => ({ cls, ship, ranks, name: s.arms[cls].attack, plain: full })), rivals: level > 1 ? young : younger }));
 }
+// All sixteen against each other, and against full tanks
+for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) groups.push({ title: `Sixteen ships, their level ${level}`, plain: null, rivals: level > 1 ? young : younger,
+  builds: classList.flatMap((_, cls) => shipList.map((s, ship) => ({ cls, ship, ranks, name: s.arms[cls].attack, plain: full }))) });
 if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));
 

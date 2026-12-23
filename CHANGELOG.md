@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.48.1 (2026-12-23)
+
+- **Weak ship attacks are stronger**: Obelisk rises sooner, wider and more often. Comet hits harder and charges again sooner. Cluster goes off sooner, wider, harder and more often. Rift and Water pump hurt slightly more.
+- Boulder, Bubble burst and Shrapnel hurt slightly less.
+- The simulation of duels now aims slow attacks ahead of a moving target and throws people as the game does. Some figures given with 0.48.0 were wrong because it did not.
+- Players with an old tab must reload to meet the others (new channel).
+
 ## 0.48.0 (2026-12-23)
 
 - **Ascension, second step: every class now has its own attack on every ship**, sixteen in all. The class you were as a tank decides the attack, your element decides the ship.
