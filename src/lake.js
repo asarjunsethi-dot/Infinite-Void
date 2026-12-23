@@ -13,7 +13,8 @@ const inLake = (x, y, pad = 0) => {
   const d = Math.hypot(x, y);
   return d < lake.radius + 52 + pad && d < shoreAt(Math.atan2(y, x)) + pad;
 };
-const wading = (e) => !e.flying && inLake(e.x, e.y, -10);
+const wading = (e) => !e.flying && e.ship == null && // ships float above it
+  inLake(e.x, e.y, -10);
 const wade = (e) => (wading(e) && !hasPart(e, "hydro") ? lake.slow : 1);
 
 const shore = Array.from({ length: 96 }, (_, i) => {

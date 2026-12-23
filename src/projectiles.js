@@ -10,6 +10,7 @@ const shot = {
 let fireTimer = 0;
 
 function updateShooting(dt) {
+  if (player.ship !== null) { updateShipFire(dt); return; } // ascend.js
   fireTimer -= dt;
   // Clicking and holding share one fire rate. A click during the cooldown is remembered and
   // fires as soon as it can, and a click shorter than one frame still counts.

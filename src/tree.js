@@ -131,6 +131,20 @@ function toggleTree(open = !input.help) {
 
 el("treePad").addEventListener("click", (e) => { e.currentTarget.blur(); toggleTree(); });
 
+// A ship has no parts to choose. The page shows what it is and how it fights
+function showShip() {
+  const s = shipOf(player);
+  set("treeState", "ship" + s.id, () => {
+    const [line, cost] = el("treeNote").children;
+    line.textContent = `${s.name}. ${s.attack}: ${s.line[0].toLowerCase()}${s.line.slice(1)}`;
+    cost.textContent = "";
+    el("treePick").classList.add("idle");
+    shown.delete("treeNote"); // written again for the next tank
+  });
+  setClass("dock", "tight", false);
+  paintTankOn(treePicture, shipModel(player.ship, calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5), paintOf(net), treePicture.clientHeight / 124, 14, 1);
+}
+
 function updateTree() {
   if (player.dead) input.help = false;
   setClass("tree", "open", input.help);
@@ -139,6 +153,8 @@ function updateTree() {
   set("treePadOpen", input.help, (v) => el("treePad").setAttribute("aria-expanded", v));
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
   if (!input.help) { treePreview = null; return; }
+  setClass("tree", "ship", player.ship !== null);
+  if (player.ship !== null) { showShip(); return; }
   const id = classOf(player).id;
   const partAt = (path) => partList[nextParts(id, path.slice(0, -1))[path.at(-1)]];
   set("treeState", [id, player.evo, isTester(), !!pendingEvolution()].join("/"), () => {

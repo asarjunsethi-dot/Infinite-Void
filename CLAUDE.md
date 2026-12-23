@@ -47,6 +47,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/evolve.js` | Evolution in a fight: `evolve(choice)`, what every part does each frame, `landed` and `hitDamage` (what a shot does when it hits), trails, bursts, mines, fields, their messages |
 | `src/masters.js` | Master forms (level 75): `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
+| `src/ships.js` | The four ships: `shipList` (numbers), `shipOf`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names) |
+| `src/ascend.js` | Ascending (`canAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -59,7 +61,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
-| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
+| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, ships on the title (`chooseShip`, `showFleet`), customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
@@ -103,6 +105,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Class numbers are the values with no points spent; ranks multiply them. `statList` in `progress.js` holds what each point adds
 - Evolutions at levels 5, 15, 30, 50, 75, 100 (`EVOLVE_AT` in `parts.js`)
+- Highest level: 150 for a tank, 100 for a ship (`topLevel`). Every level after 100 costs 1500.
 - Level cost 30 + 30 per level. In total to level 5: 420, 15: 3570, 30: 13920, 50: 38220, 75: 85470, 100: 151470
 - Recoil (class `push`, `kick`, `slide`, `settle`): a shot shoves 18 units (Sniper), 16 (Shotgun), 2.5 (Normal), 1 (Tank)
 - A bot that never misses needs 6.1 minutes to level 30; 40 is not measured
@@ -127,18 +130,25 @@ Current version: see the top entry of `CHANGELOG.md`.
   always 0. The user asked for "new elemental physical powerups", "passive skills" and level 100; the four forms, their names and the rule that the element grows are my reading.
 - Not built, only if the user asks: named combo bonuses.
 - Evolutions and major skills change the body; plain stat points stay invisible.
-- Limits: level cap 100, 6 ranks per stat, and each path carries a built in weakness.
+- Limits: level cap 100 (150 since 0.47.0), 6 ranks per stat, and each path carries a built in weakness.
 - Knocked out: half the level and points to spend again, or Home and level 1. The user first chose a full
   tree on Tab, then asked for minimal tiles that appear only with a point to spend, then (0.23.0) for the evolution tree on Tab.
 - The user plays and corrects each stage before the next begins.
 
-## Ascension plan (asked by the user on 2026-12-23, NOT built: the user wants to approve the designs first)
+## Ascension (asked by the user on 2026-12-23, designs approved, built in three steps)
 
+- **Step one is built (0.47.0)**: the climb to 150, ascending, four ships, the white circle, the four attacks of a Normal for every class. **Step two**: the other twelve attacks (the class decides; `player.cls` is kept on a ship for this).
+  **Step three**: the skill tree with sixteen skills, and the circle that fills as the last skill charges (now always full). Each step waits until the user has played the one before.
+- `player.ship` is a place in `shipList` or null. `classOf` returns its `form`, so stats, limits and health follow by themselves. Never test it with `!e.ship`: Fire is 0. `evo` is empty on a ship.
+- Approved: permanent, saved in the browser (`profile.ships`), and 1500 experience for every level after 100.
 - Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
   and a new skill tree with four skills that follow class and element.
+- Streams (Sunbeam, Water pump) travel in the state (`o` ship, `p` on or charge, `pm` strength), so a lost message costs nothing. Rift and Thunder are one `cast` each. For Thunder the shooter names who was struck, because nothing flies that could
+  be seen coming; the others only believe what is possible (reach, direction, pace).
+- My choices: ships float over the lake without slowing; stats multiply, so a new ship is only as strong as a tank of level 15, not 30 as planned: at 30 it would beat full tanks almost always by its level 40. `strengthOf` turns a ship's level into
+  that of a tank for the pay of a knock out. The card waits until all points are spent, because it shares its place with the tiles.
 - The designs are in `design/ascension.html` (moving previews of the 4 ships, 16 attacks and the skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
-- My proposals, not yet approved: 1500 experience for every level after 100; ascending is a button at 150; skills at 5, 15, 30, 60, all without keys; ships climb to 100; a new ship equals a tank of about level 30; knocked out keeps
-  the ship; ascending is saved in the browser for good.
+- For step three: skills at 5, 15, 30, 60, all without keys.
 - Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs of rock), Air Zephyr (Thunder, one forked bolt). The user asked for better
   lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
 - Asked next: the water ends round, no cracks in the floor for Rift, far richer pictures for Corona, Daybreak and the like (all skills of 30 and 60 were redrawn), and real parts on the ship for the class skill:
@@ -296,7 +306,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-17`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-18`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -441,7 +451,15 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.46.0): local mode: which target is chosen in 17 situations (mouse and touch), fights with two real bots, the enemy aimed at further away than one behind the tank: Phoenix, Colossus, turrets and drones all hurt the one aimed at. All 64 builds, two players,
   bots, tester tools by mouse and emulated touch, the tree at 14 mouse and 12 touch sizes. Real server (test channel, two browsers): all four awakened forms. Chromium only, no real phone or Safari.
 
+- 2026-12-23 (0.47.0): local mode, two players: the climb 149 to 150, both presses, what the other sees, a ship to 100, knocked out, respawn, home, title, reload; all four attacks hurt and both agree; damage and push the same at 20, 60 and 240 frames; walls; 200 forged
+  casts at once, strange ships, an endless beam, a tank that casts; tap and stick on an emulated phone; title, card and tree at 6 mouse and 6 touch sizes; the tree of tanks at 14 mouse and 12 touch sizes with and without tester tools; 64 tank builds, awakened forms, bots, targets again. Real server (test channel,
+  two browsers, with the headers): all four ships. Eight ships that all attack cost 20 ms per frame without a graphics card, eight full tanks 18. Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
+
+- Ships by simulation (`node tools/balance.js 80 Ships`), Seraph, Leviathan, Monolith, Zephyr. New ships against tanks of level 15: 53, 48, 71, 65. Level 40 against full tanks: 36, 41, 33, 48. Level 100: 55, 58, 43, 61. Without the skills of step three, which will need lower numbers here.
+  How well people follow a target with a beam is an assumption.
+- A knock out just before 150 costs half the level, about 142000 experience at 149. Not measured how often that happens; softening it from level 100 on was proposed to the user.
 
 - Awakened elements by simulation, against the same tank without them (Normal, Tank, Sniper, Shotgun): Phoenix 65, 63, 49, 59 (0.44.0); Glacier 72, 78, 49, 70; Colossus 66, 70, 52, 65; Tempest 62, 71, 63, 63.
 - How long the climb to each of the new levels takes in real play is not measured. By simulation the parts stay balanced at their new levels: at 15 and 30, choices of one class win 39 to 61 percent against each other. At 5 Auto turret wins 55 against 35 for Rocket boost,

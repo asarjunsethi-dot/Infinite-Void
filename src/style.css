@@ -150,6 +150,9 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #treePad) { display: none;
 #tree button.trail:not(.on) { color: #fff; }
 #tree button.aside { opacity: 0.4; }
 .testing #tree button:not(.on):hover { color: #fff; }
+/* A ship has nothing to choose there */
+#tree.ship > div > :not(#treeInfo, #testClasses) { display: none; }
+#tree.ship canvas { width: 260px; height: min(220px, 34vh); }
 /* The open tree puts away what would stand in its way. Your health stays */
 #tree.open ~ #dock :is(#messages, #points, #state, #rookie) { display: none; }
 #tree.open ~ #dock.tight #vitals { visibility: hidden; } /* set in tree.js */
@@ -158,7 +161,7 @@ body:has(#tree.open) :is(#fps, #board) { visibility: hidden; }
 #treeNote em:not(:empty) { margin-left: 10px; font-style: normal; color: var(--red); }
 /* A row of classes, for the tester only (test.js) */
 body:not(.testing) #testClasses { display: none; }
-#testClasses { grid-column: span 4; justify-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
+#testClasses { grid-column: span 4; justify-self: stretch; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); /* tanks, then ships */ margin-bottom: 8px; }
 #testClasses button { font-size: 13px; line-height: 24px; }
 #testClasses [aria-pressed="true"] { color: var(--gold); }
 .wires { grid-column: span 4; justify-self: stretch; position: relative; height: 24px; margin: 2px 0; }
@@ -204,6 +207,9 @@ body:has(dialog[open]) #title.open { opacity: 0; } /* a window stands alone over
 .class { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; opacity: 0.55; transition: opacity 0.15s; }
 .class:hover { opacity: 0.85; }
 .class:has(:checked) { opacity: 1; }
+#classes.fleet span { font-size: 13px; }
+.class:has(:disabled) { opacity: 0.22; cursor: default; } /* a ship not earned yet */
+.class input:disabled { cursor: default; }
 .class span::after { content: ""; display: block; width: 4px; height: 4px; margin: 5px auto 0; border-radius: 50%; }
 .class:has(:checked) span::after { background: var(--gold); }
 .class:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 16px; }
@@ -407,3 +413,5 @@ button.row, label.row { cursor: pointer; }
 body:not(.tester) .testerOnly { display: none; }
 /* Whoever asks their system for less transparency gets none */
 @media (prefers-reduced-transparency: reduce) { :root { --pane: #14171e; --frost: none; --veil: none; --titleShade: #07080b; --downShade: rgba(7, 8, 11, 0.9); --treeShade: #07080b; } }
+/* Eight names of the tester do not fit side by side there */
+@media (max-width: 600px) { #testClasses { grid-template-columns: repeat(4, minmax(0, 1fr)); } .testing #testClasses button { min-height: 22px; padding: 0 2px; line-height: 20px; } }

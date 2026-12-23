@@ -200,6 +200,7 @@ function respawn(fresh) {
   player.lastHurt = -10;
   player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = player.stunUntil = player.stunSafe = player.deepUntil = player.dragUntil = 0;
   player.pushX = player.pushY = 0;
+  freshShip(player);
   releaseInput(); // a button still held must not break the new shield
   camera.x = player.x;
   camera.y = player.y;
@@ -408,7 +409,7 @@ function drawNames(list) {
   nameBoxes = [];
   for (const e of [...list].sort((p, q) => q.y - p.y || (p.id < q.id ? -1 : 1))) {
     const text = (e.name || "Player") + (e.level ? ` · ${e.level}` : ""), half = widthOf(text, size) / 2;
-    const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT);
+    const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT + (e.ship == null ? 0 : 18)); // ships float
     const signs = marks.has(e.id) || icedNow(e) || frostOf(e) > 0.03 ? 24 : 0; // room for what stands above a name
     const box = { x0: x - half - 3, x1: x + half + 3, y0: y - size - signs, y1: y + size * 0.25 };
     for (let i = 0, other; i < 12 && (other = nameBoxes.find((b) => overlaps(box, b))); i++) {

@@ -415,7 +415,7 @@ function drawFootprint(x, y, angle, outline) {
 }
 
 const GROW = 0.32; // seconds a tank takes to arrive
-const LAYER = 136; // side of the scratch canvas for see-through blocks
+const LAYER = 136, WIDE_LAYER = 190; // side of the scratch canvas for see-through blocks
 const layer = document.createElement("canvas").getContext("2d");
 
 // Draws any player block: you or someone else. colors: { top, side }
@@ -436,8 +436,8 @@ function drawBlock(p, colors, alpha) {
   // See-through blocks are painted solid on a scratch canvas first, so overlapping faces do not show
   const dpr = view.dpr * view.scale;
   const main = ctx;
-  const left = p.x - LAYER / 2, up = Y(p.y) - LAYER / 2;
-  const side = Math.ceil(LAYER * dpr);
+  const span = p.ship == null ? LAYER : WIDE_LAYER, left = p.x - span / 2, up = Y(p.y) - span / 2;
+  const side = Math.ceil(span * dpr);
   if (layer.canvas.width !== side) layer.canvas.width = layer.canvas.height = side;
   layer.setTransform(1, 0, 0, 1, 0, 0);
   layer.clearRect(0, 0, side, side);
@@ -446,7 +446,7 @@ function drawBlock(p, colors, alpha) {
   paintBlock(p, colors);
   ctx = main;
   ctx.globalAlpha = alpha;
-  ctx.drawImage(layer.canvas, left, up, LAYER, LAYER);
+  ctx.drawImage(layer.canvas, left, up, side / dpr, side / dpr);
   ctx.globalAlpha = 1;
 }
 
@@ -512,10 +512,12 @@ function tick(now) {
   updateProjectiles(dt);
   updateShapes(dt);
   updateParts(dt);
+  updateShips(dt);
   updateNet(dt);
   updateBots(dt);
   gather(); // bots may have come and gone
   growUp();
+  updateAscension();
   const movers = everyone();
   updateBushes(dt, movers);
   updateCamera(dt);
@@ -548,6 +550,7 @@ function tick(now) {
   drawTrails();
   drawHealingFloor();
   drawMasterFloor();
+  drawShipFloor();
 
   // Things that stand on the floor are drawn back to front so grass can cover the player
   const items = collectGrass();
@@ -564,10 +567,12 @@ function tick(now) {
   }
   for (const m of mines) if (nearCamera(m.x, m.y, 30)) items.push({ y: m.y, draw: () => drawMine(m) });
   for (const c of eruptions) items.push({ y: c.y, draw: () => drawEruption(c) });
+  riftItems(items);
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawHealingSigns();
   drawMasterSky();
+  drawShipSky();
   drawImpacts();
   drawShells();
   drawMark();

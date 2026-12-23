@@ -10,6 +10,7 @@ function testBuild(cls, evo) {
   const need = evo.length ? EVOLVE_AT[evo.length - 1] : 1;
   if (build.level < need) { build.points += pointsAt(need) - pointsAt(build.level); build.level = need; build.xp = 0; }
   resetParts();
+  player.ship = null;
   player.cls = cls;
   player.evo = evo;
   applyBuild();
@@ -28,9 +29,30 @@ const testClasses = classList.map((c, i) => {
   return button;
 });
 
+// And the ships, with a new one's level when yours is too high for a ship
+function testShip(i) {
+  if (build.level > MAX_LEVEL) build.level = MAX_LEVEL;
+  resetParts();
+  player.ship = i;
+  freshShip(player);
+  applyBuild();
+  player.hp = tune.health;
+  showAscent(player);
+  sendStateNow();
+}
+const testShips = shipList.map((s, i) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = s.name;
+  button.tabIndex = -1;
+  button.addEventListener("click", () => { testShip(i); button.blur(); });
+  el("testClasses").append(button);
+  return button;
+});
+
 function updateTest() {
   set("testerName", testerName(), (on) => document.body.classList.toggle("tester", on));
   const on = isTester() && phase === "play";
   set("testing", on, () => document.body.classList.toggle("testing", on));
-  if (on) set("testClass", player.cls, (v) => testClasses.forEach((b, i) => b.setAttribute("aria-pressed", String(i === v))));
+  if (on) set("testClass", player.ship === null ? player.cls : 4 + player.ship, (v) => [...testClasses, ...testShips].forEach((b, i) => b.setAttribute("aria-pressed", String(i === v))));
 }

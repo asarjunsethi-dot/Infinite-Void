@@ -13,9 +13,10 @@ const gainOf = (e) => (e === player ? powerGain() : 1 + (mostGain("damage") - 1)
 
 // ---------- Choosing ----------
 // The next evolution you may pick, or null
-const pendingEvolution = () => (build.level >= EVOLVE_AT[player.evo.length] ? nextParts(classOf(player).id, player.evo) : null);
+const pendingEvolution = () => (player.ship === null && build.level >= EVOLVE_AT[player.evo.length] ? nextParts(classOf(player).id, player.evo) : null);
 
 function evolve(choice) {
+  if (choice === 0 && canAscend()) askAscend();
   if (!pendingEvolution()?.[choice] || player.dead) return false;
   player.evo = [...player.evo, choice];
   player.guard = 1;

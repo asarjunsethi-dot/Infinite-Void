@@ -172,6 +172,7 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
 
 function paintBlock(p, colors) {
   if (p.model) { paintCreature(p); return; } // creatures.js
+  if (p.ship != null) { shipArt.paint(p, colors); return; } // ships.js
   const c = classOf(p), upper = colors.turret || colors, bodyAngle = p.bodyAngle || 0;
   // Recoil and flinch: a short kick away from where the block was pushed
   const x = p.x + (p.kx || 0), y = p.y + (p.ky || 0);
