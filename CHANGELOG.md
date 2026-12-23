@@ -2,6 +2,16 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.50.0 (2026-12-23)
+
+- **All Ascendants are smaller**: a fifth less in every direction, with their circle, and as easy or hard to hit as a plain Normal (radius 20 instead of 24).
+- **Better looking Ascendants**: a turret on a ring with cheeks, vents, a gun shield and a raised hatch, a hull with a skirt, a sloped front and lamps, barrels in two steps, and armor in layers for all sixteen.
+- **Every attack is charged**, as those of the Snipers were: hold to gather it, let go to attack. A tap gives a small one. Cubes of the element gather in front of the gun. Sunbeam, Furnace and Water pump flow by themselves once let go, for as long as was gathered.
+- **Ascendant Shotguns reach less far**: Cluster and Shrapnel 220 (290), Ice fangs 230 (300), Arc web 200 (250).
+- **Attacks built from blocks**, in the style of the arena: Sunbeam, Furnace, Comet, Cluster, Tidal wave, Boulder, Obelisk, Shrapnel, Thunder, Thunderclap, Skylance and Arc web. Tank and Shotgun attacks have more to see, those of Air have one clear shape each. Rift, Water pump, Ice lance and Ice fangs keep their look.
+- Damage was set again for the new range and the charge. Close range and streams hit harder, Rift, Thunder, Boulder and Thunderclap a little less.
+- Everyone has to reload the page: old and new versions do not meet.
+
 ## 0.49.1 (2026-12-23)
 
 - Fixed: in low computer windows the pictures of the four Ascendants were missing in the skill tree (since 0.47.1).

@@ -147,7 +147,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Approved: permanent, saved in the browser (`profile.ships`), and 1500 experience for every level after 100.
 - Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
   and a new skill tree with four skills that follow class and element.
-- Streams (Sunbeam, Water pump) travel in the state (`o` ship, `p` on or charge, `pm` strength), so a lost message costs nothing. Rift and Thunder are one `cast` each. For Thunder the shooter names who was struck, because nothing flies that could
+- Streams (Sunbeam, Water pump) travel in the state (`o` ship, `p` charge, `pm` strength while it flows), so a lost message costs nothing. Rift and Thunder are one `cast` each. For Thunder the shooter names who was struck, because nothing flies that could
   be seen coming; the others only believe what is possible (reach, direction, pace).
 - My choices: ships float over the lake without slowing; stats multiply, so a new ship is only as strong as a tank of level 15, not 30 as planned: at 30 it would beat full tanks almost always by its level 40. `strengthOf` turns a ship's level into
   that of a tank for the pay of a knock out. The card waits until all points are spent, because it shares its place with the tiles.
@@ -169,13 +169,17 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - **Rebuild of the Ascendants, asked by the user on 2026-12-23**: "similar to levels 1-100", each class with its own design, unique upgrades and a new skill tree, **one level at a time: pictures, their word, build, play, next level**. It replaces step three above.
   - **Level 1 is built (0.49.0)**, approved with "breaker doesn't need teeth of ice, update it and add it to the game and merge everything". Pictures: https://claude.ai/artifact/YNKcjVwFKAFyjjWorNuCj3
+  - **0.50.0, asked by the user in four messages**: all Ascendants smaller (`SCALE` in `ships.js`, 0.8; radius 20), attacks in the block style ("similar to how all the water/ice attacks are"), Shotguns with less range, a charge for
+    every attack like the Snipers, better tanks, better Shotgun and Tank attacks, and Air "too cluttered". Rule learned: **one clear shape per attack**, few cubes, no branches, frames or whirlwinds. My choices: only the Shotguns of the Ascendants
+    lost range, not the plain class; a stream gathers first and then flows by itself (`fuel`), still aimed by the player; the Comet is a cut block that rolls, though it was once asked to be round; the hitbox shrank with the picture.
+    Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `zig`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
   - **Next: level 15**, pictures first. Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
     **Refused: animals, wings, legs, glossy painting, bubbles anywhere, wrecking ball and chains, Fault line, teeth on the Breaker.** Names of parts taken from animals (Jaws, Pounce, Talons) need new ones too.
   - My choices in 0.49.0: they float 11 units high instead of 15, so that shots leave the barrel; the hatch has the second color and the stamp sits on the turret; the pictures promised that Ice fangs freeze whoever is struck, but frost follows damage as everywhere:
     one hit takes a healthy tank of 100 health to 87 percent of freezing. A sure freeze would hold somebody for a third of the fight.
-  - An Ascendant costs 0.11 ms to paint without a graphics card, a full plain tank 0.26, so they are painted fresh and not kept as pictures. The parts of later levels may change that.
+  - An Ascendant cost 0.11 ms (0.25 since 0.50.0, about as much as a full plain tank) to paint without a graphics card, a full plain tank 0.26, so they are painted fresh and not kept as pictures. The parts of later levels may change that.
 
 ## Decisions already made (and why)
 
@@ -324,7 +328,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-21`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-22`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -489,7 +493,13 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-23 (0.49.1): the four pictures in the tree are painted at 8 mouse and 6 touch sizes, with the tester tools, counted by their pixels. Before, a window of 900 by 560 stayed empty: a check of layout alone does not see an empty picture.
 
+- 2026-12-23 (0.50.0): all sixteen tanks looked at from four directions, all attacks from two or more. Local mode, two players: all sixteen attacks hurt and both agree; the same damage at 20, 60 and 240 frames (Sunbeam 10 percent more at 20); 150 forged casts for eleven attacks; three players
+  changing tank and class; the climb; taps on an emulated phone for all sixteen; Ice fangs in front, at the edge, beyond, beside and behind; real server (test channel, two browsers): Sunbeam, Furnace, Water pump, Tidal wave, Thunderclap, Skylance, Arc web; the tree at 8 mouse and 8 touch sizes. Eight Ascendants standing cost 22 to 24 ms per frame without a graphics card, attacking 22 to 40 on average, eight full tanks 19 to 20.
+  Chromium only, no real phone or Safari. Sound not listened to.
+
 ## Open items
+
+- 0.50.0 by simulation, share won against the other fifteen at levels 1, 40 and 100: 29 to 74, 36 to 59, 38 to 61. Against full tanks at 100: 39 to 70. Weakest: Skylance (38), strongest: Boulder (61). The simulation waits for the full charge and knows neither missing a release nor hitting several at once.
 
 - Ice fangs by simulation (0.49.0): 50, 53 and 53 percent against the other fifteen at levels 1, 40 and 100, and 48 against full tanks.
 

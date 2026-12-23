@@ -1,4 +1,5 @@
-// The attacks of the ships that are neither a stream nor Rift or Thunder: eleven kinds, and the pictures of Furnace.
+// The attacks of the ships that are neither a stream nor Rift or Thunder: eleven kinds, and the pictures of Furnace. Everything is
+// painted with the block tools of ships.js.
 // ascend.js sends and checks them; here they move, meet somebody and are painted.
 //
 // A strike is { e: who, s: ship with its attack, k: its numbers, x, y, a: where it began, dx, dy, at, damage, q: charge, seed,
@@ -322,7 +323,7 @@ const strikeItems = (items) => { for (const f of strikes) if (nearCamera(f.tx ??
 
 // ---------- How they look ----------
 const strikeArt = (() => {
-  const { TAU, rnd, poly, dot, line, glow, ribbon, jag, arc, strikeBolt, prism, box, hex, on } = shipArt.kit;
+  const { TAU, rnd, poly, dot, line, glow, ribbon, zig, block, cube, scatter, chunk, tile, rim, AIR, EMBER, prism, box, on } = shipArt.kit;
   const HIGH = 24; // how high they fly
   const part = (u) => within(u, 0, 1);
   // A point along and across the aim, on the screen
@@ -330,46 +331,14 @@ const strikeArt = (() => {
   const world = (f, u, v = 0) => [f.x + u * f.dx - v * f.dy, f.y + u * f.dy + v * f.dx];
   const dim = (a, draw) => { const before = ctx.globalAlpha; ctx.globalAlpha = before * part(a); draw(); ctx.globalAlpha = before; };
   const flat = (x, y, turn, draw) => { ctx.save(); ctx.translate(x, Y(y)); ctx.scale(1, TILT); ctx.rotate(turn); draw(); ctx.restore(); };
-  const loop = (x, y, r, color, w, alpha) => { if (r > 0 && w > 0) dim(alpha, () => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(x, Y(y), r, r * TILT, 0, 0, TAU); ctx.stroke(); }); };
+  const loop = rim; // every ring on the floor has eight sides
   const floorGlow = (x, y, r, color, alpha) => { ctx.save(); ctx.translate(x, Y(y)); ctx.scale(1, TILT); glow(0, 0, r, color, alpha); ctx.restore(); };
-  const shadow = (x, y, r) => dim(0.35, () => { ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x + 4, Y(y) + 5, r, r * 0.65, 0, 0, TAU); ctx.fill(); });
+  const shadow = (x, y, r) => tile(x + 4, y + 5, r, "#000000", 0.35);
   const star = (p, r, seed, color = "#ffffff", n = 9) => poly(Array.from({ length: n * 2 }, (_, i) => { const b = i * Math.PI / n + seed, l = i % 2 ? r * 0.32 : r * (0.75 + 0.5 * rnd(seed + i)); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l * 0.9]; }), color);
-  const stamp = (picture, x, y, w, h = w, turn = 0) => { if (!turn) { ctx.drawImage(picture, x - w / 2, y - h / 2, w, h); return; } ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.drawImage(picture, -w / 2, -h / 2, w, h); ctx.restore(); };
 
-  // A round ball of molten metal, white where the light falls
-  const emberArt = () => artOf("ember", 40, 40, (q) => { const l = q.createRadialGradient(-6, -7, 0, 0, 0, 19); l.addColorStop(0, "#ffffff"); l.addColorStop(0.4, "#fff3cf"); l.addColorStop(0.75, "#ffb04a"); l.addColorStop(1, "#ff6a1f"); q.fillStyle = l; q.beginPath(); q.arc(0, 0, 19, 0, TAU); q.fill(); });
-  // A cut stone: a ball of flat faces. Kept for every step of a turn, because each has eighty of them
-  const faces = (() => {
-    const k = (1 + Math.sqrt(5)) / 2, one = (p) => { const l = Math.hypot(...p); return p.map((v) => v / l); }, mid = (a, b) => one(a.map((v, i) => v + b[i]));
-    const p = [[-1, k, 0], [1, k, 0], [-1, -k, 0], [1, -k, 0], [0, -1, k], [0, 1, k], [0, -1, -k], [0, 1, -k], [k, 0, -1], [k, 0, 1], [-k, 0, -1], [-k, 0, 1]].map(one);
-    const rough = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]].map((t) => t.map((i) => p[i]));
-    return { rough, fine: rough.flatMap(([a, b, c]) => { const d = mid(a, b), e = mid(b, c), h = mid(c, a); return [[a, d, h], [b, e, d], [c, h, e], [d, e, h]]; }) };
-  })();
-  const STEPS = 20, HOT = ["#8f4a1c", "#ff9a3a", "#ffe2a0"], ROCK = ["#2e2622", "#75645a", "#cbb7a4"];
-  const blend = (a, b, u) => "rgb(" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - u) + parseInt(b.slice(i, i + 2), 16) * u)) + ")";
-  function stoneArt(roll, big, hot) {
-    const step = ((Math.round(roll / TAU * STEPS) % STEPS) + STEPS) % STEPS, size = big ? 84 : 28, r = size / 2 - 2;
-    return artOf(`stone${step}/${big}/${hot}`, size, size, (q) => {
-      const [low, middle, high] = hot ? HOT : ROCK, turn = step * TAU / STEPS, c = Math.cos(turn), s = Math.sin(turn), ca = Math.cos(0.6), sa = Math.sin(0.6);
-      const at = ([X, Y2, Z]) => { const k = 1 - 0.2 * rnd(Math.round(X * 40 + Y2 * 90 + Z * 170) + 5), x = X * c - Y2 * s, y = X * s + Y2 * c; return [x * k, (y * ca - Z * sa) * k, (y * sa + Z * ca) * k]; };
-      for (const face of faces[big ? "fine" : "rough"]) {
-        const [a, b, d] = face.map(at), u = b.map((v, i) => v - a[i]), v = d.map((w, i) => w - a[i]);
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        const l = Math.hypot(...n) || 1, out = n[0] * a[0] + n[1] * a[1] + n[2] * a[2] < 0 ? -1 : 1;
-        n = n.map((w) => w / l * out);
-        if (n[2] < 0) continue;
-        const e = part(0.5 + 0.5 * (n[0] * -0.5 + n[1] * -0.65 + n[2] * 0.57));
-        q.fillStyle = q.strokeStyle = e < 0.55 ? blend(low, middle, e / 0.55) : blend(middle, high, (e - 0.55) / 0.45);
-        q.lineWidth = 0.7;
-        q.beginPath(); for (const w of [a, b, d]) q.lineTo(w[0] * r, w[1] * r); q.closePath(); q.fill(); q.stroke();
-      }
-      if (!big) return;
-      q.strokeStyle = "#ff9a3a"; q.lineWidth = 2.2; q.globalAlpha = 0.9; // light in its cracks, which turns with it
-      for (let i = 0; i < 3; i++) { const b = turn + i * 2.1; q.beginPath(); for (const j of [0, 0.3, 0.6, 0.9]) q.lineTo(Math.cos(b + j * 0.5) * r * (0.25 + j * 0.55), Math.sin(b + j * 0.5) * r * (0.25 + j * 0.55)); q.stroke(); }
-    });
-  }
-  const DUST = "#84736a";
-  const dust = (x, y, z, r, alpha) => dim(alpha, () => { const p = Y(y, z); dot(x, p, r, "#5b4d44"); dot(x - r * 0.08, p - r * 0.12, r * 0.86, DUST); dot(x - r * 0.24, p - r * 0.32, r * 0.5, "#ab9a8f"); });
+  const METAL = [...EMBER, { top: "#a83a22", side: "#4a1c14" }], SEA = [{ top: "#f2fbff", side: "#a9dcff" }, { top: "#9ad6fb", side: "#4f9fd6" }, { top: "#4fa4e0", side: "#23659f" }];
+  const STONE = { top: "#b3a195", side: "#40352f" }, SAND = [{ top: "#a8968a", side: "#62544b" }, { top: "#7d6d63", side: "#453a34" }], GOLD = { top: "#ffe2a0", side: "#c98a3c" };
+  const colorsOf = [METAL, SEA, [GOLD, ...SAND], AIR]; // of each element
   // A leaning spike of ice with one lit and one dark side
   function crystal(x, y, r, h, lean) {
     if (h < 1) return;
@@ -407,74 +376,86 @@ const strikeArt = (() => {
     });
   }
 
-  const charging = {
-    comet(e) { on(ctx); const f = gun(e), c = e.load, p = put(f, tip(e) + 6, 0, HIGH + 2); glow(...p, 20 + 46 * c, "#ff7a3a", 0.9); drops(p, time, ["#ffd27a"], 0); stamp(emberArt(), ...p, 2 * (3 + 11 * c)); },
-    lance(e) { on(ctx); const f = gun(e), c = e.load; spear(f, tip(e) + 26 * c, 12 + 74 * c); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); },
-    line(e) {
-      on(ctx);
-      const f = gun(e), c = e.load, from = tip(e), p = put(f, from, 0, 26), far = classOf(e).range;
-      for (const m of [-1, 1]) line([p, put(f, far, m * 46 * (1 - c), 26)], "#b8fff0", 1.2, 0.2 + 0.45 * c);
-      glow(...p, 16 + 34 * c, "#7fe8d2", 1);
-      for (let i = 0; i < 3; i++) { const k = (time * 1.6 + i / 3) % 1; dim(k, () => hoop(f, from + 12 + 24 * (1 - k), 26 * (1 - k) + 2, "#eafffa", 2)); }
-      dot(...p, 3 + 5 * c, "#ffffff");
-    },
-  };
-  // A circle that stands upright across the aim
-  function hoop(f, u, r, color, w) {
-    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
-    for (let i = 0; i <= 18; i++) ctx.lineTo(...put(f, u, Math.cos(i * TAU / 18) * r, 26 + Math.sin(i * TAU / 18) * r * 0.9));
-    ctx.stroke();
+  // Every attack is gathered in front of the gun: cubes of the element fly into a block that grows until it is let go
+  function charge(e) {
+    on(ctx);
+    const c = e.load, s = shipOf(e), f = gun(e), paints = colorsOf[e.ship], kind = s.strike?.kind;
+    if (kind === "lance") { spear(f, tip(e) + 26 * c, 12 + 74 * c); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); return; }
+    if (kind === "line") for (const m of [-1, 1]) line([put(f, tip(e), 0, 26), put(f, classOf(e).range, m * 46 * (1 - c), 26)], "#b8fff0", 1.4, 0.2 + 0.45 * c);
+    const r = 2.5 + (kind === "comet" ? 10 : 7) * c, [x, y] = world(f, tip(e) + 2 + r), z = 23;
+    glow(x, Y(y, z), r * 3.4, paints[1].top, 0.5 * c);
+    for (let i = 0; i < 7; i++) {
+      const u = (time * 1.9 + i / 7) % 1, a = i * TAU / 7 + time * 0.8, d = 40 * (1 - u) + r * 0.6;
+      cube(x + Math.cos(a) * d, y + Math.sin(a) * d, z - 3 + 9 * (1 - u) * Math.sin(i * 2.4), 6.5 * Math.min(1, u * 3) * (0.6 + 0.4 * c), a + time * 3, paints[i % paints.length]);
+    }
+    chunk(x, y, z, r * (c >= 1 ? 1.08 + 0.08 * Math.sin(time * 20) : 1), f.dx, f.dy, time * 5, paints[c >= 1 ? 0 : 1], paints[0]);
+  }
+  // A piece of a fan on the floor, cut straight
+  function sector(x, y, a, cone, r0, r1, color, alpha) {
+    if (r1 <= r0) return;
+    const n = 6, at = (i, r) => { const b = a - cone + 2 * cone * i / n; return [x + Math.cos(b) * r, Y(y + Math.sin(b) * r)]; }, all = Array.from({ length: n + 1 }, (_, i) => i);
+    dim(alpha, () => poly([...all.map((i) => at(i, r1)), ...all.reverse().map((i) => at(i, r0))], color));
   }
 
   // ---------- Furnace: a stream, but painted here ----------
-  const fanArt = (far) => artOf("furnaceFan" + far, far * 2, far * 2, (q) => {
-    const l = q.createRadialGradient(30, 0, 10, 0, 0, far);
-    l.addColorStop(0, "#fff3cfcc"); l.addColorStop(0.35, "#ff9a3a77"); l.addColorStop(0.75, "#ff5a1f33"); l.addColorStop(1, "#ff5a1f00");
-    q.fillStyle = l; q.beginPath(); q.moveTo(26, 0); q.arc(0, 0, far, -0.55, 0.55); q.closePath(); q.fill();
-  });
   function furnaceFloor(e) {
-    const far = classOf(e).range, r = far * e.jet;
-    dim(e.jet, () => flat(e.x, e.y, e.angle, () => ctx.drawImage(fanArt(far), -r, -r, r * 2, r * 2)));
+    on(ctx);
+    const far = classOf(e).range * e.jet, beat = 0.08 * Math.sin(time * 18);
+    for (const [r0, r1, color, alpha] of [[0.14, 0.45, "#ff9a3a", 0.42], [0.45, 0.76, "#d9541f", 0.34], [0.76, 1, "#8a2f1a", 0.3]]) sector(e.x, e.y, e.angle, 0.55, far * r0, far * r1, color, (alpha + beat) * e.jet);
   }
-  const metals = [{ top: "#ffffff", side: "#ffe2a0" }, { top: "#ffe2a0", side: "#ff9a3a" }, { top: "#ff9a3a", side: "#c2441c" }, { top: "#a83a22", side: "#4a1c14" }];
   function furnace(e) {
     on(ctx);
-    const f = gun(e), far = classOf(e).range * e.jet, t = time;
-    for (let i = 0; i < 4; i++) glow(...put(f, far * (0.28 + i * 0.19), 0, 18), 34 + i * 15, "#ff6326", 0.5 * e.jet);
-    const bits = Array.from({ length: 70 }, (_, i) => [(t * (1.3 + 0.5 * rnd(i + 3)) + rnd(i)) % 1, i]).sort((a, b) => b[0] - a[0]);
-    for (const [u, i] of bits) {
-      const a = e.angle + (rnd(i * 5) - 0.5) * 1.04, d = 42 + (far - 50) * u, s = (4 + 10 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.72)) * (0.6 + 0.7 * rnd(i + 8)), z = 20 * (1 - u) ** 1.5 + 20 * u * rnd(i + 2) ** 2;
-      if (d < 42) continue;
-      dim(Math.min(1, (1 - u) * 3), () => prism(box(s, s), e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, i + t * 5, z, z + s * 0.9, metals[u < 0.22 ? 0 : u < 0.5 ? 1 : u < 0.78 ? 2 : 3]));
+    const f = gun(e), far = classOf(e).range * e.jet, t = time, start = tip(e) + 4;
+    glow(...put(f, far * 0.45, 0, 18), far * 0.42, "#ff6326", 0.4 * e.jet);
+    const bits = Array.from({ length: 30 }, (_, i) => {
+      const u = (t * (1.2 + 0.5 * rnd(i + 3)) + rnd(i)) % 1, a = e.angle + (rnd(i * 5) - 0.5) * 1.04, d = start + (far - start - 6) * u;
+      return { u, i, x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d };
+    });
+    for (let row = 0; row < 4; row++) { // four rows of slabs, each wider than the last, that rise, run outward and cool down
+      const u = (t * 0.95 + row / 4) % 1, d = start + 12 + (far - start - 22) * u, n = 2 + Math.floor(u * 4.5), seed = Math.floor(t * 0.95 + row / 4) * 7 + row;
+      for (let j = 0; j < n; j++) { const a = e.angle + 0.5 * ((2 * j + 1) / n - 1); bits.push({ u, i: seed + j, a, w: d * 0.86 / n, x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d }); }
     }
-    glow(...put(f, 44, 0, HIGH), 34, "#fff3cf", e.jet);
+    bits.sort((a, b) => a.y - b.y);
+    for (const { u, i, x, y, a, w } of bits) {
+      if (w) {
+        const h = 34 * Math.sin(Math.min(1, u * 1.1 + 0.12) * Math.PI) * (0.65 + 0.6 * rnd(i)) * e.jet, p = METAL[u < 0.25 ? 1 : u < 0.62 ? 2 : 3];
+        if (h > 1) { block(box(20, w), x, y, a, 0, h, p, 0.8, { flat: true }); block(box(9, w * 0.5), x, y, a, h, h + 2.5, METAL[u < 0.62 ? 0 : 2], 1); }
+        continue;
+      }
+      const s = (6 + 13 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.72)) * (0.65 + 0.6 * rnd(i + 8)) * Math.min(1, (1 - u) * 4), z = 14 * (1 - u) ** 1.5 + 22 * u * rnd(i + 2) ** 2;
+      cube(x, y, z, s, i + t * 4, METAL[u < 0.2 ? 0 : u < 0.48 ? 1 : u < 0.78 ? 2 : 3]);
+    }
   }
 
   const floor = {
     comet(f) {
       const d = flownAt(f), last = f.end / f.s.form.pellet;
       on(ctx);
-      for (let u = 60; u < d - 8; u += 13) {
-        const i = Math.round(u), fade = part((f.k.burns + Math.min(last, u / f.s.form.pellet) - f.age) * 2.2), s = (6 + 6 * rnd(i + 2)) * fade * (0.6 + 0.4 * f.q);
-        if (fade <= 0) continue;
-        const p = put(f, u, (rnd(i) - 0.5) * 17, 2 + 2 * Math.sin(time * 7 + i));
-        if (i % 2) floorGlow(p[0], p[1] / TILT, 26, "#ff6326", 0.75 * fade);
-        dot(p[0], p[1] + 2, s * 0.62, "#a83a18"); dot(...p, s * 0.58, rnd(i + 7) > 0.45 ? "#ffd27a" : "#ff7a34"); dot(p[0] - s * 0.15, p[1] - s * 0.18, s * 0.24, "#fff3cf");
+      for (let u = 60; u < d - 8; u += 13) { // cubes that glow and cool down, as the fire trail of plain tanks
+        const i = Math.round(u), left = part((f.k.burns + Math.min(last, u / f.s.form.pellet) - f.age) * 2.2), s = (7 + 7 * rnd(i + 2)) * left * (0.6 + 0.4 * f.q);
+        if (left <= 0) continue;
+        const [x, y] = world(f, u, (rnd(i) - 0.5) * 18), heat = 0.5 + 0.5 * Math.sin(time * 6 + i * 2);
+        tile(x, y, s * 1.5, "#c2441c", 0.35 * left);
+        cube(x, y, 0, s, i, METAL[left < 0.7 ? 3 : heat > 0.75 ? 1 : 2]);
       }
     },
     cluster(f) {
       on(ctx);
       f.bits.forEach((b, i) => {
-        if (!b.gone) { const p = strikeKinds.cluster.where(f, i); floorGlow(p.x, p.y, 28 + 9 * Math.sin(time * 34 + i), "#ff5a1f", 0.85); return; }
-        const u = (f.age - b.gone) / 0.4;
-        if (u < 1) { floorGlow(b.x, b.y, 40 * (1 + u), "#ff8a3a", 1 - u); loop(b.x, b.y, 34 * (0.5 + 1.2 * easeOut(u)), "#ffd27a", 5 * (1 - u), 1 - u); }
+        if (!b.gone) { const p = strikeKinds.cluster.where(f, i); tile(p.x, p.y, 15 + 3 * Math.sin(time * 34 + i), "#ff5a1f", 0.45); return; }
+        const u = (f.age - b.gone) / 0.4, r = f.k.size * easeOut(u * 2);
+        if (u < 1) { tile(b.x, b.y, r, "#c2441c", 0.5 * (1 - u)); tile(b.x, b.y, r * 0.6, "#ff9a3a", 0.6 * (1 - u)); rim(b.x, b.y, r, "#ffe2a0", 3, 1 - u); }
       });
     },
     wave(f) {
       on(ctx);
       const d = waveAt(f), rise = riseOf(f), half = f.k.half, u = f.age / f.k.time;
-      dim(0.75 * rise, () => { for (let i = 0; i < 12; i++) { const v = (i - 5.5) / 6 * half; ribbon([put(f, d + bow(f, v) - 20, v), put(f, d + bow(f, v) - 150 * Math.min(1, u * 3), v * 0.95)], 17, 3, i % 2 ? "#3f9fe6" : "#2a78bd", 0.45); } });
-      for (let i = 0; i < 14; i++) { const v = (rnd(i) - 0.5) * 2 * half, k = (time + rnd(i + 3)) % 1, p = put(f, d + bow(f, v) - 40 - 90 * k, v); dim((1 - k) * rise, () => { ctx.fillStyle = "#d9f1ff"; ctx.beginPath(); ctx.ellipse(...p, 9 * (1 - k) + 2, 3.5, 0, 0, TAU); ctx.fill(); }); }
+      // The wet track behind it, in straight strips, and foam that stays on it
+      for (const [back, wide, color] of [[150, 0.92, "#1f5f99"], [95, 0.97, "#2f80c4"], [45, 1, "#4fa4e0"]]) {
+        const l = back * Math.min(1, u * 3), edge = [-1, -0.5, 0, 0.5, 1].map((v) => v * half * wide);
+        dim(0.42 * rise, () => poly([...edge.map((v) => put(f, d + bow(f, v) - 20, v)), ...edge.reverse().map((v) => put(f, Math.max(30, d + bow(f, v) - 20 - l), v))], color));
+      }
+      for (let i = 0; i < 14; i++) { const v = (rnd(i) - 0.5) * 1.8 * half, k = (time + rnd(i + 3)) % 1, [x, y] = world(f, d + bow(f, v) - 40 - 90 * k, v); prism(box(13 * (1 - k) * rise, 7 * (1 - k) * rise), x, y, f.a + Math.PI / 2, 0, 2, SEA[0]); }
     },
     lance(f) {
       on(ctx);
@@ -490,31 +471,31 @@ const strikeArt = (() => {
       on(ctx);
       const d = Math.min(rolledAt(f), Math.max(46, f.end - 24)), a = part((f.k.time + 0.6 - f.age) * 3);
       if (d > 66) ribbon([put(f, 58), put(f, d)], 22, 38, "#15171c", 0.75 * a);
-      for (let u = 74, i = 0; u < d - 10; u += 15, i++) dim(a, () => prism(hex(3 + 4 * rnd(i)), ...world(f, u, (i % 2 ? 1 : -1) * (20 + 9 * rnd(i + 3))), i, 0, 4, { top: DUST, side: "#3d332d" }));
+      for (let u = 74, i = 0; u < d - 10; u += 15, i++) dim(a, () => cube(...world(f, u, (i % 2 ? 1 : -1) * (20 + 9 * rnd(i + 3))), 0, 5 + 6 * rnd(i), i, SAND[i % 3 ? 1 : 0]));
       const [x, y] = world(f, d);
-      dim(0.5 * a, () => { ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x + 12, Y(y) + 11, 42, 25, 0, 0, TAU); ctx.fill(); });
+      tile(x + 9, y + 11, 42, "#000000", 0.45 * a);
     },
     obelisk(f) {
       on(ctx);
       const c = part(f.age / f.k.wait), x = f.tx, y = f.ty, k = part((f.k.wait + 0.35 - f.age) * 3), late = f.age - f.k.wait;
       if (k > 0) {
-        floorGlow(x, y, f.k.size + 14, "#ffcf7a", (0.4 + 0.5 * c) * k);
+        tile(x, y, f.k.size, "#c98a3c", (0.18 + 0.2 * c) * k);
         loop(x, y, f.k.size, "#ffcf7a", 2.6, k);
         loop(x, y, f.k.size * (1 + 1.1 * (1 - c)), "#fff0d8", 2, c * k);
         flat(x, y, time * 1.6, () => dim(k, () => { ctx.strokeStyle = "#ffcf7a"; ctx.lineWidth = 2; ctx.strokeRect(-32, -32, 64, 64); ctx.rotate(Math.PI / 4); ctx.strokeRect(-32, -32, 64, 64); }));
       }
-      if (late > 0) floorGlow(x, y, 95, "#ffb04a", part((f.k.stay + 0.3 - late) * 4) * 0.9);
+      if (late > 0) { const a = part((f.k.stay + 0.3 - late) * 4); tile(x, y, f.k.size, "#1d1916", 0.6 * a); rim(x, y, f.k.size, "#e0a660", 2.5, a); }
     },
     clap(f) {
       const u = (f.age - f.k.wait) / (f.k.time + 0.35);
       if (u < 0) return;
       on(ctx);
       const r = strikeKinds.clap.reach(f), a = part((1 - u) * 1.7);
-      flat(f.x, f.y, f.a, () => dim(a, () => { ctx.drawImage(clapArt(), -r, -r, r * 2, r * 2); }));
-      for (let i = 0; i < 9; i++) { const b = f.a - 0.75 + i * 0.1875, p = (k) => [f.x + Math.cos(b) * k, Y(f.y + Math.sin(b) * k)]; ribbon(jag(p(50), p(Math.max(52, r)), i * 7 + f.seed, 12), 1, 4, "#c9fff3", 0.7 * a); }
+      sector(f.x, f.y, f.a, f.k.cone, r * 0.3, r * 0.66, "#7fb8ab", 0.12 * a);
+      sector(f.x, f.y, f.a, f.k.cone, r * 0.66, r, "#a9ddd1", 0.22 * a);
     },
-    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 30, 30, "#5fd9c4", 0.13 * a); ribbon([put(f, from), put(f, f.end)], 9, 9, "#d8fff6", 0.22 * a); },
-    web(f) { on(ctx); const u = f.age / 0.45; for (const [, t] of f.links) { floorGlow(t.x, t.y, 66, "#3fae9a", 0.9 * (1 - u)); loop(t.x, t.y, 24 + 34 * u, "#d8fff6", 3, 1 - u); } },
+    line(f) { on(ctx); const a = (1 - f.age / 0.7) ** 1.6, from = Math.min(tip(f.e), f.end); ribbon([put(f, from), put(f, f.end)], 20, 20, "#7fb8ab", 0.3 * a); },
+    web(f) { on(ctx); const u = f.age / 0.45; if (!f.links.length) return; for (const [, t] of f.links) { tile(t.x, t.y, 28 + 16 * easeOut(u * 3), "#7fb8ab", 0.35 * (1 - u)); rim(t.x, t.y, 28 + 16 * easeOut(u * 3), "#d8f5ee", 2.5, 1 - u); } },
     // Frost that spreads around every fang
     fangs(f) {
       on(ctx);
@@ -526,67 +507,79 @@ const strikeArt = (() => {
         dim(a * 0.45, () => poly(edge(0.6), "#cfeeff"));
       }
     },
-    swarm(f) { on(ctx); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
+    swarm(f) { on(ctx); const a = part((0.75 - f.age) * 2.5), far = f.range * easeOut(f.age * 5); sector(f.x, f.y, f.a, f.k.cone, 30, far, "#1b1715", 0.55 * a); sector(f.x, f.y, f.a, f.k.cone, far * 0.55, far, "#c98a3c", 0.22 * a); eachPiece(f, (p, b, i, u) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
   };
-  const clapArt = () => artOf("clapFan", 400, 400, (q) => { const l = q.createRadialGradient(0, 0, 70, 0, 0, 200); l.addColorStop(0, "#5fd9c400"); l.addColorStop(0.75, "#8ff0dc55"); l.addColorStop(1, "#eafffa"); q.fillStyle = l; q.beginPath(); q.moveTo(0, 0); q.arc(0, 0, 200, -0.8, 0.8); q.closePath(); q.fill(); });
   // u: 0 to 1 on its way, and once it is gone 0 to 1 of its end
   function eachPiece(f, draw) { f.bits.forEach((b, i) => { const u = b.gone ? (f.age - b.gone) / 0.3 : f.age / f.k.time; if (!b.gone || u < 1) draw(b.gone ? b : pieceOf(f, i, u), b, i, u); }); }
   const riseOf = (f) => { const u = f.age / (f.k.time + 0.25); return easeOut(u * 5) * part((1 - u) * 4); };
   const bow = (f, v) => -((v / f.k.half) ** 2) * 28;
 
-  // The wave: back slope, shoulder, crest and the lip that falls over
-  const slope = [[-58, 0], [-38, 0.3], [-20, 0.7], [-4, 0.95], [12, 1], [27, 0.88], [34, 0.62]], blues = ["#1b5a99", "#256fb4", "#2f8fdc", "#55b4f7", "#9bdaff", "#e4f6ff"];
+  // The wave, built of blocks: four steps that rise toward the front, and a lip that hangs over. Of each: how far in front of the
+  // middle, how deep, from which height to which (of the whole), and its colors
+  const steps = [[-52, 20, 0, 0.26, { top: "#2f80c4", side: "#174b7d" }], [-32, 20, 0, 0.54, { top: "#3f94d8", side: "#1b5a94" }], [-12, 20, 0, 0.82, { top: "#5cb4f2", side: "#2570b3" }], [8, 20, 0, 1, { top: "#9ad6fb", side: "#3585c9" }], [26, 16, 0.66, 0.96, { top: "#c8ebfe", side: "#5cb4f2" }]];
   const items = {
     wave(f, add) {
-      const d = waveAt(f), rise = riseOf(f), half = f.k.half, H = 60 * rise, N = 18, t = time;
+      const d = waveAt(f), rise = riseOf(f), half = f.k.half, H = 58 * rise, N = 7, w = 2 * half / N;
       if (rise <= 0.02) return;
-      const tall = (v) => H * (1 - 0.3 * (v / half) ** 2) * (1 + 0.07 * Math.sin(v * 0.13 + t * 9)), at = ([a, b], v) => put(f, d + bow(f, v) + a, v, b * tall(v));
-      const order = f.dy < -0.1 ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5]; // what is further away first
       for (let j = 0; j < N; j++) {
-        const v0 = -half + j * 2 * half / N, v1 = v0 + 2 * half / N, over = 0.9 * (f.dx < 0 ? -1 : 1), va = over < 0 ? v0 + over : v0, vb = over > 0 ? v1 + over : v1;
-        add(world(f, d + bow(f, v0), (v0 + v1) / 2)[1], () => {
-          for (const k of order) poly([at(slope[k], va), at(slope[k + 1], va), at(slope[k + 1], vb), at(slope[k], vb)], blues[k]);
-          const p = at([24 + 7 * Math.sin(j * 2 + t * 13), 1], v0 + 4);
-          dot(p[0], p[1], (6.5 + 3.5 * rnd(j)) * rise, "#bfe6ff"); dot(p[0] - 1, p[1] - 3, (4.8 + 2.5 * rnd(j + 4)) * rise, "#ffffff");
-          const z = ((t * 1.7 + rnd(j * 3)) % 1) * 4, i = Math.floor(z), e = z - i, m = (a) => [slope[i][0] * (1 - a) + slope[i + 1][0] * a, slope[i][1] * (1 - a) + slope[i + 1][1] * a];
-          if (f.dy > -0.5) line([at(m(e), v0 + 4), at(m(Math.min(1, e + 0.4)), v0 + 4)], "#d9f1ff", 2, 0.7);
+        const v = -half + (j + 0.5) * w, tall = H * (1 - 0.34 * (v / half) ** 2) * (0.95 + 0.08 * Math.sin(j * 2.3 + time * 8)), jut = j % 2 ? 4 : 0;
+        steps.forEach(([u, deep, z0, z1, p], i) => {
+          const [x, y] = world(f, d + bow(f, v) + u + (i > 2 ? jut : 0), v);
+          add(y + (i === 4 ? 6 * f.dy : 0), () => block(box(deep, w), x, y, f.a, tall * z0, tall * z1, p, 1, i === 3 ? { panel: 0.6, fill: "#d5f0ff", flat: true } : { flat: true }));
         });
+        // Water piled up in front of it, low and white
+        const [bx, by] = world(f, d + bow(f, v) + 46 + jut, v), low = (9 + 7 * rnd(j + Math.floor(time * 9))) * rise;
+        add(by, () => { block(box(17, w * 0.9), bx, by, f.a, 0, low, { top: "#c8ebfe", side: "#5cb4f2" }, 0.8); cube(bx, by, low, low * 0.6, f.a, SEA[0]); });
+        // Foam on the crest
+        const [x, y] = world(f, d + bow(f, v) + 20 + jut, v), s = (9 + 6 * rnd(j)) * rise;
+        add(y + 2, () => cube(x, y, tall * 0.97, s, f.a + rnd(j + 4) * 0.8, SEA[0]));
       }
-      // Its cut side, where the curl can be seen
-      const v = f.dx < 0 ? -half : half;
-      if (Math.abs(f.dx) > 0.25) add(world(f, d + bow(f, v), v)[1] + 1, () => {
-        poly([...slope, [24, 0.55], [13, 0.62], [8, 0.38], [16, 0.14], [34, 0]].map((q) => at(q, v)), "#2474ba");
-        poly([[-38, 0], [-22, 0.45], [-6, 0.74], [10, 0.82], [20, 0.74], [8, 0.66], [0, 0.42], [6, 0.12], [18, 0]].map((q) => at(q, v)), "#4fb4ff");
-      });
+      // Great blocks of water that tumble over the crest and fall in front of it
+      for (let i = 0; i < 4; i++) {
+        const k = (f.age * 1.9 + rnd(i + f.seed)) % 1, v = (i - 1.5) * half * 0.46, [x, y] = world(f, d + bow(f, v) + 4 + 52 * k, v), r = 13 * rise * (1 - 0.35 * k);
+        add(y + 6, () => chunk(x, y, H * (1.12 - 0.95 * k * k) + 22 * k * (1 - k), r, f.dx, f.dy, k * 5 + i, { top: "#d5f0ff", side: "#3585c9" }, { top: "#ffffff", side: "#8fd3ff" }));
+      }
     },
     lance(f, add) {
       if (f.over === undefined) return;
       const late = f.age - f.over, [x, y] = world(f, f.stop);
       for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.3, py = y + Math.sin(a) * 40; add(py, () => crystal(x + Math.cos(a) * 40, py, 6 + 3 * rnd(i), (18 + 20 * rnd(i + 2)) * easeOut(late * 6) * part((0.8 - late) * 4), Math.cos(a) * 17)); }
     },
+    // Hot wedges with a flat top, which blink faster than the eye until they go off
     cluster(f, add) {
       f.bits.forEach((b, i) => {
         if (b.gone) return;
-        const p = strikeKinds.cluster.where(f, i), u = part(f.age / f.k.fly), z = 5 + 22 * (1 - easeOut(u)) + 13 * Math.sin(u * Math.PI) + (b.on ? 10 : 0), c = Math.cos(p.a + 0.4), s = Math.sin(p.a + 0.4) * 0.9;
+        const p = strikeKinds.cluster.where(f, i), u = part(f.age / f.k.fly), z = 2 + 18 * (1 - easeOut(u)) + 13 * Math.sin(u * Math.PI) + (b.on ? 12 : 0), lit = Math.sin(time * 34 + i) > 0.2 && u === 1;
         add(p.y + (b.on ? 30 : 0), () => {
-          const x = p.x, y = Y(p.y, z);
-          if (u < 1 && !b.on) line([[x, y], [x - Math.cos(p.a) * 40, y - Math.sin(p.a) * 34]], "#ff8a3a", 6, 0.6);
-          poly([[x + c * 17, y + s * 17], [x - s * 6, y + c * 6], [x - c * 13, y - s * 13]], "#a83a18");
-          poly([[x + c * 17, y + s * 17], [x + s * 6, y - c * 6], [x - c * 13, y - s * 13]], Math.sin(time * 34 + i) > 0.2 && u === 1 ? "#ffffff" : "#ffb04a");
+          if (u < 1 && !b.on) for (let n = 1; n < 4; n++) cube(p.x - Math.cos(p.a) * n * 12, p.y - Math.sin(p.a) * n * 12, z + 2, 8 - n * 2, p.a, METAL[n]);
+          prism([[15, 0], [0, 7], [-11, 5], [-11, -5], [0, -7]], p.x, p.y, p.a, z, z + 8, lit ? METAL[0] : METAL[2]);
+          prism([[7, 0], [0, 3.5], [-6, 0], [0, -3.5]], p.x, p.y, p.a, z + 8, z + 10, METAL[lit ? 1 : 0]);
         });
       });
     },
+    // One great cube with its corners cut off. Its golden panels show how it rolls
     boulder(f, add) {
-      const d = Math.min(rolledAt(f), Math.max(46, f.end - 24)), a = part((f.k.time + 0.6 - f.age) * 3), r = f.k.wide + 2, grow = easeOut(f.age * 9), [x, y] = world(f, d), turn = (f.dx < 0 ? -1 : 1) * d / r;
-      add(y + 8, () => dim(a, () => stamp(stoneArt(turn, true, false), x, Y(y, r * 0.9 + Math.abs(Math.sin(d * 0.05)) * 6 * part(1 - f.age / f.k.time)), r * 2.1 * grow)));
-      if (f.age < f.k.time) for (let i = 0; i < 10; i++) { const k = (time * 2.2 + rnd(i)) % 1, [px, py] = world(f, d - 26 - 60 * k, (rnd(i + 2) - 0.5) * 52); if (d - 26 - 60 * k > 30) add(py, () => dust(px, py, 4 + 22 * k, 7 + 13 * k, 0.8 * (1 - k))); }
+      const d = Math.min(rolledAt(f), Math.max(46, f.end - 24)), end = part((f.k.time + 0.6 - f.age) * 3), r = f.k.wide * 0.95 * easeOut(f.age * 9) * (0.4 + 0.6 * end), [x, y] = world(f, d), hop = Math.abs(Math.sin(d * 0.05)) * 6 * part(1 - f.age / f.k.time);
+      add(y + 8, () => chunk(x, y, r * 0.72 + hop, r, f.dx, f.dy, d / f.k.wide, STONE, GOLD));
+      // Slabs of the floor stand up on both sides where it has just passed, and sink back
+      for (let u = 84, i = 0; u < d; u += 34, i++) {
+        const since = (d - u) / 190 + Math.max(0, f.age - f.k.time) * 2.4, h = 27 * part(since * 7) * part((1 - since) * 1.6) * (0.7 + 0.5 * rnd(i + f.seed)), m = i % 2 ? 1 : -1;
+        if (h < 1) continue;
+        for (const [q, k] of [[m * 40, 1], [-m * 36, 0.6]]) { const [px, py] = world(f, u + q * 0.2, q); add(py, () => { block(box(24, 17), px, py, f.a + q * 0.012, 0, h * k, SAND[i % 2], 0.8); block(box(12, 8), px, py, f.a + q * 0.012, h * k, h * k + 3, i % 3 ? STONE : GOLD, 0.9); }); }
+      }
+      // Two smaller rocks torn along, hopping beside it
+      if (d > 90) for (const m of [-1, 1]) { const [px, py] = world(f, d - 34 - 8 * m, m * 37), s = 12 * end; add(py, () => chunk(px, py, s * 0.7 + Math.abs(Math.sin(d * 0.045 + m)) * 17 * part(1.1 - f.age / f.k.time), s, f.dx, f.dy, d / 15 + m, m > 0 ? METAL[2] : STONE, GOLD)); }
+      if (f.age < f.k.time) for (let i = 0; i < 10; i++) { const k = (time * 2.2 + rnd(i)) % 1, back = d - 30 - 64 * k, [px, py] = world(f, back, (rnd(i + 2) - 0.5) * 54); if (back > 30) add(py, () => cube(px, py, 30 * k * (1 - k) * 2, 14 * (1 - k), i + k * 3, SAND[i % 2])); }
     },
     obelisk(f, add) {
       const late = f.age - f.k.wait, x = f.tx, y = f.ty, end = part((f.k.stay + 0.3 - late) * 4), grow = part(late * 10) * (1 + 0.1 * Math.max(0, 1 - late * 5)) * end;
       if (late < 0 || grow < 0.02) return;
-      for (let i = 0; i < 8; i++) { const b = i * TAU / 8 + 0.2, px = x + Math.cos(b) * 44, py = y + Math.sin(b) * 40; add(py, () => shipArt.slab(px, py, i % 4, 0.1, 1, grow, Math.cos(b) < 0)); }
-      add(y + 6, () => needle(x, y, 150 * grow));
-      if (late < 0.6) for (let i = 0; i < 9; i++) { const b = i * TAU / 9 + rnd(i), r = 74 * (0.55 + 0.6 * easeOut(late / 0.6)), px = x + Math.cos(b) * r, py = y + Math.sin(b) * r; add(py, () => dust(px, py, 6 + 22 * late, 9 + 9 * rnd(i + 5), 0.8 * (1 - late / 0.6))); }
+      for (let i = 0; i < 8; i++) { // blocks pushed out of the floor around it, high and low in turn
+        const b = i * TAU / 8 + 0.2, px = x + Math.cos(b) * 46, py = y + Math.sin(b) * 46, s = 17 + 5 * rnd(i);
+        add(py, () => block(box(s, s * 1.15), px, py, b, 0, (i % 2 ? 12 : 22) * grow, SAND[i % 2], 0.8, { panel: 0.6 }));
+      }
+      add(y + 6, () => tower(x, y, 146 * grow));
+      if (late < 0.6) add(y + 60, () => scatter(x, y, late / 0.6, 10, f.seed, 96, 34, 15, [SAND[0], SAND[1], GOLD]));
     },
     // Three crystals for every fang, the middle one the highest, leaning away from the shooter
     fangs(f, add) {
@@ -601,68 +594,74 @@ const strikeArt = (() => {
       }
     },
     swarm(f, add) {
+      // Blocks jump out of the floor as the stones pass, higher close to the gun, and sink again
+      for (let row = 0; row < 4; row++) for (let j = 0, n = 2 + row; j < n; j++) {
+        const far = 62 + row * (f.range - 78) / 3, late = f.age - 0.03 - row * 0.055, up = easeOut(late * 11) * part((0.52 - late) * 5), b = f.a + f.k.cone * ((2 * j + 1) / n - 1) * 0.92 + (rnd(f.seed + row * 7 + j) - 0.5) * 0.08;
+        if (late <= 0 || up <= 0.03) continue;
+        const x = f.x + Math.cos(b) * far, y = f.y + Math.sin(b) * far, s = 17 + 8 * rnd(f.seed + j + row * 3), gold = (row + j) % 3 === 0;
+        if (Math.max(Math.abs(x), Math.abs(y)) > HALF - 12) continue;
+        add(y, () => { const h = (30 - row * 4) * up * (0.7 + 0.5 * rnd(row * 5 + j)); block(box(s * 0.8, s * 1.15), x, y, b, 0, h, SAND[(row + j) % 2], 0.78); block(box(s * 0.4, s * 0.6), x, y, b, h, h + 3 * up, gold ? GOLD : STONE, 0.9); });
+      }
       eachPiece(f, (p, b, i, u) => {
-        const k = easeOut(u), r = 6 + 6 * rnd(i + 5);
-        if (b.gone) { add(b.y, () => dust(b.x, b.y, 5 + 9 * u, 5 + 9 * u, 0.6 * (1 - u))); return; }
-        const z = (k < 0.6 ? HIGH * (1 - k / 0.6) : 16 * Math.sin((k - 0.6) / 0.4 * Math.PI)) + r * 0.6;
+        const k = easeOut(u), r = 6 + 7 * rnd(i + 5) ** 2;
+        if (b.gone) { add(b.y, () => scatter(b.x, b.y, u, 3, i * 7, 20, 12, 9, SAND)); return; }
+        const z = (k < 0.6 ? HIGH * (1 - k / 0.6) : 16 * Math.sin((k - 0.6) / 0.4 * Math.PI)) + r;
         add(p.y, () => {
-          const y = Y(p.y, z);
-          ribbon([[p.x, y], [p.x - p.dx * 54 * (1 - k * 0.8), y - p.dy * 44 * (1 - k * 0.8)]], r * 1.3, 0, i % 3 ? "#cbb7a4" : "#ff9a3a", 0.55);
-          stamp(stoneArt(i + p.d * 0.07, false, i % 4 === 0), p.x, y, r * 2.2);
+          for (let n = 1; n < 4; n++) cube(p.x - p.dx * n * 13 * (1 - k * 0.7), p.y - p.dy * n * 13 * (1 - k * 0.7), z - 3, (r - n) * (1 - k), i, i % 4 ? SAND[1] : GOLD);
+          chunk(p.x, p.y, z, r, p.dx, p.dy, i + p.d * 0.07, i % 4 ? STONE : METAL[2], GOLD);
         });
       });
     },
+    // One wall of broad plates that runs outward, the highest in the middle
+    clap(f, add) {
+      const late = f.age - f.k.wait, u = late / (f.k.time + 0.35);
+      if (late < 0) return;
+      const r = strikeKinds.clap.reach(f) - 8, up = easeOut(u * 7) * part((1 - u) * 2.4), cone = f.k.cone, n = 7;
+      for (let i = 0; i < n; i++) {
+        const side = (i + 0.5) / n * 2 - 1, b = f.a + cone * side, x = f.x + Math.cos(b) * r, y = f.y + Math.sin(b) * r, w = r * 2 * cone / n * 0.9, h = 52 * up * (1 - 0.5 * side * side);
+        if (h < 1) continue;
+        add(y, () => { block([[7, -w * 0.36], [7, w * 0.36], [-7, w / 2], [-7, -w / 2]], x, y, b, 0, h, AIR[i % 2 ? 1 : 2], 0.94); block(box(5, w * 0.62), x, y, b, h, h + 3 * up, AIR[0], 1); });
+      }
+    },
   };
-  // The needle of the Obelisk: four faces, gold lines and a burning tip
-  function needle(x, y, h) {
-    const w = 19, n = 12, p = (u, v, z) => [x + u, Y(y + v, z)], L = p(-w, 0, 0), F = p(2, w, 0), R = p(w, 0, 0), l2 = p(-n, 0, h * 0.84), f2 = p(1, n, h * 0.84), r2 = p(n, 0, h * 0.84), top = p(0, 0, h);
-    poly([L, F, f2, l2], "#8f7c6f"); poly([F, R, r2, f2], "#453a34"); poly([l2, f2, top], "#ffe2a0"); poly([f2, r2, top], "#e0a660");
-    line([F, f2], "#cbb7a4", 1.5);
-    for (let i = 1; i < 6; i++) {
-      const k = i / 6.6, m = (A, B) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k], q = m(L, l2), c = m(F, f2), r = m(R, r2), beat = 0.55 + 0.45 * Math.sin(time * 9 - i);
-      line([[(q[0] * 3 + c[0]) / 4, (q[1] * 3 + c[1]) / 4], [(q[0] + c[0]) / 2, (q[1] + c[1]) / 2 - (i % 2 ? 9 : -6)], [(q[0] + 3 * c[0]) / 4, (q[1] + 3 * c[1]) / 4]], "#ffcf7a", 2.4, beat);
-      line([[(c[0] * 3 + r[0]) / 4, (c[1] * 3 + r[1]) / 4], [(c[0] + r[0] * 3) / 4, (c[1] + r[1] * 3) / 4]], "#e0a660", 1.8, beat * 0.8);
+  // The tower of the Obelisk: three blocks, each narrower, with golden bands between them and a golden tip
+  function tower(x, y, h) {
+    const a = Math.PI / 4 + 0.12, beat = 0.5 + 0.5 * Math.sin(time * 9);
+    for (const [w, z0, z1, k] of [[44, 0, 0.32, 0.86], [32, 0.36, 0.62, 0.86], [22, 0.66, 0.84, 0.88]]) {
+      block(box(w, w), x, y, a, h * z0, h * z1, STONE, k);
+      block(box(w * k + 1, w * k + 1), x, y, a, h * z1, h * (z1 + 0.04), beat > 0.5 ? METAL[1] : GOLD);
     }
-    glow(...p(0, 0, h * 0.92), 42, "#ffb04a", 0.8);
+    block(box(18, 18), x, y, a, h * 0.88, h, GOLD, 0.12);
   }
 
   const sky = {
-    // One round ball, and a tail in three layers: round in front, thin at its end, each one shape so that no seam shows
+    // One cut ball that rolls, and a tail of cubes that cool down behind it
     comet(f) {
+      if (f.over !== undefined) { on(ctx); scatter(...world(f, f.end), (f.age - f.over) / 0.5, 12, f.seed, 80, 40, 15, METAL); return; }
       on(ctx);
-      const late = f.over === undefined ? 0 : (f.age - f.over) / 0.28, a = 1 - late;
-      if (a <= 0) return;
-      const d = flownAt(f), tail = Math.min(d - 46, 250), p = put(f, d, 0, HIGH), z = put(f, d - Math.max(1, tail), 0, HIGH), ax = p[0] - z[0], ay = p[1] - z[1], l = Math.hypot(ax, ay) || 1, ux = ax / l, uy = ay / l, big = 0.6 + 0.4 * f.q;
-      const drop = (m, sway, w, color, alpha) => {
-        const up = [], low = [];
-        for (let i = 0; i <= 20; i++) { const k = i / 20, s = Math.sin(k * 9 - time * 30 + m) * 7 * k * sway, h = w * (1 - k) ** 0.8, x = p[0] - ax * k - uy * s, y = p[1] - ay * k + ux * s; up.push([x + uy * h, y - ux * h]); low.unshift([x - uy * h, y + ux * h]); }
-        const nose = Array.from({ length: 11 }, (_, i) => { const b = Math.PI / 2 - (i + 1) * Math.PI / 12, u = Math.cos(b) * w, v = Math.sin(b) * w; return [p[0] + ux * u - uy * v, p[1] + uy * u + ux * v]; });
-        dim(alpha, () => poly([...up, ...low, ...nose], color));
-      };
-      ctx.globalCompositeOperation = "lighter";
-      drop(0, 1, 27 * big, "#c2331f", 0.55 * a); drop(2, 1.2, 20 * big, "#ff7a3a", 0.7 * a); drop(4, 0.6, 12 * big, "#ffe2a0", 0.8 * a);
-      ctx.globalCompositeOperation = "source-over";
-      if (late > 0) return;
-      glow(...p, 74 * big, "#ff8a3a", 1);
-      for (let i = 0; i < 12; i++) { const v = (time * 3 + rnd(i)) % 1, s = (rnd(i + 5) - 0.5) * 54 * v; dim(1 - v, () => dot(p[0] - ux * 150 * v - uy * s, p[1] - uy * 150 * v + ux * s, 3.2 * (1 - v) + 0.6, i % 2 ? "#ffd27a" : "#ff8a3a")); }
-      stamp(emberArt(), ...p, 32 * big);
+      const d = flownAt(f), big = 0.6 + 0.4 * f.q, [x, y] = world(f, d), z = HIGH;
+      const tail = Array.from({ length: 22 }, (_, i) => { const k = ((i + 0.5) / 22 + time * 2.2) % 1, wide = 20 * big * (1 - k * 0.5); return { k, i, u: d - 6 - 200 * k, v: (rnd(i * 3) - 0.5) * wide }; }).filter((q) => q.u > 34);
+      for (const { k, i, u, v } of tail.sort((a, b) => b.k - a.k)) cube(...world(f, u, v), z - 5 + (rnd(i + 5) - 0.5) * 14, 20 * big * (1 - k) ** 1.2 * (0.6 + 0.5 * rnd(i)), i + time * 3, METAL[k < 0.18 ? 0 : k < 0.42 ? 1 : k < 0.72 ? 2 : 3]);
+      glow(x, Y(y, z), 46 * big, "#ff8a3a", 0.7);
+      chunk(x, y, z, 15 * big, f.dx, f.dy, d * 0.05, { top: "#fff3cf", side: "#ff7a34" }, METAL[0]);
     },
     cluster(f) {
       on(ctx);
-      if (f.age < 0.15) { const p = put(f, 48, 0, HIGH), u = f.age / 0.15; glow(...p, 60, "#ffb04a", 1 - u); star(p, 28 * (1 - u), 2, "#fff8e4"); }
-      for (const [i, b] of f.bits.entries()) {
-        const u = b.gone ? (f.age - b.gone) / 0.4 : 1;
-        if (u >= 1) continue;
-        const p = [b.x, Y(b.y, 10)];
-        glow(...p, 66, "#ff7a3a", 1 - u);
-        if (u < 0.35) star(p, 34 * (0.8 + u * 2), i, "#fff8e4");
-        for (let n = 0; n < 6; n++) { const a = n * TAU / 6 + rnd(i * 7 + n), d = 56 * easeOut(u), h = 10 + 130 * u * (1 - u) * rnd(i + n * 2), s = 7 * (1 - u); dim(1 - u * u, () => prism(box(s, s), b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, u * 8 + n, h, h + s, metals[n % 2 ? 1 : 2])); }
-      }
+      if (f.age < 0.25) scatter(...world(f, 40), f.age / 0.25, 7, 2, 34, 14, 11, METAL);
+      f.bits.forEach((b, i) => {
+        const u = b.gone ? (f.age - b.gone) / 0.45 : 1;
+        if (u >= 1) return;
+        const r = 25 * Math.sin(Math.min(1, u * 1.5) * Math.PI) ** 0.6, hot = u < 0.12 ? 0 : u < 0.26 ? 1 : u < 0.45 ? 2 : 3;
+        if (u < 0.12) glow(b.x, Y(b.y, 14), 70, "#ffb04a", 0.7);
+        if (u < 0.66) { chunk(b.x, b.y, 10 + 26 * u, r, Math.cos(i), Math.sin(i), i + u * 3, METAL[hot], METAL[Math.max(0, hot - 1)]); for (const m of [-1, 1]) chunk(b.x + m * 17, b.y + 7 * m, 6 + 16 * u, r * 0.55, 1, 0, i * m + u * 4, METAL[Math.min(3, hot + 1)], METAL[hot]); }
+        scatter(b.x, b.y, u, 9, i * 7, 66, 38, 14, METAL);
+      });
     },
     wave(f) {
       on(ctx);
-      const d = waveAt(f), rise = riseOf(f), half = f.k.half, H = 60 * rise;
-      for (let i = 0; i < 30; i++) { const k = (time * 1.8 + rnd(i)) % 1, v = (rnd(i + 2) - 0.5) * 2 * half; dim((1 - k) * rise, () => dot(...put(f, d + bow(f, v) + 26 + 46 * k, v, H * (1 - 0.3 * (v / half) ** 2) + 70 * k * (1 - k) - H * k * k), 3.6 * (1 - k) + 1, i % 3 ? "#eaf8ff" : "#7fcbff")); }
+      const d = waveAt(f), rise = riseOf(f), half = f.k.half, H = 58 * rise;
+      // Cubes of spray that leap off the crest
+      for (let i = 0; i < 18; i++) { const k = (time * 1.8 + rnd(i)) % 1, v = (rnd(i + 2) - 0.5) * 1.9 * half; cube(...world(f, d + bow(f, v) + 26 + 46 * k, v), Math.max(0, H * (1 - 0.34 * (v / half) ** 2) + 80 * k * (1 - k) - H * k * k), 8 * (1 - k) * rise, i + k * 4, SEA[i % 3 ? 0 : 1]); }
     },
     lance(f) {
       on(ctx);
@@ -687,43 +686,32 @@ const strikeArt = (() => {
         }
       }
     },
-    swarm(f) { on(ctx); if (f.age < 0.2) { const p = put(f, 50, 0, HIGH), u = f.age / 0.2; glow(...p, 60, "#ffb04a", 1 - u); if (u < 0.5) star(p, 36, 5, "#fff0d8"); } },
-    // Three walls behind each other, the first the brightest
+    swarm(f) { on(ctx); if (f.age < 0.25) scatter(...world(f, 38), f.age / 0.25, 8, 5, 38, 16, 12, [GOLD, ...SAND]); },
+    // A few cubes swept along in front of the wall
     clap(f) {
       on(ctx);
-      const wait = f.k.wait, u = (f.age - wait) / (f.k.time + 0.35), beat = Math.floor(time * 22), p = put(f, 46, 0, HIGH);
-      if (u < 0) { const c = part(f.age / wait); for (const m of [-1, 1]) { const q = put(f, 44, m * (46 - 36 * c), HIGH); glow(...q, 18 + 24 * c, "#8ff0dc", 0.9); dot(...q, 3 + 4 * c, "#ffffff"); arc(q, p, 1.6, beat + m, 1, 8); } return; }
-      const r = strikeKinds.clap.reach(f), a = part((1 - u) * 1.7), at = (b, k, z) => [f.x + Math.cos(f.a + b) * k, Y(f.y + Math.sin(f.a + b) * k, z)];
-      for (const [k, h, strong] of [[1, 58, 1], [0.86, 42, 0.55], [0.72, 28, 0.3]]) {
-        const spots = Array.from({ length: 17 }, (_, i) => -f.k.cone + f.k.cone * i / 8), low = spots.map((b) => at(b, r * k, 0)), top = spots.map((b, i) => at(b, r * k, h * Math.sin((0.12 + 0.76 * i / 16) * Math.PI)));
-        dim(a * strong * 0.45, () => poly([...low, ...[...top].reverse()], "#8ff0dc"));
-        line(top, "#ffffff", 3.4 * strong, a * strong); line(low, "#d8fff6", 5 * strong, a * strong);
-      }
-      for (let i = 0; i < 8; i++) { const b = -0.75 + i * 0.19, h = 12 + 34 * rnd(beat + i); arc(at(b, r, h), at(b + 0.2, r, 46 - h * 0.6), 2.2, beat + i * 5, a, 14); }
-      if (u < 0.25) { glow(...p, 120, "#8ff0dc", 1 - u * 4); star(p, 50, 7); }
+      const u = (f.age - f.k.wait) / (f.k.time + 0.35);
+      if (u < 0) return;
+      const r = strikeKinds.clap.reach(f), a = part((1 - u) * 1.7);
+      for (let i = 0; i < 6; i++) { const b = f.a + f.k.cone * ((i + 0.5) / 3 - 1) * 0.9, d = r + 8 + 22 * rnd(i + f.seed) * part(u * 3); cube(f.x + Math.cos(b) * d, f.y + Math.sin(b) * d, 22 * rnd(i * 5) * a, (8 + 5 * rnd(i * 7)) * a, b + time * 3, AIR[i % 2]); }
     },
+    // One long bar of light that grows thin, and cubes where it struck
     line(f) {
       on(ctx);
-      const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, p = put(f, from, 0, 26), z = put(f, Math.max(from + 2, f.end), 0, 26), big = 0.45 + 0.55 * f.q;
-      ctx.globalCompositeOperation = "lighter";
-      for (const [w, c, k] of [[42, "#1f7a6a", 0.5], [22, "#4fc9b4", 0.7]]) line([p, z], c, w * big * (0.35 + 0.65 * a), k * a);
-      ctx.globalCompositeOperation = "source-over";
-      glow(...p, 100 * a, "#8ff0dc", a);
-      line([p, z], "#c9fff3", (10 * a + 1) * big, a); line([p, z], "#ffffff", (5.5 * a + 0.8) * big, Math.min(1, a * 2));
-      for (let i = 0; i < 9; i++) { const d = 80 + i * (f.end - 96) / 9; if (d < f.end) dim(a, () => { const r = (10 + 30 * easeOut(u * 1.4)) * (0.75 + 0.5 * rnd(i)) * big; hoop(f, d + 14 * u, r, "#8ff0dc55", 6); hoop(f, d + 14 * u, r, "#ffffff", 2.2); }); }
-      if (u < 0.45) for (const d of f.stars) star(put(f, d, 0, HIGH), 42 * (1 - u), 9);
+      const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, big = 0.45 + 0.55 * f.q, end = Math.max(from + 2, f.end), [x, y] = world(f, (from + end) / 2), w = 17 * big * a;
+      if (w > 0.6) { prism(box(end - from, w), x, y, f.a, 23 - w / 2, 23 + w / 2, AIR[1]); prism(box(end - from, w * 0.45), x, y, f.a, 23 + w / 2, 25 + w / 2, AIR[0]); }
+      f.stars.forEach((d, i) => scatter(...world(f, d), u * 1.4, 6, i * 9, 52, 28, 13, AIR));
     },
+    // One bolt for everyone it strikes. When nobody is there, three short ones show how far it reaches
     web(f) {
       on(ctx);
-      const a = part((1 - f.age / 0.45) * 2.2), beat = Math.floor(time * 20), p = put(f, 44, 0, 25), at = (t) => [t.x, Y(t.y, 14)];
-      glow(...p, 66, "#8ff0dc", a);
-      for (let i = 0; i < 4; i++) { const b = f.a + [-0.62, -0.2, 0.23, 0.64][i], d = 120 + 55 * rnd(beat + i * 3), e = [f.x + Math.cos(b) * d, Y(f.y + Math.sin(b) * d, 8)]; arc(p, e, 2, beat + i * 19, a * 0.9, 26); glow(...e, 22, "#8ff0dc", a); }
+      const u = f.age / 0.45, a = part((1 - u) * 2.2), beat = Math.floor(time * 14), p = put(f, tip(f.e), 0, 23), at = (t) => [t.x, Y(t.y, 14)];
+      if (!f.links.length) for (const m of [-1, 0, 1]) { const b = f.a + f.k.cone * 0.7 * m, x = f.x + Math.cos(b) * f.range * 0.94, y = f.y + Math.sin(b) * f.range * 0.94; zig(p, [x, Y(y, 8)], 8, beat + m * 19, a); cube(x, y, 2, 13 * a, b, AIR[0]); }
       f.links.forEach(([from, t], i) => {
-        const z = at(t);
-        if (from) for (let k = 0; k < 2; k++) arc(at(from), z, 3 - k * 1.4, beat + i * 9 + k * 23, a, 24 + k * 14); else strikeBolt(p, z, 4.6, beat * 3 + i * 41, a);
-        dim(a, () => star(z, 24 + 9 * rnd(beat + i), beat + i, "#ffffff", 7));
+        zig(from ? at(from) : p, at(t), from ? 7 : 10, beat + i * 41, a);
+        scatter(t.x, t.y, u, 5, i * 7, 44, 24, 12, AIR);
       });
     },
   };
-  return { floor, items, sky, charging, furnace, furnaceFloor };
+  return { floor, items, sky, charge, furnace, furnaceFloor };
 })();

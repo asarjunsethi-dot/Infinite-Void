@@ -67,33 +67,25 @@ function updateAscension() {
 const jetPower = () => tune.damage * (classOf(player).rate / tune.rate) * JET_BEAT / classOf(player).rate;
 const attackSpeed = () => classOf(player).rate / tune.rate / numbOf(player);
 
+// Every attack is gathered while you hold and begins when you let go. A tap gives the least there is, automatic fire and a
+// thumb let go by themselves once it is full. A stream then flows until what was gathered is used up; you go on aiming it
+const cycleOf = (s) => (s.jet ? s.jet.rest / attackSpeed() : tune.rate * numbOf(player));
 function updateShipFire(dt) {
-  const s = shipOf(player);
+  const s = shipOf(player), k = s.charge;
   if (player.dead) { player.firing = false; player.load = 0; mouse.clicked = false; return; }
-  const wants = input.fire || mouse.clicked, fast = attackSpeed();
-  if (s.jet) {
-    if (player.firing) {
-      player.fuel -= dt / s.jet.on;
-      if (player.fuel <= 0) { player.fuel = 0; player.spent = true; }
-      if (player.spent || (!input.fire && time - player.firedAt > 0.35)) { player.firing = false; sendStateNow(); }
-    } else {
-      player.fuel = Math.min(1, player.fuel + dt * fast / s.jet.rest);
-      if (player.fuel === 1) player.spent = false;
-      if (wants && !player.spent && player.fuel > 0.2) { player.firing = true; player.firedAt = time; sendStateNow(); }
-    }
-    if (player.firing) { mouse.clicked = false; shotNow(); }
+  if (player.firing) {
+    player.fuel -= dt / s.jet.on;
+    shotNow();
+    if (player.fuel > 0) return;
+    player.fuel = 0;
+    player.firing = false;
+    fireTimer = cycleOf(s) * (1 - k.load);
+    sendStateNow();
     return;
   }
   fireTimer -= dt;
   if (fireTimer > 0) return;
-  const each = tune.rate * numbOf(player), k = s.charge;
-  if (!k) {
-    if (!wants) return;
-    fireTimer = Math.max(fireTimer, -dt) + each;
-    castNow(1);
-    return;
-  }
-  // Hold to charge, let go to strike. A tap strikes weakly, and automatic fire lets go by itself
+  const each = cycleOf(s), wants = input.fire || mouse.clicked;
   if (wants) {
     if (!player.load) sendStateNow();
     player.load = Math.min(1, player.load + dt / (each * k.load));
@@ -105,13 +97,20 @@ function updateShipFire(dt) {
   if (player.load < k.least) { mouse.clicked = true; return; } // let go too soon: it still gathers the least there is
   const q = player.load;
   player.load = 0;
-  fireTimer = each * (1 - k.load);
-  castNow(q);
+  if (s.jet) {
+    mouse.clicked = false;
+    player.fuel = chargeGain(q);
+    player.firing = true;
+    shotNow();
+  } else {
+    fireTimer = each * (1 - k.load);
+    castNow(q);
+  }
   sendStateNow();
 }
 // One attack that is not a stream: told to the others, and begun here with the very same numbers
 function castNow(q) {
-  const s = shipOf(player), d = { x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(4), m: +tune.damage.toFixed(2), ...(s.charge && { q: +q.toFixed(2) }) };
+  const s = shipOf(player), d = { x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(4), m: +tune.damage.toFixed(2), q: +q.toFixed(2) };
   mouse.clicked = false;
   shotNow();
   const struck = s.bolt ? [boltTarget(player, d.x, d.y, d.a)].filter(Boolean) : s.strike && strikeKinds[s.strike.kind].choose?.(player, s, d) || [];
@@ -121,7 +120,7 @@ function castNow(q) {
   beginCast(player, d, d.m, q, struck);
 }
 function beginCast(e, d, m, q, struck) {
-  const s = shipOf(e), damage = s.charge ? m * chargeGain(q) : m;
+  const s = shipOf(e), damage = m * chargeGain(q);
   if (s.rift) openRift(e, d.x, d.y, d.a, damage);
   else if (s.bolt) strikeThunder(e, d.x, d.y, d.a, damage, q, struck[0] || null);
   else beginStrike(e, d, damage, q, struck);
@@ -134,16 +133,16 @@ function shotNow() {
 // For the arc around the cursor: how much is still missing, 0 when ready. A charge fills it the other way
 function shipReload() {
   const s = shipOf(player);
-  if (s.jet) return player.firing || !player.spent ? 0 : 1 - player.fuel;
-  if (s.charge && player.load) return 1 - player.load;
-  return Math.max(0, fireTimer / (tune.rate * (s.charge ? 1 - s.charge.load : 1)));
+  if (player.firing) return 0;
+  if (player.load) return 1 - player.load;
+  return Math.max(0, fireTimer / (cycleOf(s) * (1 - s.charge.load)));
 }
 
 // ---------- Messages ----------
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(s.jet && player.firing && { p: 1, pm: +jetPower().toFixed(2) }), ...(s.charge && player.load > 0 && { p: +player.load.toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -153,8 +152,8 @@ function receiveShip(r, d) {
   if (before === null && r.ship !== null && !r.dead && !r.hidden && !d.d) showAscent(r);
   const s = shipOf(r);
   if (!s) return;
-  r.firing = !!s.jet && d.p > 0;
-  r.load = s.charge ? within(d.p, 0, 1) : 0;
+  r.firing = !!s.jet && d.pm > 0;
+  r.load = r.firing ? 0 : within(d.p, 0, 1);
   const c = s.form, least = c.damage * JET_BEAT / c.rate;
   if (s.jet) r.jetPower = limited(d.pm, least, least * mostGain("damage") * mostGain("tempo"));
 }
@@ -163,7 +162,7 @@ function receiveCast(r, d) {
   if (!s || s.jet || r.dead || ![d.x, d.y, d.a].every(Number.isFinite) || Math.abs(d.a) > 100 || Math.hypot(d.x - r.tx, d.y - r.ty) > SHOT_REACH) return;
   const each = fastest() / c.rate, damage = limited(d.m, c.damage, c.damage * mostGain("damage"));
   r.hidden = false;
-  const q = s.charge ? within(d.q, s.charge.least, 1, s.charge.least) : 1;
+  const q = within(d.q, s.charge.least, 1, s.charge.least);
   if (!allowed(r.id, "cast", ...inBunches(each), q)) return; // a small charge takes a small part of the allowance
   // The shooter says who was struck when nothing flies that could be seen coming. Only what is possible is believed
   const names = s.bolt || strikeKinds[s.strike?.kind]?.choose ? [...new Set(Array.isArray(d.t) ? d.t.slice(0, 12) : [])] : [];
@@ -328,7 +327,6 @@ function strikeThunder(e, x, y, a, damage, q, target) {
   const tip = shipArt.tipOf(e);
   thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: q, seed: Math.random() * 7 });
   e.castAt = time;
-  ring(tx, ty, "#d8fff6", 40 + 70 * q, 0.35);
   sparks(tx, ty, 0, 0, "#b8fff0", 8);
   playSound(q > 0.7 ? "thunder" : "zap", ...(e === player ? [] : [tx, ty]));
   if (target) shipHit(e, target, damage, dx, dy);
@@ -345,7 +343,7 @@ function updateShips(dt) {
     const s = shipOf(e);
     if (!s) continue;
     if (s.jet) updateStream(e, dt);
-    const goal = s.jet ? e.jet : s.charge && e.load ? e.load : Math.max(0, 1 - (time - (e.castAt ?? -9)) / 0.4);
+    const goal = Math.max(e.jet || 0, e.load || 0, 1 - (time - (e.castAt ?? -9)) / 0.4);
     e.act = (e.act || 0) + ((goal || 0) - (e.act || 0)) * (1 - Math.exp(-14 * dt));
   }
   updateRifts();
@@ -368,7 +366,7 @@ function drawShipSky() {
   for (const e of sailors()) {
     const s = shipOf(e);
     if (s.jet && e.jet > 0 && nearCamera(e.x, e.y, classOf(e).range)) { if (s.jet.cone) strikeArt.furnace(e); else if (s.jet.push) shipArt.jet(e, e.streamFar, e.streamHits); else shipArt.beam(e, e.streamFar, e.heat || 0); }
-    if (s.charge && e.load > 0.02 && nearCamera(e.x, e.y, s.strike?.kind === "line" ? s.form.range : 120)) (s.bolt ? shipArt.charging : strikeArt.charging[s.strike.kind])(e);
+    if (e.load > 0.02 && nearCamera(e.x, e.y, s.strike?.kind === "line" ? s.form.range : 120)) strikeArt.charge(e);
   }
   for (const b of thunders) if (nearCamera(b.x, b.y, 500)) shipArt.boltSky(b);
   drawStrikes("sky");
