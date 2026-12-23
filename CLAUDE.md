@@ -48,7 +48,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/masters.js` | Master forms (level 75): `bolts` that hunt a target (`boltKinds`), rings, stone, waves, `eruptions` (cubes rising from the floor), their messages (`sendMaster`, `receiveMaster`), moving pieces on the tank (`paintOrbit`, `paintMasterTop`) |
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/ships.js` | The four ships: `shipList` (numbers), `shipOf`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names) |
-| `src/ascend.js` | Ascending (`canAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
+| `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -57,11 +57,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/creatures.js` | How the bots look that are neither tanks nor drones (`creatures`), and the shells of the mortar |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps, on the turret roof only |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). Pointing is worked out from positions, because names you cannot pick let clicks through |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four ships (`updateShipPage`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
 | `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
-| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, ships on the title (`chooseShip`, `showFleet`), customize window, saved profile, knocked out screen, `enterArena` |
+| `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
 | `src/game.js` | Core loop, projection `Y(y, z)`, player movement, arena and wall drawing, solids (`drawPrism`, `drawSmallPrism`), equal view on every screen (`view`), automatic resolution (`keepSmooth`) |
 | `src/sound.js` | All sound, made from tones and noise (`sounds` table, `playSound(name, x, y)`), mute |
@@ -139,6 +139,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - **Step one is built (0.47.0)**: the climb to 150, ascending, four ships, the white circle, the four attacks of a Normal for every class. **Step two**: the other twelve attacks (the class decides; `player.cls` is kept on a ship for this).
   **Step three**: the skill tree with sixteen skills, and the circle that fills as the last skill charges (now always full). Each step waits until the user has played the one before.
+- **Ships are not a class** (the user, 0.47.1: "not a separate class! Add onto the skill tree, just make it scrollable, make old info disappear as you scroll and reappear! Don't add them to the title screen!"). Never show a ship on the title or in a row of classes;
+  everything about them goes into the tree, and the skills of step three will be further rows there. My choice: a ship earned before (`profile.ships`) can be picked in the tree at any level, or "permanent" would mean nothing. `player.past` keeps the parts of the tank for the tree.
+- A canvas refuses swipes (`touch-action: none` for all of them), so a picture inside something that scrolls needs `touch-action: inherit`.
 - `player.ship` is a place in `shipList` or null. `classOf` returns its `form`, so stats, limits and health follow by themselves. Never test it with `!e.ship`: Fire is 0. `evo` is empty on a ship.
 - Approved: permanent, saved in the browser (`profile.ships`), and 1500 experience for every level after 100.
 - Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
@@ -454,6 +457,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.47.0): local mode, two players: the climb 149 to 150, both presses, what the other sees, a ship to 100, knocked out, respawn, home, title, reload; all four attacks hurt and both agree; damage and push the same at 20, 60 and 240 frames; walls; 200 forged
   casts at once, strange ships, an endless beam, a tank that casts; tap and stick on an emulated phone; title, card and tree at 6 mouse and 6 touch sizes; the tree of tanks at 14 mouse and 12 touch sizes with and without tester tools; 64 tank builds, awakened forms, bots, targets again. Real server (test channel,
   two browsers, with the headers): all four ships. Eight ships that all attack cost 20 ms per frame without a graphics card, eight full tanks 18. Chromium only, no real phone or Safari. Sound not listened to.
+
+- 2026-12-23 (0.47.1): local mode: scrolling by real wheel and real swipes, also from a picture, the word below, ascending in the tree by mouse and touch, only your own element, the way of the old tank, knocked out, home, an earned ship after a reload; both pages at 8 mouse and 8 touch sizes with and
+  without tester tools; the climb to 150, forged messages, 64 builds, bots, tap and stick again. Chromium only, no real phone or Safari.
 
 ## Open items
 

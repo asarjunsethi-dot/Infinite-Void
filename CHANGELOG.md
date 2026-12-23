@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.47.1 (2026-12-23)
+
+- **Ships are the end of the skill tree, not a class.** They are gone from the title, which shows the four tanks and nothing else.
+- **The skill tree scrolls**: the tank first, then Ascension at level 150 with the four ships. Use the wheel, a thumb, or the word below the tree. Rows fade away at the edge and come back when you scroll up.
+- You can ascend right in the tree: press your ship twice (on a phone tap it, then the button twice). The card at level 150 stays.
+- A ship keeps showing the way of the tank it was.
+- A ship you have earned stays yours: pick it in the tree at any level. Home always begins with a tank.
+- Testers pick ships in the tree, not in the row of classes.
+
 ## 0.47.0 (2026-12-23)
 
 - New: **Ascension**, the first of three steps. Tanks now climb to **level 150**. There you unlock "Ascension": leave the tank behind and begin again at level 1 as a ship, shaped by the element of your tank. Press Q (or tap the card) twice.
