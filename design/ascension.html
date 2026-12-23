@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascension designs</title>
-<meta name="claude:search" content="Design proposal for Ascension, the second stage of the tank arena game VOID. A dark arena preview lets you pick an element and a class and watch the ship, its attack and its four skills move. Below are all sixteen ships, the skill tree, the level path and the decisions still open.">
+<meta name="claude:search" content="Design proposal for Ascension, the second stage of the tank arena game VOID. A dark arena preview lets you pick an element and a class and watch the ship, its attack and its four skills move. Below are all four ships, the skill tree, the level path and the decisions still open.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0b0c11;--floor:#23262f;--ink:#eef1f7;--soft:#a9b0c0;--line:#ffffff24;--gold:#ffd166}
@@ -22,11 +22,10 @@ button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #say{min-height:3.2em;color:var(--ink);font-size:17px;margin:14px auto 0}
 .floor{background:var(--floor)}
-.ship{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:20px;align-items:center;padding-block:18px;border-top:1px solid var(--line)}
-.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:14px;color:var(--soft)}
-.four canvas{width:100%;aspect-ratio:1;display:block}
-.ship p{margin:0}
-@media(max-width:760px){.ship{grid-template-columns:minmax(0,1fr)}}
+#ships{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 26px}
+#ships canvas{width:100%;aspect-ratio:1;display:block}
+#ships p{font-size:15px;margin:0 0 8px}
+@media(max-width:860px){#ships{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .road{display:grid;grid-template-columns:1.5fr 1fr;gap:28px}
 .road div{position:relative;height:74px}
 .road i{position:absolute;left:0;right:0;top:12px;height:3px;border-radius:3px;background:#7f8798}
@@ -45,14 +44,14 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style></head><body>
 <header>
 <h1>Ascension</h1>
-<p>At level 150 a tank becomes an Ascendant: a floating ship in a white circle, shaped by the element you followed and the class you play. Pick any of the sixteen and watch it fight.</p>
+<p>At level 150 a tank becomes an Ascendant: a floating ship in a white circle, shaped by the element you followed. Pick an element and watch it fight; the class changes one skill.</p>
 <canvas id="stage" role="img" aria-label="Moving preview of the chosen ship, its attack and its skills"></canvas>
 <p id="say" aria-live="polite"></p>
 <div class="pick" id="elements"></div><div class="pick" id="classes"></div><div class="pick" id="shows"></div>
 </header>
 
-<section class="floor"><h2>Four hulls, each in four builds</h2>
-<p>The element decides the hull and the attack. The class decides size, gun and how the attack is delivered. The deck keeps the colors of the player, so people stay recognizable.</p>
+<section class="floor"><h2>Four ships</h2>
+<p>Every class ascends into the same normal build: one size, one gun, one full attack. The element decides the rest, and the deck keeps the colors of the player.</p>
 <div id="ships"></div></section>
 
 <section><h2>The way there</h2>
@@ -60,11 +59,11 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <p><b>Nothing new happens between 100 and 150</b> except the climb. At today's costs that stretch takes 188,250 experience, more than the 151,470 needed for levels 1 to 100 together. Proposal: 1,500 for every level after 100, so 75,000 in total.</p></section>
 
 <section class="floor"><h2>The new skill tree</h2>
-<p>Four skills for every Ascendant: two from the element, one from the class, and a last one from both. All work by themselves and go for the enemy you aim at, so no new keys.</p>
+<p>Four skills for every Ascendant: three from the element, and one at level 15 from the class you came from. All work by themselves and go for the enemy you aim at, so no new keys.</p>
 <div class="tree" id="tree"></div></section>
 
 <section><h2>How it works</h2><div class="two">
-<div><h3>Ascending</h3><p>At 150 the achievement appears with a button. You choose the moment, so it never happens in the middle of a fight. Class and element carry over; every tank part is left behind.</p></div>
+<div><h3>Ascending</h3><p>At 150 the achievement appears with a button. You choose the moment, so it never happens in the middle of a fight. The element carries over, the class lives on in one skill, and every tank part is left behind.</p></div>
 <div><h3>Level 1 again</h3><p>Level, points and all four stats start at zero. The stats are the same: Power, Tempo, Armor and Speed. An Ascendant climbs to level 100.</p></div>
 <div><h3>Strength</h3><p>Target: a new Ascendant equals a tank of about level 30, passes a full tank near its own level 40, and ends about a quarter stronger. Simulated duels will set the numbers.</p></div>
 <div><h3>Knocked out</h3><p>Half the level, as today, but you stay an Ascendant.</p></div>
@@ -73,7 +72,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </div></section>
 
 <section class="floor"><h2>Your decisions</h2><div class="two">
-<div><h3>Are the four hulls right?</h3><p>Say which to keep and which to redraw.</p></div>
+<div><h3>Are the new attacks right?</h3><p>Water pump, lightning and rock are new. Say which to change.</p></div>
 <div><h3>Is ascending permanent?</h3><p>Proposal: yes, saved in the browser, and the title lets you start as an Ascendant or a tank. Otherwise closing the tab would erase the whole climb. The save can be copied or faked, because the game has no accounts.</p></div>
 <div><h3>Is 75,000 the right climb?</h3><p>Proposal: yes, until real play shows how many minutes it takes.</p></div>
 </div></section>
@@ -84,23 +83,20 @@ const E = {
   fire: { name: "Fire", ship: "Seraph", glow: "#ff7a3a", hot: "#ffd27a", core: "#fff3cf", dark: { top: "#5a3a34", side: "#33201d" }, lit: { top: "#ff7a34", side: "#a83a18" },
     about: "Six molten blades around a burning heart. They spread while it attacks.", attack: "Sunbeam: a steady beam that burns hotter the longer it stays on one enemy." },
   water: { name: "Water", ship: "Leviathan", glow: "#4fb4ff", hot: "#a9dcff", core: "#eaf8ff", dark: { top: "#2f5f8c", side: "#1b3a5a" }, lit: { top: "#8fd3ff", side: "#4c97c9" },
-    about: "A ray of glass and armor. The wings beat and the tail follows.", attack: "Tide: crescent waves that grow wider as they travel and pass through everyone." },
-  earth: { name: "Earth", ship: "Monolith", glow: "#e0a660", hot: "#ffcf7a", core: "#fff0d8", dark: { top: "#6b5140", side: "#3f2f25" }, lit: { top: "#c89f74", side: "#7d5a36" },
-    about: "Slabs of rock held around a crystal by force alone. Nothing touches.", attack: "Rift: spikes break out of the floor in a line. They cannot be shot down." },
+    about: "A ray of glass and armor. The wings beat and the tail follows.", attack: "Water pump: a hard jet that pushes enemies away for as long as it hits them." },
+  earth: { name: "Earth", ship: "Monolith", glow: "#e0a660", hot: "#ffcf7a", core: "#fff0d8", dark: { top: "#6a5b52", side: "#3a312c" }, lit: { top: "#a8968a", side: "#62544b" },
+    about: "Slabs of rock held around a crystal by force alone. Nothing touches.", attack: "Rift: the floor cracks, and slabs of rock burst out, larger and larger. They cannot be shot down." },
   air: { name: "Air", ship: "Zephyr", glow: "#9fe8d6", hot: "#e2fbf4", core: "#ffffff", dark: { top: "#48606a", side: "#2a3b43" }, lit: { top: "#d8f5ee", side: "#7fb8ab" },
-    about: "Two crescent wings and a floating prong that gathers lightning.", attack: "Thunder: hold to charge, let go, and lightning strikes at once." },
+    about: "Two crescent wings and a floating prong that gathers lightning.", attack: "Thunder: hold to charge, let go, and one great bolt strikes at once and runs over whoever it hits." },
 };
-const C = {
-  normal: { name: "Normal", s: 1, d: 270, form: "One attack, good at every distance.", fan: [0], w: 1, deck: ["#5f8fff", "#355fc0"] },
-  tank: { name: "Tank", s: 1.2, d: 205, form: "Very wide, but short.", fan: [0], w: 2.1, deck: ["#c6e86c", "#86a93a"] },
-  sniper: { name: "Sniper", s: .88, d: 350, form: "Thin, slow and far, the hardest single hit.", fan: [0], w: .55, deck: ["#c7a8ff", "#8a6bd1"] },
-  shotgun: { name: "Shotgun", s: 1, d: 180, form: "Split in three, deadly up close.", fan: [-.32, 0, .32], w: .75, deck: ["#ee5a66", "#a42f3d"] },
-};
-const S1 = { fire: ["Scorched path", "Your beam leaves burning floor behind."], water: ["Undertow", "Waves drag whoever they hit toward you."], earth: ["Rampart", "Your spikes stay for three seconds and stop shots."], air: ["Static", "Moving gathers sparks. Each one makes the next strike harder."] };
+// Every class ascends into the same build. The class lives on in one skill
+const plain = { s: 1, d: 270, deck: ["#5f8fff", "#355fc0"] };
+const C = { normal: { name: "Normal", ...plain }, tank: { name: "Tank", ...plain }, sniper: { name: "Sniper", ...plain }, shotgun: { name: "Shotgun", ...plain } };
+const HALO = 48; // the white circle
+const S1 = { fire: ["Scorched path", "Your beam leaves burning floor behind."], water: ["Crash", "Enemies pushed into a wall or into each other are hurt again."], earth: ["Rampart", "Your rocks stay for three seconds and stop shots."], air: ["Static", "Moving gathers sparks. Each one makes the next strike harder."] };
 const S2 = { normal: ["Twin cast", "Every fourth attack, the circle repeats it for free."], tank: ["Bastion", "Every 12 seconds the circle becomes a wall of light for 2 seconds."], sniper: ["Farsight", "Stand still for a second, and the next attack reaches half as far again."], shotgun: ["Blink", "Every 6 seconds your attack first carries you to the enemy you aim at."] };
 const S3 = { fire: ["Corona", "Losing a quarter of your health sends out a ring of fire."], water: ["Wellspring", "Hits fill your circle with water, and it heals you."], earth: ["Upheaval", "Enemies who come too close are thrown into the air."], air: ["Updraft", "Every 12 seconds you rise for a moment, and shots pass below."] };
-const S4 = { fire: ["Daybreak", "a small sun falls and leaves a burning field"], water: ["Maelstrom", "a whirlpool pulls everyone to its middle"], earth: ["Mountainfall", "mountains drop from the sky"], air: ["Thunderhead", "a cloud strikes everyone below it"] };
-const F4 = { normal: "where you aim", tank: "around you, half as wide again", sniper: "far away, narrow and hardest", shotgun: "as three small ones" };
+const S4 = { fire: ["Daybreak", "a small sun falls and leaves a burning field"], water: ["Maelstrom", "a whirlpool pulls everyone to its middle"], earth: ["Mountainfall", "a mountain drops from the sky"], air: ["Thunderhead", "a cloud strikes everyone below it"] };
 
 let g;
 const at = (x, y, z = 0) => [x, y * T - z];
@@ -144,19 +140,15 @@ function circle(x, y, r, t, full = 1, el = "fire") {
 }
 
 const ivory = { top: "#f1efe8", side: "#a7a39a" }, steel = { top: "#8a90a0", side: "#4a4f5c" };
-function gun(el, cl, x, y, a, z, s) {
-  const c = Math.cos(a), n = Math.sin(a), put = (u, v) => [x + (u * c - v * n) * s, y + (u * n + v * c) * s], e = E[el];
-  const bar = (u, v, l, w, da = 0) => { const p = put(u, v); prism(box(l * s, w * s), ...p, a + da, z, z + 6 * s, steel); const tip = put(u + l / 2 * Math.cos(da), v + l / 2 * Math.sin(da)); prism(box(5 * s, (w + 2) * s), ...tip, a + da, z - 1, z + 7 * s, e.lit); };
-  if (cl === "normal") bar(26, 0, 24, 9);
-  if (cl === "tank") bar(24, 0, 20, 19);
-  if (cl === "sniper") bar(40, 0, 54, 5);
-  if (cl === "shotgun") [-1, 1, 0].forEach((k) => bar(23, k * 10, 19, 6, k * .32));
+function gun(el, x, y, a, z, s) {
+  const c = Math.cos(a), n = Math.sin(a), e = E[el], put = (u) => [x + u * c * s, y + u * n * s];
+  prism(box(24 * s, 9 * s), ...put(26), a, z, z + 6 * s, steel); prism(box(5 * s, 11 * s), ...put(38), a, z - 1, z + 7 * s, e.lit);
 }
 // A ship: floats at `up`, act runs 0 to 1 while it attacks
-function ship(el, cl, x, y, a, t, o = {}) {
-  const e = E[el], k = C[cl], s = k.s * 1.05, act = o.act || 0, up = 15 + 3 * Math.sin(t * 2) + (o.up || 0), c = Math.cos(a), n = Math.sin(a);
+function ship(el, x, y, a, t, o = {}) {
+  const e = E[el], k = plain, s = 1.05, act = o.act || 0, up = 15 + 3 * Math.sin(t * 2) + (o.up || 0), c = Math.cos(a), n = Math.sin(a);
   const put = (u, v) => [x + (u * c - v * n) * s, y + (u * n + v * c) * s], big = (l) => l.map(([u, v]) => [u * s, v * s]), deck = { top: k.deck[0], side: k.deck[1] };
-  if (!o.bare) circle(x, y, 60 * s, t, o.full ?? 1, el);
+  if (!o.bare) circle(x, y, HALO, t, o.full ?? 1, el);
   flat(x + 6, y + 8, a, () => { g.fillStyle = "#0006"; g.beginPath(); g.ellipse(0, 0, 40 * s, 30 * s, 0, 0, TAU); g.fill(); });
   const parts = [], add = (out, u, v, da, z0, z1, p) => { const q = put(u, v); parts.push({ y: q[1] + z0 * .02, z: z0, f: () => prism(big(out), ...q, a + da, up + z0, up + z1, p) }); };
   if (el === "fire") {
@@ -185,62 +177,100 @@ function ship(el, cl, x, y, a, t, o = {}) {
     for (const m of [-1, 1]) add([[13, m * -2], [11, m * 2], [-10, m * 3], [-10, m * -2]].sort(() => 0), 20 + act * 5, m * (9 + act * 3), 0, 8, 12, e.lit);
   }
   parts.sort((p, q) => p.z - q.z || p.y - q.y).forEach((p) => p.f());
-  gun(el, cl, x, y, a, up + 9, s);
+  gun(el, x, y, a, up + 9, s);
   const heart = at(...put(el === "air" ? 26 : el === "fire" ? -4 : 2, 0), up + 13);
   glow(...heart, (15 + act * 16) * s, e.glow, .75); g.fillStyle = e.core; g.beginPath(); g.arc(...heart, (3 + act * 2) * s, 0, TAU); g.fill();
   if (el === "air") for (let i = 0; i < 2; i++) bolt(at(...put(26, -10), up + 11), at(...put(26, 10), up + 11), "#e2fbf4", 1.2, Math.floor(t * 14) + i, .4 + act * .6, 4);
 }
 const rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); };
-function bolt(p, q, color, w, seed, alpha = 1, rough = 13) {
-  const d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(3, Math.round(d / 20)), pts = [p];
-  for (let i = 1; i < n; i++) pts.push([p[0] + (q[0] - p[0]) * i / n + (rnd(seed + i) - .5) * 2 * rough, p[1] + (q[1] - p[1]) * i / n + (rnd(seed + i + 50) - .5) * 2 * rough]);
-  pts.push(q); line(pts, "#9fe8d6", w * 3.4, alpha * .3); line(pts, color, w, alpha);
+// Lightning: a jagged path, split in half again and again, painted as one shape that grows thin, with forks
+function jag(p, q, seed, rough) {
+  let pts = [p, q];
+  for (let k = 0, off = rough; k < 4; k++, off *= .52) pts = pts.flatMap((a, i) => { const b = pts[i + 1]; if (!b) return [a]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = (rnd(seed + i * 3.7 + k * 17) - .5) * 2 * off; return [a, [(a[0] + b[0]) / 2 - (b[1] - a[1]) / l * d, (a[1] + b[1]) / 2 + (b[0] - a[0]) / l * d]]; });
+  return pts;
 }
+function ribbon(pts, w0, w1, color, alpha) {
+  const L = [], R = [], n = pts.length - 1;
+  pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (w0 + (w1 - w0) * i / n) / 2, nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; L.push([p[0] + nx, p[1] + ny]); R.unshift([p[0] - nx, p[1] - ny]); });
+  const o = g.globalAlpha; g.globalAlpha = o * Math.max(0, alpha); poly([...L, ...R], color); g.globalAlpha = o;
+}
+function strikeBolt(p, q, w, seed, alpha = 1) {
+  const d = Math.hypot(q[0] - p[0], q[1] - p[1]), main = jag(p, q, seed, d * .13), arms = [];
+  for (const k of [3, 6, 9, 12]) { const a = main[k], b = main[k + 1], dir = Math.atan2(b[1] - a[1], b[0] - a[0]) + (rnd(seed + k) > .5 ? 1 : -1) * (.5 + .4 * rnd(seed + k * 2)), l = d * (.16 + .16 * rnd(seed + k * 5)); arms.push(jag(a, [a[0] + Math.cos(dir) * l, a[1] + Math.sin(dir) * l], seed + k * 31, l * .16)); }
+  for (const [f, c, a] of [[4.6, "#4fc9b4", .22], [2.3, "#8ff0dc", .6], [1, "#ffffff", 1]]) { arms.forEach((m) => ribbon(m, w * f * .5, 0, c, alpha * a)); ribbon(main, w * f, w * f * .65, c, alpha * a); }
+}
+function bolt(p, q, color, w, seed, alpha = 1, rough = 13) { const m = jag(p, q, seed, rough); ribbon(m, w * 3, w * 3, "#8ff0dc", alpha * .4); ribbon(m, w, w, color, alpha); }
 function foe(f) { // a plain tank
   const p = { top: f.hit ? "#ffffff" : "#8b92a3", side: f.hit ? "#d8dbe4" : "#535968" };
   flat(f.x + 6, f.y + 8, 0, () => { g.fillStyle = "#0005"; g.fillRect(-17, -17, 34, 34); });
   prism(box(32, 32), f.x, f.y, 0, f.up || 0, 10 + (f.up || 0), p); prism(box(20, 20), f.x, f.y, 0, 10 + (f.up || 0), 20 + (f.up || 0), p); prism(box(18, 8), f.x - 17, f.y, 0, 11 + (f.up || 0), 17 + (f.up || 0), steel);
 }
-function spike(x, y, h, el = "earth", w = 9, lean = 0) {
-  if (h <= 0) return; const [bx, by] = at(x, y);
-  poly([[bx - w, by], [bx + lean, by - h], [bx, by + w * .5]], "#a87a50"); poly([[bx + w, by], [bx + lean, by - h], [bx, by + w * .5]], "#6b4a30"); line([[bx, by + w * .4], [bx + lean, by - h]], "#ffcf7a", 1.4, .8);
+// A slab of rock out of the floor: six sides that lean and narrow, a flat bright top, and light in the crack below
+function rock(x, y, r, h, lean, turn) {
+  if (h <= 1) return;
+  const n = 6, ring = (k, z, dx, dy) => Array.from({ length: n }, (_, i) => { const a = turn + i * TAU / n, q = r * k * (.82 + .36 * rnd(i * 3 + turn * 10)); return at(x + dx + Math.cos(a) * q, y + dy + Math.sin(a) * q, z); });
+  const low = ring(1, 0, 0, 0), mid = ring(.86, h * .55, lean * .4, 0), top = ring(.3, h, lean, 0);
+  glow(...at(x, y), r * 1.7, "#ffb04a", .5);
+  const faces = []; for (const [a, b, up] of [[low, mid, 0], [mid, top, .16]]) for (let i = 0; i < n; i++) { const j = (i + 1) % n, m = turn + (i + .5) * TAU / n; if (Math.sin(m) > -.35) faces.push([Math.sin(m) + up, [a[i], a[j], b[j], b[i]], .82 - .34 * Math.cos(m) + up]); }
+  faces.sort((a, b) => a[0] - b[0]).forEach(([, q, l]) => poly(q, shade("#75645a", l * 1.08)));
+  poly(top, "#cbb7a4"); const s1 = low[1], m1 = mid[1]; line([s1, [(s1[0] * 2 + m1[0]) / 3 + 3, (s1[1] * 2 + m1[1]) / 3], m1, [(m1[0] + top[2][0]) / 2, (m1[1] + top[2][1]) / 2]], "#ff9a3a", 2.2, .95); line([s1, m1], "#ffe2a0", .8, .6);
+}
+const dust = (x, y, u, seed) => { for (let i = 0; i < 6; i++) { const a = rnd(seed + i) * TAU, d = 12 + 34 * u, z = 46 * u * (1 - u) * 2.4 * (.5 + rnd(seed + i * 3)); g.globalAlpha = Math.max(0, 1 - u); prism(box(7, 6), x + Math.cos(a) * d, y + Math.sin(a) * d, a + u * 5, z, z + 6, { top: i % 2 ? "#9c8a7c" : "#6e5d52", side: "#3d332d" }); g.globalAlpha = 1; } };
+// The jet of the pump: foam at the edges, fast streaks inside, wider toward its end
+function jet(x0, y, x1, z, t, pow = 1) {
+  const n = 26, edge = (m, f) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, w = (7 + 13 * u) * pow * f; return at(x0 + (x1 - x0) * u, y + m * (w + 2.4 * f * Math.sin(u * 22 - t * 26 + m)), z - 6 * u * u); });
+  g.save(); g.translate(0, z + 2); g.globalAlpha = .28; poly([...edge(-1, 1), ...edge(1, 1).reverse()].map(([a, b]) => [a + 4, b + 8]), "#000"); g.restore();
+  for (const [f, c] of [[1.25, "#1f6cb0"], [1, "#4fb4ff"], [.62, "#9ad8ff"], [.26, "#f2fbff"]]) poly([...edge(-1, f), ...edge(1, f).reverse()], c);
+  for (let i = 0; i < 12; i++) { const u = (t * 2.6 + i / 12) % 1, v = (rnd(i) - .5) * 1.5, a = x0 + (x1 - x0) * u, w = (7 + 13 * u) * pow; line([at(a, y + v * w, z - 6 * u * u), at(Math.min(x1, a + 26), y + v * w, z - 6 * u * u)], i % 3 ? "#eaf8ff" : "#2f8fdc", 2.2, .85); }
+}
+function splash(x, y, z, t, pow = 1) {
+  glow(...at(x, y, z), 46 * pow, "#7fcbff", .7);
+  for (let i = 0; i < 22; i++) { const u = (t * 2.4 + rnd(i)) % 1, a = -1.9 + 3.8 * rnd(i * 7), d = 46 * u * pow, p = at(x + Math.cos(a) * d * .7 - 10 * u, y + Math.sin(a) * d * 1.2, z + 34 * u * (1 - u) * 3 * rnd(i + 5)), q = (6.5 - 5 * u) * pow; g.globalAlpha = 1 - u * .8; g.fillStyle = i % 3 ? "#d9f1ff" : "#5cbcff"; g.fillRect(p[0] - q / 2, p[1] - q / 2, q, q); g.globalAlpha = 1; }
 }
 const pellets = (list, x0, x1, t, y, stop) => { for (let i = 0; i < 4; i++) { const u = (t * .8 + i / 4) % 1, x = x0 + (x1 - x0) * u; if (!stop(x, u)) list.push({ y, f: () => { glow(...at(x, y, 14), 13, "#c9cfdd", .7); g.fillStyle = "#fff"; g.beginPath(); g.arc(...at(x, y, 14), 4, 0, TAU); g.fill(); } }); } };
 
 // The attack of an element in the way of a class. q: seconds into it. Returns how strongly the ship glows
-const LONG = { fire: 2.8, water: 2, earth: 1.9, air: 1.9 };
-function attack(el, cl, x, y, q, t, W, foes, o = {}) {
-  const k = C[cl], reach = (o.reach || 1) * (k.d + 60), pow = o.pow || 1;
-  const hurt = (on) => foes.forEach((f) => { const a = Math.atan2(f.y - y, f.x - x), d = Math.hypot(f.x - x, f.y - y); if (k.fan.some((b) => Math.abs(d * Math.sin(a - b)) < 17 + 13 * k.w) && on(d)) f.hit = true; });
+const LONG = { fire: 2.8, water: 3, earth: 2.2, air: 2.1 };
+function attack(el, x, y, q, t, W, foes, o = {}) {
+  const reach = (o.reach || 1) * 330, pow = o.pow || 1;
+  const hurt = (on, wide = 30) => foes.forEach((f) => { if (Math.abs(f.y - y) < wide && on(f.x - x)) f.hit = true; });
   if (el === "fire") {
-    const wait = cl === "sniper" ? .9 : .3, on = q > wait && q < 2.4; if (!on) return Math.min(1, q / wait) * (q < 2.4 ? 1 : 0);
-    const heat = Math.min(1, (q - wait) / 1.4);
+    if (q < .3 || q > 2.4) return q < .3 ? q / .3 : 0;
+    const heat = Math.min(1, (q - .3) / 1.4), p = at(x + 42, y, 24), z = at(x + reach, y, 14), w = (5 + 8 * heat) * pow * (1 + .1 * Math.sin(t * 40));
     hurt((d) => d < reach && Math.floor(t * 9) % 2);
-    for (const b of k.fan) { const end = [x + Math.cos(b) * reach, y + Math.sin(b) * reach], p = at(x + Math.cos(b) * 42 * k.s, y + Math.sin(b) * 42 * k.s, 24), z = at(...end, 14), w = (5 + 8 * heat) * k.w * pow * (1 + .1 * Math.sin(t * 40));
-      W.top.push(() => { line([p, z], "#ff5a1f", w * 2.6, .3); line([p, z], "#ff8a3a", w * 1.5, .75); line([p, z], heat > .6 ? "#ffffff" : "#ffe2a0", w * .6); glow(...z, 26 + 26 * heat, "#ff7a3a", .9); glow(...p, 24, "#ffd27a", .8);
-        for (let i = 0; i < 7; i++) { const u = (t * 2 + rnd(i)) % 1; g.globalAlpha = 1 - u; g.fillStyle = "#ffc46b"; g.fillRect(z[0] + (rnd(i + 3) - .5) * 60 * u, z[1] - 40 * u * rnd(i + 9) - 4, 4, 4); g.globalAlpha = 1; } }); }
+    W.top.push(() => { line([p, z], "#ff5a1f", w * 2.6, .3); line([p, z], "#ff8a3a", w * 1.5, .75); line([p, z], heat > .6 ? "#ffffff" : "#ffe2a0", w * .6); glow(...z, 26 + 26 * heat, "#ff7a3a", .9); glow(...p, 24, "#ffd27a", .8);
+      for (let i = 0; i < 7; i++) { const u = (t * 2 + rnd(i)) % 1; g.globalAlpha = 1 - u; g.fillStyle = "#ffc46b"; g.fillRect(z[0] + (rnd(i + 3) - .5) * 60 * u, z[1] - 40 * u * rnd(i + 9) - 4, 4, 4); g.globalAlpha = 1; } });
     return 1;
   }
-  if (el === "water") {
-    const v = cl === "sniper" ? 420 : 270;
-    for (let i = 0; i < (cl === "sniper" ? 1 : 2); i++) { const d = 34 + (q - .2 - i * .75) * v; if (d < 34 || d > reach + 40) continue; const u = d / reach, fade = Math.min(1, (reach + 40 - d) / 60);
-      hurt((h) => Math.abs(h - d) < 20);
-      for (const b of k.fan) W.top.push(() => flat(x + Math.cos(b) * d, y + Math.sin(b) * d, b, () => { const r = (20 + 34 * u) * k.w * pow; for (const [w, c, a] of [[20, "#2f7fc4", .35], [12, "#4fb4ff", .8], [4, "#eaf8ff", 1]]) { g.globalAlpha = a * fade; g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.ellipse(-r * .55, 0, r * .75, r, 0, -1.25, 1.25); g.stroke(); } }, 12)); }
-    return q % .75 < .3 ? 1 : .2;
+  if (el === "water") { // the jet ends at the enemy it pushes, and carries it along
+    if (q < .25) return q / .25;
+    const f = foes.find((e) => Math.abs(e.y - y) < 30), start = f ? f.x - x : reach, grow = Math.min(1, (q - .25) / .22), on = Math.min(1, Math.max(0, q - .47) / 1.7), push = 120 * (o.push ?? 1) * (1 - (1 - on) ** 1.6);
+    if (f) { if (q > .47 && q < 2.4) { f.hit = Math.floor(t * 7) % 3 === 0; W.floor.push(() => { for (const m of [-13, 13]) line([at(f.x - push, f.y + m), at(f.x, f.y + m)], "#0006", 6); }); } f.x += push; }
+    if (q > 2.35) return 0;
+    const end = f ? 42 + (start + push - 18 - 42) * grow : 42 + (reach - 42) * grow;
+    W.floor.push(() => { for (let i = 0; i < 9; i++) { const d = 60 + i * 34; if (d < end) { g.globalAlpha = .35; g.fillStyle = "#3b8fd0"; g.beginPath(); g.ellipse(...at(x + d, y + 6 + (rnd(i) - .5) * 26), 17, 7, 0, 0, TAU); g.fill(); g.globalAlpha = 1; } } });
+    W.top.push(() => { jet(x + 40, y, x + end, 22, t, pow); glow(...at(x + 42, y, 22), 24, "#a9dcff", .8); if (grow === 1) splash(x + end, y, 16, t, pow); });
+    return 1;
   }
   if (el === "earth") {
-    const step = 23, n = Math.floor((reach - 40) / step);
-    hurt((d) => { const u = q - .25 - d / (cl === "sniper" ? 620 : 420); return u > 0 && u < .18; });
-    for (const b of k.fan) for (let i = 0; i < n; i++) for (let r = k.w > 2 ? -1 : 0; r <= (k.w > 2 ? 1 : 0); r++) { const d = 52 + i * step, u = q - .25 - d / (cl === "sniper" ? 620 : 420), stay = o.stay || .45; if (u < 0 || u > stay + .3) continue;
-      const h = (26 + 16 * rnd(i + r * 9)) * Math.min(1, u * 9) * Math.min(1, (stay + .3 - u) * 4) * (cl === "sniper" ? 1.25 : 1), sx = x + Math.cos(b) * d - Math.sin(b) * (r * 26 + (rnd(i) - .5) * 10), sy = y + Math.sin(b) * d + Math.cos(b) * (r * 26 + (rnd(i) - .5) * 10);
-      W.floor.push(() => glow(...at(sx, sy), 26, "#e0a660", .35)); W.items.push({ y: sy, f: () => spike(sx, sy, h * pow, "earth", 10, (rnd(i + 4) - .5) * 14) }); }
+    const n = Math.round((reach - 70) / 52), when = (d) => .25 + d / 430, stay = o.stay || .75;
+    hurt((d) => { const u = q - when(d); return u > 0 && u < .2; });
+    const front = Math.min(reach, Math.max(0, q - .1) * 430 + 40), left = Math.min(1, Math.max(0, (when(reach) + stay + .3 - q) * 3));
+    W.floor.push(() => { const pts = []; for (let d = 40, i = 0; d < front; d += 15, i++) pts.push(at(x + d, y + (rnd(i) - .5) * 15)); if (pts.length > 1) { line(pts, "#15110f", 9, left); line(pts, "#ff9a3a", 4, left); line(pts, "#ffe2a0", 1.6, left); } });
+    for (let i = 0; i < n; i++) { const d = 84 + i * 54, u = q - when(d); if (u < 0 || u > stay + .35) continue; const up = Math.min(1, u * 10) * (1 + .18 * Math.max(0, 1 - u * 6)) * Math.min(1, (stay + .35 - u) * 4), last = i / (n - 1), size = 14 + 15 * last;
+      const m = i % 2 ? 1 : -1;
+      for (const [dx, dy, k] of [[0, m * -4, 1], [20 - 6 * last, m * (15 + 8 * last), .5], [-17, m * -(16 + 9 * last), .42]]) W.items.push({ y: y + dy, f: () => rock(x + d + dx, y + dy, size * (k === 1 ? 1 : k + .12), (30 + 62 * last) * k * up * pow, (14 + 10 * last) * k, i * 1.3 + dy) });
+      if (u < .55) W.items.push({ y: y + 24, f: () => dust(x + d, y, u / .55, i * 9) }); }
     return q < .4 ? 1 : 0;
   }
-  const load = cl === "sniper" ? 1.1 : .8, u = q - load;
-  if (u < 0) { W.top.push(() => { const p = at(x + 30 * k.s, y, 28); glow(...p, 16 + 30 * q / load, "#9fe8d6", .8); for (let i = 0; i < 4; i++) { const a = rnd(Math.floor(t * 16) + i) * TAU; bolt(p, [p[0] + Math.cos(a) * 24, p[1] + Math.sin(a) * 18], "#fff", 1, Math.floor(t * 16) + i * 7, .7, 5); } }); return q / load; }
-  if (u < .35) { hurt((d) => d < reach && u < .2); const a = 1 - u / .35, seed = Math.floor(t * 22);
-    for (const b of k.fan) W.top.push(() => { const p = at(x + Math.cos(b) * 34, y + Math.sin(b) * 34, 28), d = cl === "sniper" ? reach : k.d, z = at(x + Math.cos(b) * d, y + Math.sin(b) * d, 12); bolt(p, z, "#fff", 4.5 * Math.min(1.3, k.w + .2) * pow, seed, a); bolt(p, z, "#e2fbf4", 1.8, seed + 31, a, 22); glow(...z, 50, "#9fe8d6", a);
-      if (cl === "tank") for (let i = 0; i < 6; i++) { const r = i * TAU / 6; bolt(z, [z[0] + Math.cos(r) * 80, z[1] + Math.sin(r) * 64], "#fff", 2, seed + i * 9, a); } }); }
+  const load = .8, u = q - load, tip = at(x + 34, y, 27);
+  if (u < 0) { const c = q / load; W.top.push(() => { glow(...tip, 20 + 42 * c, "#7fe8d2", .85); for (let i = 0; i < 5; i++) { const s = Math.floor(t * 15) + i * 13, a = rnd(s) * TAU, d = 22 + 26 * c; bolt([tip[0] + Math.cos(a) * d, tip[1] + Math.sin(a) * d * .8], tip, "#fff", 1.6, s, .4 + .6 * c, 7); } g.fillStyle = "#eafffa"; g.beginPath(); g.arc(...tip, 3 + 8 * c, 0, TAU); g.fill(); }); return c; }
+  if (u > 1) return 0;
+  hurt((d) => d < reach && u < .22);
+  const f = foes.find((e) => Math.abs(e.y - y) < 30), end = f && !o.reach ? f.x : x + reach - 20, z = at(end, y, 14), a = u < .3 ? 1 : 1 - (u - .3) / .2, seed = 40 + Math.floor(t / LONG.air) * 7 + Math.floor(u / .1) * 13, late = 1 - u;
+  W.floor.push(() => { glow(...at(end, y), 95, "#5fd9c4", .8 * late); for (let i = 0; i < 7; i++) { const b = i * TAU / 7 + .3, m = jag(at(end, y), at(end + Math.cos(b) * 66, y + Math.sin(b) * 66), i * 5 + 2, 9); ribbon(m, 7, 0, "#14191b", late); ribbon(m, 3.4, 0, "#8ff0dc", late); } if (u < .35) ringAt(end, y, 30 + 190 * u, "#d8fff6", 5, 1 - u / .35); });
+  W.top.push(() => { if (a > 0) { glow(...tip, 60, "#8ff0dc", a); strikeBolt(tip, z, 7 * pow * (.75 + .25 * a), seed, a); glow(...z, 64, "#b8fff0", a); g.globalAlpha = Math.max(0, a); poly(Array.from({ length: 16 }, (_, i) => { const b = i * TAU / 16, l = i % 2 ? 9 : 26 + 12 * rnd(seed + i); return [z[0] + Math.cos(b) * l, z[1] + Math.sin(b) * l * .85]; }), "#ffffff"); g.globalAlpha = 1; }
+    if (u > .1) for (let i = 0; i < 3; i++) { const s = Math.floor(t * 13) + i * 11, b = rnd(s) * TAU; bolt([z[0] + Math.cos(b) * 24, z[1] + Math.sin(b) * 18], [z[0] + Math.cos(b + 2) * 24, z[1] + Math.sin(b + 2) * 18], "#fff", 1.8, s, late, 9); } });
   return Math.max(0, 1 - u * 3);
 }
 
@@ -251,49 +281,46 @@ function scene(cv, st, t) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#23262f"; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2 + 12 * zoom); g.scale(zoom, zoom);
   g.strokeStyle = "#ffffff0d"; g.lineWidth = 1; g.beginPath(); for (let i = -8; i <= 8; i++) { g.moveTo(i * 100, -400); g.lineTo(i * 100, 400); g.moveTo(-900, i * 80); g.lineTo(900, i * 80); } g.stroke();
   const W = { floor: [], items: [], top: [] }; let x = -k.d / 2 - 18, y = 0, up = 0, full = (t / 9) % 1, act = 0;
-  const f0 = { x: x + k.d, y: 0 }, foes = [f0, { x: x + k.d + (cl === "sniper" ? -110 : 26), y: cl === "sniper" ? 74 : 92 }, { x: x + k.d - 4, y: -88 }], home = foes.map((f) => [f.x, f.y]);
-  if (cl === "sniper") { foes[1].x = x + 190; foes[1].y = 0; }
-  const L = LONG[el], q = t % L, fire = (o = {}, qq = q) => { act = attack(el, cl, x, y, qq, t, W, foes, o); };
+  const f0 = { x: x + k.d, y: 0 }, foes = [f0, { x: x + k.d + 26, y: 92 }, { x: x + k.d - 4, y: -88 }], home = foes.map((f) => [f.x, f.y]);
+  const L = LONG[el], q = t % L, fire = (o = {}, qq = q) => { act = attack(el, x, y, qq, t, W, foes, o); };
   if (show === "attack") fire();
   if (show === "s1") {
-    if (el === "fire") { fire(); const a = q > .5 ? Math.min(1, (q - .5) * 2) : Math.max(0, 1 - q * 2); for (const b of k.fan) for (let d = 60; d < k.d + 60; d += 17) W.floor.push(() => { const p = at(x + Math.cos(b) * d, y + Math.sin(b) * d + (rnd(d) - .5) * 26 * k.w); glow(...p, 24, "#ff6326", .7 * a); g.globalAlpha = a; prism(box(9, 9), p[0], p[1] / T, rnd(d) * 3, 0, 3 + 2 * Math.sin(t * 6 + d), { top: rnd(d) > .5 ? "#ffd27a" : "#ff7a34", side: "#a83a18" }); g.globalAlpha = 1; }); }
-    if (el === "water") { fire(); const u = Math.max(0, Math.min(1, (q - .9) / .9)); foes.forEach((f) => { if (k.fan.length < 2 && k.w < 2 && Math.abs(f.y) > 30) return; f.x -= 60 * Math.sin(u * Math.PI / 2) * (q < 1.8 ? 1 : 0); if (u > 0 && u < 1) W.floor.push(() => { for (let i = 0; i < 3; i++) line([at(f.x + 30, f.y + (i - 1) * 12), at(f.x + 70, f.y + (i - 1) * 12)], "#a9dcff", 2, .6); }); }); }
+    if (el === "fire") { fire(); const a = q > .5 ? Math.min(1, (q - .5) * 2) : Math.max(0, 1 - q * 2); for (let d = 60; d < k.d + 60; d += 17) W.floor.push(() => { const p = at(x + d, y + (rnd(d) - .5) * 26); glow(...p, 24, "#ff6326", .7 * a); g.globalAlpha = a; prism(box(9, 9), p[0], p[1] / T, rnd(d) * 3, 0, 3 + 2 * Math.sin(t * 6 + d), { top: rnd(d) > .5 ? "#ffd27a" : "#ff7a34", side: "#a83a18" }); g.globalAlpha = 1; }); }
+    if (el === "water") { foes.length = 1; fire(); const wall = { x: home[0][0] + 128, y: 0 }, c = q - 1.35; if (f0.x > wall.x - 34) { const over = f0.x - wall.x + 34; f0.x -= over; wall.x += over * .7; } if (c > 0 && c < .5) { wall.hit = f0.hit = c < .25; W.top.push(() => { const p = at(wall.x - 17, 0, 16); g.globalAlpha = 1 - c * 2; poly(Array.from({ length: 14 }, (_, i) => { const b = i * TAU / 14, l = (i % 2 ? 12 : 34) * (.7 + c * 2); return [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l]; }), "#fff"); g.globalAlpha = 1; }); } foes.push(wall); }
     if (el === "earth") { const qq = t % 3.6; fire({ stay: 2.6 }, qq); const wall = x + (k.d + 40) * .8; pellets(W.items, x + k.d + 150, x, t, -4, (px) => (qq > .7 && qq < 3 ? px < wall : false)); foes.length = 0; }
-    if (el === "air") { const c = t % 4, n = Math.min(5, Math.floor(c * 2)); if (c < 2.6) { y = Math.sin(c / 2.6 * TAU) * 50; x += Math.sin(c / 2.6 * Math.PI) * 26; } else fire({ pow: 1.7 }, (c - 2.6) * 1.3); if (c < 3.4) for (let i = 0; i < n; i++) W.top.push(() => { const a = i * TAU / 5 + t * 2, p = at(x + Math.cos(a) * 52, y + Math.sin(a) * 52, 20); glow(...p, 15, "#9fe8d6", .9); g.fillStyle = "#fff"; g.beginPath(); g.arc(...p, 3, 0, TAU); g.fill(); }); }
+    if (el === "air") { const c = t % 4, n = Math.min(5, Math.floor(c * 2)); if (c < 2.6) { y = Math.sin(c / 2.6 * TAU) * 50; x += Math.sin(c / 2.6 * Math.PI) * 26; } else fire({ pow: 1.7 }, (c - 2.6) * 1.3); if (c < 3.4) for (let i = 0; i < n; i++) W.top.push(() => { const a = i * TAU / 5 + t * 2, p = at(x + Math.cos(a) * 44, y + Math.sin(a) * 44, 20); glow(...p, 15, "#9fe8d6", .9); g.fillStyle = "#fff"; g.beginPath(); g.arc(...p, 3, 0, TAU); g.fill(); }); }
   }
   if (show === "s2") {
-    if (cl === "normal") { fire(); const y0 = y, keep = act; for (const m of [-62, 62]) { attack(el, cl, x + 14, y0 + m, q, t, W, foes); W.floor.push(() => { circle(x + 14, y0 + m, 24, t * 2, 1, el); }); } act = keep; }
-    if (cl === "tank") { const c = t % 4, on = Math.max(0, Math.min(1, c * 4)) * Math.max(0, Math.min(1, (3 - c) * 4)); pellets(W.items, x + k.d + 60, x, t, 0, (px) => px < x + (on > .5 ? 80 : 26)); foes.length = 0; if (on) for (const back of [1, 0]) (back ? W.floor : W.top).push(() => { const r = 75, a0 = back ? Math.PI : 0, pts = Array.from({ length: 25 }, (_, i) => [x + Math.cos(a0 + i * Math.PI / 24) * r, y + Math.sin(a0 + i * Math.PI / 24) * r]); g.globalAlpha = .26 * on; poly([...pts.map((p) => at(...p)), ...pts.reverse().map((p) => at(...p, 58 * on))], "#ffffff"); g.globalAlpha = 1; line(pts.map((p) => at(...p, 58 * on)), "#fff", 2.4, on); }); }
-    if (cl === "sniper") { const c = t % (1.3 + L); if (c < 1.3) W.floor.push(() => { ringAt(x, y, 60 + 120 * (1 - c / 1.3), "#fff", 2.5, c); line([at(x + 50, 0), at(x + 50 + (k.d + 160) * c / 1.3, 0)], "#ffffff", 1.6, .7); }); else fire({ reach: 1.4, pow: 1.3 }, c - 1.3); }
-    if (cl === "shotgun") { const c = t % (1 + L), from = x - 130, to = x; if (c < .7) { x = from; W.floor.push(() => ringAt(from, 0, 60 + 14 * Math.sin(c * 9), "#fff", 2, .6)); } else { if (c < 1.1) W.floor.push(() => { for (let i = 0; i < 6; i++) glow(...at(from + (to - from) * i / 6, 0, 14), 34, "#ffffff", (1.1 - c) * 2 * (i + 1) / 6); }); if (c > 1) fire({}, c - 1); } }
+    if (cl === "normal") { fire(); const y0 = y, keep = act; for (const m of [-62, 62]) { attack(el, x + 14, y0 + m, q, t, W, foes); W.floor.push(() => { circle(x + 14, y0 + m, 20, t * 2, 1, el); }); } act = keep; }
+    if (cl === "tank") { const c = t % 4, on = Math.max(0, Math.min(1, c * 4)) * Math.max(0, Math.min(1, (3 - c) * 4)); pellets(W.items, x + k.d + 60, x, t, 0, (px) => px < x + (on > .5 ? 66 : 26)); foes.length = 0; if (on) for (const back of [1, 0]) (back ? W.floor : W.top).push(() => { const r = 60, a0 = back ? Math.PI : 0, pts = Array.from({ length: 25 }, (_, i) => [x + Math.cos(a0 + i * Math.PI / 24) * r, y + Math.sin(a0 + i * Math.PI / 24) * r]); g.globalAlpha = .26 * on; poly([...pts.map((p) => at(...p)), ...pts.reverse().map((p) => at(...p, 58 * on))], "#ffffff"); g.globalAlpha = 1; line(pts.map((p) => at(...p, 58 * on)), "#fff", 2.4, on); }); }
+    if (cl === "sniper") { const c = t % (1.3 + L); if (c < 1.3) W.floor.push(() => { ringAt(x, y, HALO + 120 * (1 - c / 1.3), "#fff", 2.5, c); line([at(x + 50, 0), at(x + 50 + (k.d + 160) * c / 1.3, 0)], "#ffffff", 1.6, .7); }); else fire({ reach: 1.4, pow: 1.3 }, c - 1.3); }
+    if (cl === "shotgun") { const c = t % (1 + L), from = x - 130, to = x; if (c < .7) { x = from; W.floor.push(() => ringAt(from, 0, HALO + 12 * Math.sin(c * 9), "#fff", 2, .6)); } else { if (c < 1.1) W.floor.push(() => { for (let i = 0; i < 6; i++) glow(...at(from + (to - from) * i / 6, 0, 14), 34, "#ffffff", (1.1 - c) * 2 * (i + 1) / 6); }); if (c > 1) fire({}, c - 1); } }
   }
   if (show === "s3") {
     const c = t % 3;
     if (el === "fire") { foes.forEach((f, i) => { f.x = x + [120, 60, 70][i]; f.y = [0, 95, -95][i]; }); if (c > .8 && c < 2) { const r = 40 + (c - .8) * 190, a = 1 - (c - .8) / 1.2; act = a; foes.forEach((f) => { f.hit = Math.abs(Math.hypot(f.x - x, f.y - y) - r) < 22; }); W.floor.push(() => { for (const [lw, co, al] of [[34, "#ff5a1f", .25], [16, "#ff8a3a", .7], [5, "#fff3cf", 1]]) ringAt(x, y, r, co, lw, al * a, 4); }); for (let i = 0; i < 22; i++) { const b = i * TAU / 22, px = x + Math.cos(b) * r, py = y + Math.sin(b) * r; W.items.push({ y: py, f: () => { g.globalAlpha = a; prism(box(9, 9), px, py, b, 4, 14 + 12 * rnd(i), { top: "#ffd27a", side: "#c2551c" }); g.globalAlpha = 1; } }); } } else if (c < .8) pellets(W.items, x + 260, x, t * 1.5, 0, (px) => px < x + 20); }
-    if (el === "water") { fire(); full = (t / 4) % 1; const fill = full; W.floor.push(() => { flat(x, y, 0, () => { g.globalAlpha = .75; g.fillStyle = "#2f7fc4"; g.beginPath(); g.arc(0, 0, 58 * k.s * Math.sqrt(fill), 0, TAU); g.fill(); g.globalAlpha = 1; }); ringAt(x, y, 58 * k.s * Math.sqrt(fill), "#a9dcff", 3, .9); }); if (fill > .6) for (let i = 0; i < 5; i++) W.top.push(() => { const u = (t + i / 5) % 1, p = at(x + (rnd(i) - .5) * 80, y + 10, 20 + 60 * u); g.globalAlpha = 1 - u; g.fillStyle = "#7fe0b5"; g.fillRect(p[0] - 2, p[1] - 7, 4, 14); g.fillRect(p[0] - 7, p[1] - 2, 14, 4); g.globalAlpha = 1; }); }
-    if (el === "earth") { const u = Math.max(0, Math.min(1, (c - 1) / 1.1)); foes.forEach((f, i) => { const b = [0, 1.15, -1.15][i], d = c < 1 ? 230 - 140 * c : 90 + 90 * u; f.x = x + Math.cos(b) * d; f.y = Math.sin(b) * d; f.up = Math.sin(u * Math.PI) * 85; f.hit = c > 2.1 && c < 2.25; }); if (c > .95 && c < 2) { act = 1; for (let i = 0; i < 16; i++) { const b = i * TAU / 16, px = x + Math.cos(b) * 88, py = y + Math.sin(b) * 88; W.items.push({ y: py, f: () => spike(px, py, 34 * Math.min(1, (c - .95) * 10) * Math.min(1, (2 - c) * 4), "earth", 11, Math.cos(b) * 12) }); } } }
+    if (el === "water") { fire(); full = (t / 4) % 1; const fill = full; W.floor.push(() => { flat(x, y, 0, () => { g.globalAlpha = .75; g.fillStyle = "#2f7fc4"; g.beginPath(); g.arc(0, 0, (HALO - 4) * Math.sqrt(fill), 0, TAU); g.fill(); g.globalAlpha = 1; }); ringAt(x, y, (HALO - 4) * Math.sqrt(fill), "#a9dcff", 3, .9); }); if (fill > .6) for (let i = 0; i < 5; i++) W.top.push(() => { const u = (t + i / 5) % 1, p = at(x + (rnd(i) - .5) * 80, y + 10, 20 + 60 * u); g.globalAlpha = 1 - u; g.fillStyle = "#7fe0b5"; g.fillRect(p[0] - 2, p[1] - 7, 4, 14); g.fillRect(p[0] - 7, p[1] - 2, 14, 4); g.globalAlpha = 1; }); }
+    if (el === "earth") { const u = Math.max(0, Math.min(1, (c - 1) / 1.1)); foes.forEach((f, i) => { const b = [0, 1.15, -1.15][i], d = c < 1 ? 230 - 140 * c : 90 + 90 * u; f.x = x + Math.cos(b) * d; f.y = Math.sin(b) * d; f.up = Math.sin(u * Math.PI) * 85; f.hit = c > 2.1 && c < 2.25; }); if (c > .95 && c < 2) { act = 1; for (let i = 0; i < 12; i++) { const b = i * TAU / 12, px = x + Math.cos(b) * 84, py = y + Math.sin(b) * 84; W.items.push({ y: py, f: () => rock(px, py, 13 + 5 * rnd(i), (30 + 16 * rnd(i + 2)) * 1.25 * Math.min(1, (c - .95) * 10) * Math.min(1, (2 - c) * 4), Math.cos(b) * 14, rnd(i) * 2) }); } } }
     if (el === "air") { const u = Math.max(0, Math.min(1, (c - .6) / 1.8)); up = Math.sin(u * Math.PI) * 62; foes.length = 0; pellets(W.items, x + 330, x - 160, t, 0, (px) => up < 25 && px < x + 20); if (up > 6) W.floor.push(() => { for (let i = 0; i < 3; i++) glow(...at(x, y, up * i / 3), 40, "#9fe8d6", .3); }); }
   }
   if (show === "s4") {
     const c = t % 5; full = Math.min(1, c / 1.2); act = c < 1.4 ? c / 1.4 : 0;
-    const peaks = cl === "tank" && el === "earth", R = peaks ? 46 : { normal: 88, tank: 132, sniper: 62, shotgun: 50 }[cl], mid = peaks ? [0, 1, 2, 3, 4].map((i) => [x + Math.cos(i * TAU / 5) * 112, Math.sin(i * TAU / 5) * 112]) : cl === "tank" ? [[x, 0]] : cl === "shotgun" ? [[x + 150, -88], [x + 185, 0], [x + 150, 88]] : [[f0.x, 0]];
-    if (cl === "tank") foes.forEach((f, i) => { f.x = x + [118, 70, 60][i]; });
-    if (cl === "shotgun") foes.forEach((f, i) => { [f.x, f.y] = mid[[1, 2, 0][i]]; f.x += 8; });
+    const R = 88, mid = [[f0.x, 0]];
     mid.forEach(([mx, my], j) => {
       const u = c - 1.3 - j * .15; if (u < 0) return; const mark = Math.min(1, u * 4), in_ = Math.min(1, u / .7), after = u - .7, fade = Math.max(0, Math.min(1, (3.3 - u) * 2));
       W.floor.push(() => ringAt(mx, my, R * mark, e.hot, 2.5, .8 * fade));
       foes.forEach((f) => { if (after > 0 && Math.hypot(f.x - mx, f.y - my) < R + 12 && (el === "earth" ? after < .2 : Math.floor(t * 5) % 3 === 0 && fade > .3)) f.hit = true; });
       if (el === "fire") { const z = 260 * (1 - in_ ** 2) + R * .3; if (after > 0) W.floor.push(() => { glow(...at(mx, my), R * 1.5, "#ff7a3a", .8 * fade); for (let i = 0; i < 26; i++) { const a = rnd(i) * TAU, d = Math.sqrt(rnd(i + 40)) * R * .95; g.globalAlpha = fade; prism(box(11, 11), mx + Math.cos(a) * d, my + Math.sin(a) * d, rnd(i) * 3, 0, 5 + 4 * Math.sin(t * 7 + i), { top: i % 3 ? "#ff7a34" : "#ffe2a0", side: "#a83a18" }); g.globalAlpha = 1; } }); if (after < .5) W.top.push(() => { const p = at(mx, my, z), a = after > 0 ? 1 - after * 2 : 1, r = R * .36 * (after > 0 ? 1 + after * 3 : 1); glow(...p, r * 3, "#ff7a3a", a); g.globalAlpha = a; g.fillStyle = "#ffd27a"; g.beginPath(); g.arc(...p, r, 0, TAU); g.fill(); g.fillStyle = "#fff8e4"; g.beginPath(); g.arc(p[0] - r * .2, p[1] - r * .2, r * .62, 0, TAU); g.fill(); g.globalAlpha = 1; }); }
-      if (el === "water") { foes.forEach((f) => { const d = Math.hypot(f.x - mx, f.y - my); if (cl !== "shotgun" && d < R + 40 && d > 5) { const a = Math.atan2(f.y - my, f.x - mx) + u * 1.1 * fade, n = d * (1 - .5 * Math.min(1, u / 2) * (fade ? 1 : 0)); if (n > 42 || cl !== "tank") { f.x = mx + Math.cos(a) * n; f.y = my + Math.sin(a) * n; } } }); W.floor.push(() => flat(mx, my, -t * 3, () => { g.globalAlpha = .75 * fade * mark; g.fillStyle = "#1d4f80"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.lineCap = "round"; for (let i = 0; i < 4; i++) for (const [lw, co] of [[9, "#4fb4ff"], [3, "#eaf8ff"]]) { g.strokeStyle = co; g.lineWidth = lw * R / 90; g.beginPath(); for (let s = 0; s <= 16; s++) { const a = i * TAU / 4 + s * .16, r = R * (1 - s / 18); g[s ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); } })); }
-      if (el === "earth") { const z = 300 * (1 - in_ ** 2), a = Math.max(0, Math.min(1, (2.4 - u) * 2)); if (a) W.items.push({ y: my + R * .2, f: () => { const [px, py] = at(mx, my, z), r = R * .72; g.globalAlpha = a; poly([[px - r, py], [px - r * .45, py - r * .9], [px - r * .1, py - r * 1.5], [px + r * .05, py + r * .35]], "#a87a50"); poly([[px - r * .1, py - r * 1.5], [px + r * .4, py - r * .8], [px + r, py], [px + r * .05, py + r * .35]], "#5f432e"); poly([[px - r * .1, py - r * 1.5], [px - r * .32, py - r * 1.1], [px - r * .05, py - r * .95], [px + r * .19, py - r * 1.1]], "#fff0d8"); line([[px + r * .05, py + r * .3], [px - r * .05, py - r * .4], [px + r * .12, py - r * .9]], "#ffcf7a", 2.4); g.globalAlpha = 1; } }); if (after > 0 && after < .6) W.floor.push(() => ringAt(mx, my, R * (1 + after * 1.2), "#e0a660", 12, 1 - after / .6)); }
-      if (el === "air") { W.top.push(() => { g.globalAlpha = fade * mark; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + t * .3, p = at(mx + Math.cos(a) * R * .62, my + Math.sin(a) * R * .5, 88 + 8 * rnd(i)); g.fillStyle = i % 2 ? "#5d7580" : "#7c98a0"; g.beginPath(); g.ellipse(...p, R * .42, R * .24, 0, 0, TAU); g.fill(); } g.globalAlpha = 1; if (after > 0) for (let i = 0; i < 3; i++) { const s = Math.floor(t * 9) + i * 13 + j * 5, a = rnd(s) * TAU, d = Math.sqrt(rnd(s + 2)) * R, z = at(mx + Math.cos(a) * d, my + Math.sin(a) * d); bolt([mx + (rnd(s + 5) - .5) * R, my * T - 80], z, "#fff", 3, s, fade); glow(...z, 34, "#9fe8d6", fade); } }); }
+      if (el === "water") { foes.forEach((f) => { const d = Math.hypot(f.x - mx, f.y - my); if (d < R + 40 && d > 5) { const a = Math.atan2(f.y - my, f.x - mx) + u * 1.1 * fade, n = d * (1 - .5 * Math.min(1, u / 2) * (fade ? 1 : 0)); f.x = mx + Math.cos(a) * n; f.y = my + Math.sin(a) * n; } }); W.floor.push(() => flat(mx, my, -t * 3, () => { g.globalAlpha = .75 * fade * mark; g.fillStyle = "#1d4f80"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.lineCap = "round"; for (let i = 0; i < 4; i++) for (const [lw, co] of [[9, "#4fb4ff"], [3, "#eaf8ff"]]) { g.strokeStyle = co; g.lineWidth = lw * R / 90; g.beginPath(); for (let s = 0; s <= 16; s++) { const a = i * TAU / 4 + s * .16, r = R * (1 - s / 18); g[s ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); } })); }
+      if (el === "earth") { const z = 300 * (1 - in_ ** 2), a = Math.max(0, Math.min(1, (2.4 - u) * 2)); if (a) W.items.push({ y: my + R * .3, f: () => { g.save(); g.translate(0, -z); g.globalAlpha = a; for (const [dx, dy, q, hh] of [[-30, -16, 26, 56], [32, -12, 24, 48], [0, 0, 40, 104], [-24, 20, 22, 36], [28, 22, 20, 30]]) rock(mx + dx, my + dy, q, hh, dx * .1, .4 + dx); g.restore(); } }); if (after > 0 && after < .7) W.items.push({ y: my + 60, f: () => { dust(mx - 30, my + 20, after / .7, 3); dust(mx + 34, my + 10, after / .7, 50); } }); if (after > 0 && after < .6) W.floor.push(() => ringAt(mx, my, R * (1 + after * 1.2), "#e0a660", 12, 1 - after / .6)); }
+      if (el === "air") { W.top.push(() => { g.globalAlpha = fade * mark; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + t * .3, p = at(mx + Math.cos(a) * R * .62, my + Math.sin(a) * R * .5, 88 + 8 * rnd(i)); g.fillStyle = i % 2 ? "#5d7580" : "#7c98a0"; g.beginPath(); g.ellipse(...p, R * .42, R * .24, 0, 0, TAU); g.fill(); } g.globalAlpha = 1; if (after > 0) for (let i = 0; i < 3; i++) { const s = Math.floor(t * 9) + i * 13 + j * 5, a = rnd(s) * TAU, d = Math.sqrt(rnd(s + 2)) * R, z = at(mx + Math.cos(a) * d, my + Math.sin(a) * d); bolt([mx + (rnd(s + 5) - .5) * R, my * T - 80], z, "#fff", 0, s, 0); strikeBolt([mx + (rnd(s + 5) - .5) * R, my * T - 80], z, 4, s, fade); glow(...z, 34, "#9fe8d6", fade); } }); }
     });
   }
   // The circle first, then what lies on the floor, then everything that stands
-  circle(x, y, 60 * k.s * 1.05, t, full, el);
+  circle(x, y, HALO, t, full, el);
   W.floor.forEach((f) => f());
   foes.forEach((f) => W.items.push({ y: f.y, f: () => foe(f) }));
-  W.items.push({ y, f: () => ship(el, cl, x, y, 0, t, { act, up, bare: true }) });
+  W.items.push({ y, f: () => ship(el, x, y, 0, t, { act, up, bare: true }) });
   W.items.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   W.top.forEach((f) => f());
 }
@@ -304,24 +331,24 @@ const label = (show) => ({ attack: "Attack", s1: S1[st.el][0], s2: S2[st.cl][0],
 function draw() {
   const row = (id, key, list) => { $(id).innerHTML = list.map(([v, n]) => `<button id="${key}-${v}" data-k="${key}" data-v="${v}" aria-pressed="${st[key] === v}">${n}</button>`).join(""); };
   row("elements", "el", Object.entries(E).map(([k, e]) => [k, e.name])); row("classes", "cl", Object.entries(C).map(([k, c]) => [k, c.name])); row("shows", "show", ["attack", "s1", "s2", "s3", "s4"].map((s) => [s, label(s)]));
-  const s4 = S4[st.el], text = { attack: E[st.el].attack + " As " + C[st.cl].name + ": " + C[st.cl].form, s1: S1[st.el].join(": "), s2: S2[st.cl].join(": "), s3: S3[st.el].join(": "), s4: `${s4[0]}: ${s4[1]}, ${F4[st.cl]}. Charged by the damage you deal.` }[st.show];
-  $("say").innerHTML = `<b>${C[st.cl].name} ${E[st.el].ship}.</b> ${text}`; born = clock();
+  const s4 = S4[st.el], text = { attack: E[st.el].attack, s1: S1[st.el].join(": "), s2: S2[st.cl].join(": ") + " For those who were a " + C[st.cl].name + " tank.", s3: S3[st.el].join(": "), s4: `${s4[0]}: ${s4[1]}, where you aim. Charged by the damage you deal.` }[st.show];
+  $("say").innerHTML = `<b>${E[st.el].ship}.</b> ${text}`; born = clock();
 }
 const clock = () => performance.now() / 1000; let born = clock();
 document.addEventListener("click", (ev) => { const b = ev.target.closest("button[data-k]"); if (!b) return; st[b.dataset.k] = b.dataset.v; const id = b.id; draw(); $(id).focus({ preventScroll: true }); if (still) frame(); });
-$("ships").innerHTML = Object.entries(E).map(([k, e]) => `<div class="ship"><div><h3>${e.ship}, ${e.name.toLowerCase()}</h3><p>${e.about}</p><p>${e.attack}</p></div><div class="four">${Object.keys(C).map((c) => `<div><canvas data-el="${k}" data-cl="${c}"></canvas>${C[c].name}</div>`).join("")}</div></div>`).join("");
+$("ships").innerHTML = Object.entries(E).map(([k, e]) => `<div><canvas data-el="${k}"></canvas><h3>${e.ship}, ${e.name.toLowerCase()}</h3><p>${e.about}</p><p>${e.attack}</p></div>`).join("");
 const road = (marks, most) => `<div><i></i>${marks.map(([l, n]) => `<span style="left:${l <= 1 ? 0 : l / most * 100}%"></span><em style="left:${l <= 1 ? 0 : l / most * 100}%">${n}</em>`).join("")}</div>`;
 $("road").innerHTML = road([[1, "Tank"], [50, "50"], [100, "100"], [150, "Ascend at 150"]], 150) + road([[1, "Ship"], [15, "15"], [30, "30"], [60, "60"], [100, "100"]], 100);
 const cells = (lv, list) => `<div class="lv">${lv}</div>` + list.map(([n, d]) => `<div><strong>${n}</strong>${d}</div>`).join("");
-$("tree").innerHTML = cells(5, Object.entries(S1).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(15, Object.entries(S2).map(([k, v]) => [`${v[0]} (${C[k].name})`, v[1]])) + cells(30, Object.entries(S3).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(60, Object.entries(S4).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1][0].toUpperCase() + v[1].slice(1) + "."])) + `<div class="lv"></div>` + Object.entries(F4).map(([k, v]) => `<div>${C[k].name}: ${v}.</div>`).join("");
+$("tree").innerHTML = cells(5, Object.entries(S1).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(15, Object.entries(S2).map(([k, v]) => [`${v[0]} (${C[k].name})`, v[1]])) + cells(30, Object.entries(S3).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1]])) + cells(60, Object.entries(S4).map(([k, v]) => [`${v[0]} (${E[k].name})`, v[1][0].toUpperCase() + v[1].slice(1) + "."]));
 const seen = new Set(), watch = new IntersectionObserver((l) => l.forEach((i) => seen[i.isIntersecting ? "add" : "delete"](i.target)), { rootMargin: "80px" });
 document.querySelectorAll("canvas").forEach((c) => watch.observe(c));
 function small(cv, t) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth; if (cv.width !== Math.round(w * dpr)) cv.width = cv.height = Math.round(w * dpr);
-  g = cv.getContext("2d"); const z = w / 214; g.setTransform(dpr * z, 0, 0, dpr * z, 0, 0); g.clearRect(0, 0, 214, 214); g.translate(104, 112); ship(cv.dataset.el, cv.dataset.cl, 0, 0, -.5, t);
+  g = cv.getContext("2d"); const z = w / 170; g.setTransform(dpr * z, 0, 0, dpr * z, 0, 0); g.clearRect(0, 0, 170, 170); g.translate(82, 92); ship(cv.dataset.el, 0, 0, -.5, t);
 }
 let n = 0;
 window.show = (o, t) => { Object.assign(st, o); draw(); scene($("stage"), st, t); }; // one still picture
-function frame() { const t = still ? 1.6 : clock(); if (seen.has($("stage")) || still) scene($("stage"), st, still ? t : t - born); if (still || n++ % 2 === 0) document.querySelectorAll(".four canvas").forEach((c) => (seen.has(c) || still) && small(c, t)); if (!still && !window.halt) requestAnimationFrame(frame); }
+function frame() { const t = still ? 1.6 : clock(); if (seen.has($("stage")) || still) scene($("stage"), st, still ? t : t - born); if (still || n++ % 2 === 0) document.querySelectorAll("#ships canvas").forEach((c) => (seen.has(c) || still) && small(c, t)); if (!still && !window.halt) requestAnimationFrame(frame); }
 draw(); frame(); if (still) addEventListener("resize", frame);
 }</script></body></html>

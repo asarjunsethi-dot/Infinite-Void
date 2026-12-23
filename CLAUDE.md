@@ -136,10 +136,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - Asked for: at level 150 an achievement "Ascension"; the player starts again at level 1 as an Ascendant, a new ship shaped by its element, with a new attack, a glowing white magic circle, the same four stats from zero,
   and a new skill tree with four skills that follow class and element.
-- The designs are in `design/ascension.html` (moving previews of all 16 ships, attacks and skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
+- The designs are in `design/ascension.html` (moving previews of the 4 ships, attacks and skills), also at https://claude.ai/artifact/24o3BZXHiRKFPUV1wScrpK. The website does not serve that folder.
 - My proposals, not yet approved: 1500 experience for every level after 100; ascending is a button at 150; skills at 5, 15, 30, 60, all without keys; ships climb to 100; a new ship equals a tank of about level 30; knocked out keeps
   the ship; ascending is saved in the browser for good.
-- Hulls and attacks: Fire Seraph (Sunbeam), Water Leviathan (Tide), Earth Monolith (Rift), Air Zephyr (Thunder). The class sets size, gun and form: Normal one, Tank wide and short, Sniper thin and far, Shotgun three.
+- Ships and attacks: Fire Seraph (Sunbeam), Water Leviathan (Water pump, pushes enemies: asked by the user), Earth Monolith (Rift, slabs from a glowing crack), Air Zephyr (Thunder, one forked bolt). The user asked for better
+  lightning and rock than the first drawings, and for a smaller white circle (48 units instead of 63).
+- The user asked to "make ascendents normal class for each class of tank". My reading: every class ascends into the same normal build (one size, one gun), and the old class only decides the skill at level 15. Not confirmed yet.
 
 ## Decisions already made (and why)
 
