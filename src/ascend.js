@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; freshSniper(e); freshShotgun(e); }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; freshSniper(e); freshShotgun(e); freshGift(e); }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -72,7 +72,7 @@ const attackSpeed = () => classOf(player).rate / tune.rate / numbOf(player);
 const cycleOf = (s) => (s.jet ? s.jet.rest / attackSpeed() : tune.rate * numbOf(player));
 function updateShipFire(dt) {
   const s = shipOf(player), k = s.charge;
-  if (player.dead || casedNow(player)) { // it gathers in the ice, but cannot attack
+  if (player.dead || casedNow(player) || aloft(player)) { // it gathers in the ice or in the air, but cannot attack
     if (!player.dead) { player.fuel = 1; player.spent = false; }
     player.firing = mouse.clicked = false;
     player.load = player.draw = 0;
@@ -140,6 +140,7 @@ function castNow(q) {
   if (coilStrikes(player, struck[0])) d.c = 1;
   if (s.strike?.kind === "obelisk") d.r = Math.round(spotAhead());
   addSniper(d, q);
+  fillAir(q);
   net.send("cast", { id: net.id, ...d });
   beginCast(player, d, d.m, q, struck);
 }
@@ -167,7 +168,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...sniperNews(), ...shotgunNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...sniperNews(), ...shotgunNews(), ...giftNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -218,7 +219,7 @@ function inTheWay(e, x, y, angle, range, wide) {
     const front = Math.max(0, along - Math.sqrt(Math.max(0, r * r - aside * aside)));
     if (front < far) { far = front; hit = t; }
   };
-  for (const t of everyone()) if (t !== e && !t.dead) look(t);
+  for (const t of everyone()) if (t !== e && !t.dead && !aloft(t)) look(t);
   for (const s of shapes) if (standing(s)) look(s);
   return { far: Math.max(0, far), hit };
 }
@@ -384,6 +385,7 @@ function updateShips(dt) {
     e.act = (e.act || 0) + ((goal || 0) - (e.act || 0)) * (1 - Math.exp(-14 * dt));
   }
   updatePassives(dt);
+  updateGifts(dt);
   updateRifts();
   updateStrikes(dt);
   while (thunders.length && time - thunders[0].at > 0.9) thunders.shift();

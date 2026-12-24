@@ -122,6 +122,7 @@ function take(type, d) {
     receiveGlass(r, d);
     receiveSniper(r, d);
     receiveShotgun(r, d);
+    receiveGift(r, d);
     r.guard = within(d.g, 0, 1, 1);
     r.rush = within(d.j, 0, 1);
     r.frost = within(d.f, 0, 1);
@@ -138,7 +139,7 @@ function take(type, d) {
     r.vx = within(d.vx, -FASTEST, FASTEST); r.vy = within(d.vy, -FASTEST, FASTEST);
     r.hidden = !!d.h;
     r.warded = !!d.s; // the shield that is drawn
-    r.shield = r.warded || casedNow(r);
+    r.shield = r.warded || casedNow(r) || aloft(r);
     r.rookie = d.s === 2; // still under the long shield of a new player: cannot hurt players either
     r.score = isCount(d.sc) ? d.sc : 0;
     r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
@@ -156,7 +157,7 @@ function take(type, d) {
     if (!d.d) r.dead = false;
   }
   if (type === "state" || !mayAttack(r)) return;
-  if (type === "drone") receiveDrone(r, d);
+  if (type === "drone") (r.ship === null ? receiveDrone : receiveMinion)(r, d);
   if (type === "burst") receiveBurst(r, d);
   if (type === "mine") receiveMine(r, d);
   if (type === "cast") receiveCast(r, d);
@@ -196,7 +197,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-29", {
+  const ch = client.channel("infinite-void-arena-30", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {

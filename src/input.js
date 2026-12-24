@@ -12,6 +12,7 @@ const actions = [
   { id: "shoot", name: "Shoot", key: "Mouse0" },
   { id: "focus", name: "Focus", key: "Mouse2" },
   { id: "auto", name: "Auto fire", key: "KeyE" },
+  { id: "fly", name: "Fly", key: "Space" },
   { id: "upgrades", name: "Show upgrades", key: "KeyU" },
   { id: "tree", name: "Skill tree", key: "Tab" },
   { id: "sound", name: "Sound", key: "KeyM" },
@@ -96,6 +97,7 @@ function press(code) {
   const action = actionOf(code);
   if (action === "shoot") mouse.clicked = true;
   if (action === "auto") input.auto = !input.auto;
+  if (action === "fly") flyNow();
   if (action === "tree") toggleTree();
   if (action === "upgrades") toggleUpgrades();
   // A part is for the whole life, so it is never chosen while the cards are out of sight

@@ -38,7 +38,7 @@ function settleIn() {
 function growUp() {
   const options = pendingEvolution();
   if (phase !== "play" || isTester() || options?.length !== 1 || !evolve(0)) return;
-  showBanner(partList[options[0]].name, 3.5);
+  showBanner((partList[options[0]] || skillList[options[0]]).name, 3.5);
 }
 
 function showEvolution(e, colors) {
@@ -752,7 +752,7 @@ function updateParts(dt) {
     if (e.hidden && !e.wasHidden && !e.dead && hasPart(e, "cloak") && !isInBush(e.x, e.y)) sparks(e.x, e.y, 0, 0, "#c7a8ff", 8);
     e.wasHidden = e.hidden;
     // How much of the healing shows, so that it comes and goes softly
-    const mends = hasPart(e, "repair") && !e.dead && e.hp < maxOf(e) - 0.5;
+    const mends = !e.dead && (hasPart(e, "repair") ? e.hp < maxOf(e) - 0.5 : giftOf(e) === "orb" && e.pour);
     e.mending = Math.max(0, Math.min(1, (e.mending || 0) + (mends ? dt / 0.25 : -dt / 0.5)));
   }
   if (input.x || input.y || input.fire || player.dead) own.awakeAt = time;

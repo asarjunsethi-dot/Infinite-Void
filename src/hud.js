@@ -73,7 +73,7 @@ function updateEvolution() {
   if (options && !input.help) cards.slice(0, options.length).forEach(({ picture }, i) => {
     const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
     if (last) { paintTankOn(picture, shipModel(player.evo[2], turn), paintOf(net), picture.clientHeight / 98, 12, 1); return; }
-    if (player.ship !== null) { paintTankOn(picture, shipModel(player.ship, turn, [...player.evo, i]), paintOf(net), picture.clientHeight / 108, 16, 1); return; }
+    if (player.ship !== null) { const n = player.evo.length; paintTankOn(picture, shipModel(player.ship, turn, [...player.evo, i]), paintOf(net), picture.clientHeight / (n ? 136 : 108), n ? 26 : 16, 1); return; }
     paintTankOn(picture, { cls: player.cls, evo: [...player.evo, i], angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), picture.clientHeight / (options.length === 1 ? 126 : options.length > 2 ? 96 : 84), 5, 1);
   });
   return !!options;
@@ -173,7 +173,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : casedNow(player) ? "Safe in the ice" : input.auto && !input.touch ? "Auto fire" : player.hidden ? "Hidden" : stunnedNow(player) ? "Stunned" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : chillOf(player) < 0.98 ? (lockedNow(player) ? "Slowed, healing halved" : "Slowed") : lockedNow(player) ? "Healing halved" : player.rock === 1 ? "Behind stone" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : casedNow(player) ? "Safe in the ice" : aloft(player) ? "Flying" : airReady() && !input.touch ? `${nameOfKey(binds.fly)} to fly` : input.auto && !input.touch ? "Auto fire" : player.hidden ? "Hidden" : stunnedNow(player) ? "Stunned" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : chillOf(player) < 0.98 ? (lockedNow(player) ? "Slowed, healing halved" : "Slowed") : lockedNow(player) ? "Healing halved" : player.rock === 1 ? "Behind stone" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;
