@@ -22,6 +22,8 @@ const aimRules = {
 
 const spreadAngle = () => aim.spread * aimRules.widest * (1 - (1 - aimRules.focused) * aim.focus);
 
+// How far your attack reaches: a full charge of Slug flies further than its class
+const reachNow = () => (hasSkill(player, "slug") ? skillList.slug.block.reach : tune.range);
 function updateAim(dt) {
   aim.focus += ((input.focus && !player.dead ? 1 : 0) - aim.focus) * (1 - Math.exp(-12 * dt));
   if (time - player.lastShot > aimRules.rest) aim.spread = Math.max(0, aim.spread - aimRules.settle * dt);
@@ -29,7 +31,7 @@ function updateAim(dt) {
 
   if (input.touch) {
     thumbAim();
-    aim.distance = tune.range;
+    aim.distance = reachNow();
   } else {
     // Aim at pellet height, so pellets fly exactly through the cursor
     const m = screenToWorld(mouse.x, mouse.y, shot.height);
@@ -96,7 +98,7 @@ function drawMark() {
 // The first visible thing on the line of fire, within range
 function findTarget() {
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
-  const x1 = player.x + dx * tune.range, y1 = player.y + dy * tune.range;
+  const x1 = player.x + dx * reachNow(), y1 = player.y + dy * reachNow();
   let best = null, nearest = Infinity;
   const consider = (e, foe) => {
     const r = e.radius || combat.radius;
@@ -129,7 +131,7 @@ function drawAimGuides() {
   const show = input.touch && sticks.aim ? 1 : aim.focus;
   if (show > 0.02) {
     const start = classOf(player).muzzle + 8;
-    let end = tune.range;
+    let end = reachNow();
     const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
     if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
     if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
@@ -167,7 +169,7 @@ function drawAimGuides() {
 function drawReticle() {
   if (player.dead || input.touch) return;
   const r = 9 + classOf(player).cone * 40 + aim.spread * 12 * (1 - 0.8 * aim.focus) - aim.focus * 2 + effects.hitMarker * 3;
-  const far = aim.distance > tune.range + combat.radius;
+  const far = aim.distance > reachNow() + combat.radius;
   const color = aim.target?.foe ? "255, 107, 107" : "255, 255, 255";
   ctx.lineCap = "round";
   // Slow guns show their reload as an arc that closes around the cursor

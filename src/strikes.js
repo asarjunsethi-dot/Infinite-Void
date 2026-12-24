@@ -18,6 +18,7 @@ function beginStrike(e, d, damage, q, struck) {
   const s = shipOf(e), k = s.strike;
   e.castAt = time;
   e.castFull = q > 0.99;
+  if (e.castFull && hasSkill(e, "slug")) { const { block } = skillList.slug; addStrike(e, s, block, d, damage * block.part, q, [], block.reach); return; }
   addStrike(e, s, k, d, damage, q, struck, s.form.range);
   if (e.castFull && hasSkill(e, "backblast")) { const back = skillList.backblast.blast; addStrike(e, s, back, { ...d, a: d.a + Math.PI }, damage * back.part, q, [], back.reach); }
 }
@@ -80,6 +81,7 @@ function landStrike(f, t, amount, dx, dy, units = 0) {
     if (count >= f.k.full) amount *= 0.25;
   }
   throwAway(f, t, dx, dy, units);
+  struckFoe(f, t);
   shipHit(f.e, t, amount, dx, dy);
 }
 // How far away the player points: the cursor, or on a phone whoever is in front of the thumb
@@ -136,6 +138,7 @@ const strikeKinds = {
     where(f, i) { const b = f.bits[i]; return b.on ? { x: b.on.x + b.ox, y: b.on.y + b.oy, a: b.a } : pieceOf(f, i, f.age / f.k.fly); },
     step(f) {
       const { fly, fuse, apart, size } = f.k;
+      if (f.skill === "fusion") meltTogether(f);
       f.bits.forEach((b, i) => {
         if (b.gone) return;
         if (!b.on && f.age < fly + 0.03) {
@@ -200,9 +203,9 @@ const strikeKinds = {
       if (f.spots) return f.spots;
       f.spots = [];
       for (let i = 0; i < f.k.rows; i++) for (let j = 0, n = 2 + Math.floor(i * 0.75); j < n; j++) {
-        const { at, far } = this.rowAt(f, i), a = f.a + f.k.cone * (1 - 0.06 * (f.k.rows - 1 - i)) * ((2 * j + 1) / n - 1), dx = Math.cos(a), dy = Math.sin(a), seed = f.seed + i * 10 + j;
+        const { at, far } = this.rowAt(f, i), a = f.a + f.k.cone * (1 - 0.06 * (f.k.rows - 1 - i)) * ((2 * j + 1) / n - 1), dx = Math.cos(a), dy = Math.sin(a), way = f.skill === "undertow" ? -1 : 1, seed = f.seed + i * 10 + j;
         const x = f.x + dx * far, y = f.y + dy * far;
-        if (Math.max(Math.abs(x), Math.abs(y)) < HALF - 10) f.spots.push({ x, y, dx, dy, row: i, seed, at: at + strikeRandom(f, i * 10 + j) * 0.03 });
+        if (Math.max(Math.abs(x), Math.abs(y)) < HALF - 10) f.spots.push({ x, y, dx: dx * way, dy: dy * way, row: i, seed, at: at + strikeRandom(f, i * 10 + j) * 0.03 });
       }
       return f.spots;
     },
@@ -215,7 +218,8 @@ const strikeKinds = {
           if (f.done.has(t) || Math.abs(Math.hypot(t.x - f.x, t.y - f.y) - far) > f.k.deep + sizeOf(t) || !inFan(f.x, f.y, f.a, f.k.cone, t)) continue;
           f.done.add(t);
           landStrike(f, t, f.damage, ...awayFrom(f.x, f.y, t, f));
-          if (canReach(f.e, t)) addFrost(t, f.damage * f.k.frost);
+          if (canReach(f.e, t)) addFrost(t, f.damage * f.k.frost * (f.skill === "undertow" ? skillList.undertow.drag.frost : 1));
+          if (f.skill === "undertow") dragCloser(f, t);
         }
         const x = f.x + f.dx * far, y = f.y + f.dy * far;
         pushGrass(x, y, f.dx, f.dy);
@@ -238,6 +242,26 @@ const strikeKinds = {
         if (t) { landStrike(f, t, f.damage, p.dx, p.dy, throws); sparks(p.x, p.y, p.dx, p.dy, "#cbb7a4", 2); }
       });
       return f.age > long + 0.35;
+    },
+  },
+  // Slug of Crusher: one block that ends in the first one it meets
+  slug: {
+    sound: "boulder",
+    step(f, before) {
+      if (f.over === undefined) {
+        const at = (age) => Math.min(f.end, 46 + age * f.k.pace), d = at(f.age), m = onTheWay(f, f.age === before ? 0 : at(before), d, f.k.wide)[0];
+        pushGrass(f.x + f.dx * d, f.y + f.dy * d, f.dx, f.dy);
+        if (m || d >= f.end) {
+          f.over = f.age;
+          f.stop = m ? Math.max(20, m.along - m.r * 0.6) : f.end;
+          const x = f.x + f.dx * f.stop, y = f.y + f.dy * f.stop;
+          if (m) landStrike(f, m.t, f.damage, f.dx, f.dy, f.k.throws);
+          crumbs(x, y, 26, 10, ["#9c8a7c", "#6e5d52", "#ffe2a0"]);
+          if (nearCamera(x, y, 0)) effects.shake = Math.max(effects.shake, 2);
+          playSound("boom", x, y);
+        }
+      }
+      return f.over !== undefined && f.age > f.over + 0.6;
     },
   },
   // Earth, Tank: rolls over everyone and throws them to its side
@@ -342,8 +366,9 @@ const strikeKinds = {
         reached.push(t);
         landStrike(f, t, f.damage * f.k.part, ...awayFrom(from.x, from.y, t, f));
       }
+      if (f.skill === "wire") f.wire = first.find((t) => isFoe(t) && canReach(f.e, t));
     },
-    step: (f) => f.age > 0.45,
+    step: (f) => (f.wire ? holdWire(f) : true) && f.age > 0.45,
   },
 };
 const drawStrikes = (layer) => { for (const f of strikes) if (nearCamera(f.tx ?? f.x + f.dx * f.range / 2, f.ty ?? f.y + f.dy * f.range / 2, f.range / 2 + 120)) strikeArt[layer][f.k.kind]?.(f); };
@@ -653,6 +678,7 @@ const strikeArt = (() => {
     cluster(f) {
       on(ctx);
       if (f.age < 0.25) scatter(...world(f, 40), f.age / 0.25, 7, 2, 34, 14, 11, METAL);
+      paintMelts(f);
       f.bits.forEach((b, i) => {
         const u = b.gone ? (f.age - b.gone) / 0.45 : 1;
         if (u >= 1) return;
@@ -718,6 +744,8 @@ const strikeArt = (() => {
     // to the edge of its reach
     web(f) {
       on(ctx);
+      if (f.wire) paintWire(f);
+      if (f.age > 0.45) return;
       const u = f.age / 0.45, a = part((1 - u) * 2.4), beat = Math.floor(f.age / 0.06) * 13 + Math.floor(f.seed * 50), p = put(f, tip(f.e), 0, 23), ends = [];
       const first = f.links.filter(([from]) => !from).map(([, t]) => ({ x: t.x, y: t.y, z: 16, hit: true, a: Math.atan2(t.y - f.y, t.x - f.x) }));
       for (let i = 0; i < 5; i++) { // five ways; one that lies close to somebody who was struck gives way
@@ -753,5 +781,77 @@ const strikeArt = (() => {
       if (w > 0 && w < 1) cube(x + (bx - x) * k + Math.cos(a) * 26 * out, y + (by - y) * k + Math.sin(a) * 20 * out, 12 + 34 * out * (0.5 + 0.5 * rnd(seed + i)), 5 + 5 * rnd(i + seed * 2), a + u * 5, FLAKE[i % 3]);
     }
   }
-  return { floor, items, sky, charge, furnace, ash };
+  // ---------- The Shotguns (shotguns.js) ----------
+  const WEDGE = [[15, 0], [0, 7], [-11, 5], [-11, -5], [0, -7]];
+  // Fusion: the wedges run together above the enemy into one white hot block, which then goes off
+  function paintMelts(f) {
+    const { wait } = skillList.fusion.melt;
+    for (const m of f.melts || []) {
+      const { x, y } = m;
+      if (m.gone === undefined) {
+        const c = part((f.age - f.k.fuse) / wait);
+        for (const b of m.bits) prism(WEDGE, x + b.ox * 1.7 * (1 - c), y + b.oy * 1.7 * (1 - c), b.a, 16 + 14 * c, 24 + 14 * c, METAL[c > 0.5 || Math.sin(time * 34) > 0.2 ? 0 : 2]);
+        glow(x, Y(y, 40), 60 * c, "#ffb04a", 0.8);
+        chunk(x, y, 40, 17 * c * (1 + 0.07 * Math.sin(time * 40)), 1, 0, time * 5, METAL[c > 0.8 ? 0 : 1], METAL[1]);
+        continue;
+      }
+      const u = (f.age - m.gone) / 0.6, h = u < 0.12 ? 0 : u < 0.28 ? 1 : u < 0.5 ? 2 : 3, r = 34 * Math.sin(Math.min(1, u * 1.5) * Math.PI) ** 0.6;
+      if (u >= 1) continue;
+      if (u < 0.2) glow(x, Y(y, 20), 150, "#ffb04a", 0.8);
+      if (u < 0.66) {
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.4, d = 66 * easeOut(u * 2); chunk(x + Math.cos(a) * d, y + Math.sin(a) * d, 14 + 20 * u, r * 0.5, Math.cos(a), Math.sin(a), i + u * 4, METAL[Math.min(3, h + 1)], METAL[h]); }
+        chunk(x, y, 26 + 30 * u, r, 1, 0, u * 3, METAL[h], METAL[Math.max(0, h - 1)]);
+      }
+      scatter(x, y, u, 22, 5, 140, 60, 20, METAL);
+    }
+  }
+  // Live Wire: one bolt from the tank to the enemy it holds
+  function paintWire(f) {
+    const late = f.snap === undefined ? 0 : f.age - f.snap, a = part(1 - late * 6.6), e = f.e, t = f.wire;
+    if (a <= 0 || f.age < 0.08) return;
+    const p = put(gun(e), tip(e), 0, 23), q = [t.x, Y(t.y, 16)], beat = calmMotion.matches ? 1 : Math.floor(f.age / 0.06) * 17;
+    bolt(p, q, 3.6, beat, a);
+    glow(...q, 40, "#b8fff0", a);
+    scatter(t.x, t.y, (f.age * 3.3) % 1, 4, beat % 7, 34, 24, 9, AIR);
+  }
+  // Slug: the block with a tail of stones, and what is left of it
+  items.slug = (f, add) => {
+    const d = f.over === undefined ? Math.min(f.end, 46 + f.age * f.k.pace) : f.stop, [x, y] = world(f, d);
+    if (f.over !== undefined) { const u = (f.age - f.over) / 0.6; if (u < 1) add(y + 8, () => scatter(x, y, u, 20, 7, 110, 50, 19, [STONE, ...SAND, GOLD])); return; }
+    add(y + 6, () => {
+      for (let i = 11; i >= 0; i--) { const k = (i + 0.5) / 12, u = d - 26 - 120 * k; if (u > 40) cube(...world(f, u, (rnd(i) - 0.5) * 22), 16 + (rnd(i + 4) - 0.5) * 14, 15 * (1 - k), i + time * 6, i % 4 ? SAND[i % 2] : GOLD); }
+      prism([[26, -11], [26, 11], [17, 17], [-20, 17], [-26, 12], [-26, -12], [-20, -17], [17, -17]], x, y, f.a, 10, 30, SAND[0]);
+      prism([[16, -8], [16, 8], [-16, 8], [-16, -8]], x, y, f.a, 30, 33, GOLD);
+    });
+  };
+  floor.slug = (f) => { on(ctx); if (f.over === undefined) shadow(...world(f, Math.min(f.end, 46 + f.age * f.k.pace)), 18); };
+  sky.slug = (f) => { on(ctx); if (f.age < 0.25) scatter(...world(f, 48), f.age / 0.25, 10, 5, 50, 20, 14, [GOLD, ...SAND]); };
+  // Short pictures of the skills (flares in shotguns.js). u: 0 to 1
+  const RAIL = [{ top: "#ffffff", side: "#a9dcff" }, SEA[1]], PLATE = { top: "#8d5546", side: "#6b3d31" };
+  const flare = {
+    // A plate goes off to its side
+    plate({ x, y, a, seed }, u) {
+      const c = Math.cos(a), s = Math.sin(a);
+      glow(x, Y(y, 14), 80 * (1 - u), "#ffb04a", 0.8);
+      for (let i = 0; i < 20; i++) { const v = a + (rnd(i * 3 + seed) - 0.5) * 1.9, d = (20 + 85 * rnd(i + 3)) * easeOut(u * 1.3); cube(x + Math.cos(v) * d, y + Math.sin(v) * d, 8 + 90 * u * (1 - u) * rnd(i * 7), 15 * (1 - u) * (0.6 + 0.6 * rnd(i + 9)), i + u * 2, i % 4 ? METAL[u < 0.2 ? 0 : u < 0.45 ? 1 : u < 0.7 ? 2 : 3] : PLATE); }
+    },
+    // Cubes of ice torn along toward the tank
+    drag({ x, y, e }, u) {
+      const c = Math.cos(e.angle || 0) * 34, s = Math.sin(e.angle || 0) * 34;
+      for (let i = 0; i < 16; i++) { const k = (u * 1.6 + rnd(i)) % 1, w = (rnd(i + 4) - 0.5) * 50 * (1 - k * 0.5), gx = e.x + c - x, gy = e.y + s - y, l = Math.hypot(gx, gy) || 1; cube(x + gx * k - gy / l * w, y + gy * k + gx / l * w, 6 + 16 * rnd(i + 8), 12 * Math.sin(k * Math.PI) * (1 - u), i + u * 4, RAIL[i % 2]); }
+    },
+    ram({ x, y }, u) { scatter(x, y, u, 20, 3, 110, 48, 17, RAIL); },
+    // Stones that fly back to the armor
+    stones({ x, y, e }, u) {
+      for (let i = 0; i < 5; i++) { const w = part(u * 1.25 - i * 0.05), o = Math.sin(w * Math.PI); if (w > 0 && w < 1) cube(x + (e.x - x) * w, y + (e.y - y) * w + (rnd(i) - 0.5) * 30 * o, 14 + 58 * o, 9 + 3 * (i % 2), i + u * 3, i % 3 ? SAND[i % 2] : GOLD); }
+    },
+    rubble({ x, y }, u) { scatter(x, y, u, 12, 4, 70, 42, 14, [STONE, ...SAND, GOLD]); },
+  };
+  // Tailwind: cubes of air behind whoever is carried by it
+  function draught(e, n) {
+    on(ctx);
+    const v = Math.hypot(e.vx || 0, e.vy || 0), dx = (e.vx || 0) / (v || 1), dy = (e.vy || 0) / (v || 1);
+    if (v > 60) for (let i = 0; i < 4 * n; i++) { const k = (time * 2.4 + rnd(i)) % 1, w = (rnd(i + 3) - 0.5) * 56, d = 40 + 66 * k; cube(e.x - dx * d - dy * w, e.y - dy * d + dx * w, 6 + 10 * rnd(i + 7), 9 * (1 - k), 0, AIR[i % 2]); }
+  }
+  return { floor, items, sky, charge, furnace, ash, flare, draught, on };
 })();

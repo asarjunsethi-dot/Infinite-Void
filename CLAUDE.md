@@ -50,7 +50,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
 | `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), the block of ice (`cryo`), halved healing (`lock`), plates of stone (`bedrock`), the second Rift (`aftershock`), faster charge (`slip`), rings (`coil`), domes of glass (`DOMES`, `glassTakes`, `updateGlass`, `receiveGlass`), `receiveHeat`, `receiveIce`, `receiveStone`, the ring of heat, and at its end the Snipers (`sniperNews`, `sniperState`, needles, Standing Stones). Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts`, `kilnParts`, `cryoParts`, `lockParts`, `bedrockParts`, `aftershockParts`, `slipParts`, `coilParts`, `glassParts` (`dome`) there |
-| `src/strikes.js` | The twelve kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
+| `src/shotguns.js` | Skills of the Shotguns: `struckFoe`, `meltTogether`, `dragCloser`, `holdWire`, `platesTake`, `ramCrash`, `tailSpeed`, their messages (`shotgunNews`, `receiveShotgun`), short pictures (`flash`), what the parts show (`shotgunState`) |
+| `src/strikes.js` | The thirteen kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -206,7 +207,12 @@ Current version: see the top entry of `CHANGELOG.md`.
     Rules of the stone: `stones` holds those that stand; `stoneAhead`, `inSight`, `stoneMet` and `goRound` (`passives.js`) are the only places that know them, and every new shot must ask one of them (`wallAhead` does it already). What comes out of the floor (Rift, Ice fangs, Obelisk), the Tidal wave, mortars, quad rockets,
     drones and blades on their way home pass. Splash still reaches around it. Its owner marks it in the cast (`s`), or it would stand in one game and not in another. The blocks around it sink first, because only the middle is solid (`radius` 28).
     Only whole charges do Backblast, Standing Stone and Jump Jets (`q` above 0.99); `f.skill` is the skill at the moment of the shot. The aim of a held Arbalest: a mouse decides by itself, a thumb lets go at the end of the draw, automatic fire never draws. `sway` moves the parts in the tree (`sniperParts`).
-    Twelve of the sixteen have skills. The four Shotguns have none yet, and the user has not described any.
+    **The four Shotguns are built (0.59.0)**: designs approved with "build all eight shotgun skills and merge them into the game afterwards". Gun, then hull: Scorcher Fusion, Reactive Plates; Breaker Undertow, Ice Ram; Crusher Slug, Rubble Armor; Squall Live Wire, Tailwind. Names, effects and numbers are mine.
+    Simulation changed numbers the user had seen: Fusion 25 percent after half a second became 40 after a quarter (it lost duels before); Undertow chills half as much again; Ice Ram 20 damage became 30; Live Wire 12 became 10; Tailwind 8 percent became 12; Slug a little weaker.
+    Slug reaches 330 units, though the user asked for less range for Shotguns: they were told. `reachNow` (`aim.js`) is the range to aim with, not `tune.range`.
+    Rules: attacks are worked out by every game; plates, blocks and wind are told by their owner (`pl`, `rb`, `tw`), the bow by `ra` and whom it met by `rt`. A plate goes off for others only when its bit is new since the last message. `struckFoe` counts once for each attack, on players and bots, never on shapes. Short pictures go through `flash` and `strikeArt.flare`.
+    A longer gun needs its length in `LONGER` (`tipOf` in `ships.js`), or shots start inside it.
+    All sixteen Ascendants have the skills of level 15 (shown as 165). The next stages are 30, 75 and 100, only when the user asks.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -366,7 +372,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-28`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-29`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -571,7 +577,15 @@ Current version: see the top entry of `CHANGELOG.md`.
   Random touches with up to four fingers for 42 seconds, upright and sideways: the page zoomed before, not after; no errors. The line cut for 5 seconds on the real server (test channel): no web requests, back by itself. All tints compared in pictures. All eight Sniper skills again locally and on the real server, 16 older skills, a mixed fight of three with bots, names of the Snipers by touch.
   WebKitGTK (the engine of Safari, not Safari itself): all classes and Ascendants firing without errors. Not tested: a real phone, the turn of a real iPhone, waking a real phone from sleep.
 
+- 2026-12-24 (0.59.0): local mode, two players: all eight skills, both agree on health, the same at 20, 60 and 240 frames (a cluster right in front hurts 15 percent less at 20, with and without Fusion); plates on all four sides; the wire torn; every skill on bots, none counted on shapes; a Standing Stone in between (only what comes out of the floor and splash pass).
+  Forged: strange values in every new field, plates and bow flooded for 3 seconds (36 and 90 damage), from afar, without the skill, without frost (0). Two mixed fights of three players with bots. The 24 older skills give the same numbers as 0.58.1. All 12 names of Shotguns as Arjun by mouse and emulated touch at 6 sizes each, Snipers by mouse. Stick and tap on an emulated phone.
+  Real server (test channel, two browsers, with the headers): all eight agree. Painting without a graphics card: 0.38 to 0.61 ms, a bare Shotgun 0.35, a full plain tank 0.24. Chromium only, no real phone or Safari. Sound not listened to.
+  A test that steps the clock must tie `performance.now` to it (`t10` of 0.58.0 failed at random without). The text of the tree always has room for two lines now: a line more moved the names under the pointer.
+
 ## Open items
+
+- Skills of the Shotguns by simulation (0.59.0, 80 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 15, 40 and 100: Fusion 4, 3, 4; Reactive Plates 3, 5, 5; Undertow 7, 7, 6; Ice Ram 4, 3, 7; Slug 18, 2, 1; Rubble Armor 4, 1, 3; Live Wire 11, 6, 6; Tailwind 7, 2, 2.
+  Against their own tank without a skill Slug (76 to 81) and Live Wire (97) win far more, because two equal tanks at close range decide by a hair. Slug is the first to look at if one turns out too strong early, Rubble Armor and Tailwind if one is too weak.
 
 - Skills of the Snipers by simulation (0.58.0, 40 to 80 duels per pair, so a few points of noise), points gained against full tanks and young ones at levels 15, 40 and 100: Long Burn 6, 8, 2; Arbalest 5, 3, 2 (drawn only when that saves a whole hit); Spear Rack 7, 7, 9; Triple Needle 0, 5, 6; Afterglow 13, 14, 17 (simulated players never step around the line, so probably less);
   Jump Jets 14, 10, 10. Not measured: Backblast (nobody comes from behind in a duel) and Standing Stone.

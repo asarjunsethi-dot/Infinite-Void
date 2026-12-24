@@ -2,6 +2,21 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.59.0 (2026-12-24)
+
+- The four Ascendants of the Shotgun pick one of two skills at level 165, so all sixteen Ascendants have theirs. One rebuilds the gun, the other the hull:
+  - **Fusion** (Scorcher, gun): three or more splinters in one enemy melt together into one blast, 40 percent stronger. Others close by take half.
+  - **Reactive Plates** (Scorcher, hull): four plates. A hard hit sets off the one it lands on, which halves it, hurts for 12 and throws whoever stands on that side. Each is back after 10 seconds.
+  - **Undertow** (Breaker, gun): the fangs lean toward you, drag everyone they strike up to 80 units closer and chill half as much again.
+  - **Ice Ram** (Breaker, hull): drive into a chilled enemy for 30 damage and throw them 90 units, without being hurt by the crash. Ready again after 3 seconds.
+  - **Slug** (Crusher, gun): a full charge is one block. It flies half as far again, stops at the first enemy and throws them 100 units.
+  - **Rubble Armor** (Crusher, hull): every attack that hits an enemy adds a block, up to four. Each swallows 8 damage of one hit.
+  - **Live Wire** (Squall, gun): the nearest enemy struck stays on the wire for a second and takes 10 more damage, unless they get away.
+  - **Tailwind** (Squall, hull): every web that hits an enemy makes you 12 percent faster, up to three times, for 3 seconds.
+- Aim help and the aiming lines know that a Slug flies further.
+- Fixed: names in the skill tree moved away under the pointer when a longer description appeared.
+- `tools/balance.js` knows these skills, and `BARE=1` adds a tank without a skill to the tables.
+
 ## 0.58.1 (2026-12-24)
 
 - Other players and bots move evenly on uneven connections, such as mobile data: messages carry the clock of their sender, and a late one no longer pulls its sender back.
