@@ -359,6 +359,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 0.46.0 (asked by the user): automatic parts attack the enemy you aim at first (`AIM_CONE`, about 17 degrees; of several, the one at the cursor), then the nearest enemy, then shapes in the same order (`autoTarget`). My choices: both Twin turrets take an
   enemy you aim at and split only otherwise; shooting right at a calm bot counts as meant (`provoked`), so parts join in; on touch, walking is no aim. Phoenix and Colossus are kept for enemies (`saveForFoes`): never used on a shape while an enemy is
   within 650. The wide arcs and the rising loops of Tempest were removed at the user's request; the ring close to the tank is the aura of every element and stayed.
+- 0.58.1 (asked by the user: "optimize everything for mobile as well, check for bugs, smoothen gameplay"): `at` in the state is the clock of the sender in milliseconds; `lateBy` (`net.js`) compares it only with that sender's quickest message, so clocks never need to agree. Optional: a message without it counts as on time.
+  Tints of tanks (flash, fire, cold) are kept at 60 percent of the sharpness, for every third step of the turn and without lean (`haze` in `paintHalf`). A new tint needs nothing more; never paint a picture that is thrown away in the same frame.
+  `net.lost`: online, but the line is down. Send only through `net.send`, because supabase-js turns every message into a web request while the line is down. On touch `body` has `touch-action: pan-x pan-y`; `manipulation` or `auto` on something new would bring back zooming with two thumbs.
 - All files share one space of names: a second `const` of the same name in another file stops the whole file, and `node --check` does not see it.
 
 ## Multiplayer setup
@@ -563,6 +566,10 @@ Current version: see the top entry of `CHANGELOG.md`.
   A rack that never stops for 20 seconds, with and without full Tempo: every cast believed. Allowances count real time, so a test that steps the clock by hand must tie `performance.now` to it, or casts are refused.
   All 16 older skills fired once more between two players. Painting without a graphics card: 0.37 to 0.67 ms, a bare Sniper 0.33, a full plain tank 0.29.
   All 12 names of the Snipers as Arjun by mouse and emulated touch at 6 sizes each; stick and tap on an emulated phone. Real server (test channel, two browsers, with the headers): all eight. Chromium only, no real phone or Safari. Sound not listened to.
+
+- 2026-12-24 (0.58.1): emulated phone with the processor slowed three times, without a graphics card, six full tanks fighting: 30.6 ms per frame before, 23.7 after (two runs each); six Ascendants the same as before (17). By simulation of the connection, average error of another player's place: 32 to 26 units (up to 90 ms jitter), 59 to 47 (up to 250 ms); jumps of speed between frames halved.
+  Random touches with up to four fingers for 42 seconds, upright and sideways: the page zoomed before, not after; no errors. The line cut for 5 seconds on the real server (test channel): no web requests, back by itself. All tints compared in pictures. All eight Sniper skills again locally and on the real server, 16 older skills, a mixed fight of three with bots, names of the Snipers by touch.
+  WebKitGTK (the engine of Safari, not Safari itself): all classes and Ascendants firing without errors. Not tested: a real phone, the turn of a real iPhone, waking a real phone from sleep.
 
 ## Open items
 

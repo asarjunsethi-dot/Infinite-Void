@@ -140,7 +140,7 @@ function receiveBotNews(r, d) {
   // After the shots, because a bomb is lost in the moment it goes off
   if (Array.isArray(d.bd)) for (const n of d.bd.slice(0, 40)) { const b = bots.list.find((b) => b.n === n); if (b) breakBot(b); }
   if (!Array.isArray(d.bt)) return;
-  const seen = new Set();
+  const seen = new Set(), heard = r.heard ?? time; // as late as the message of their host
   for (let i = 0; i + 9 < d.bt.length && seen.size < MAX_BOTS; i += 10) {
     const [n, k, cls, x, y, a, vx, vy, hp, mood] = d.bt.slice(i, i + 10);
     if (!isCount(n) || ![x, y, a, vx, vy, hp].every(Number.isFinite) || Math.max(Math.abs(x), Math.abs(y)) > HALF || !inList(botKinds, k) || !inList(classList, cls) || bots.gone.has(n)) continue;
@@ -150,7 +150,7 @@ function receiveBotNews(r, d) {
       arrive(b, paintOfBot(b), true);
     }
     seen.add(n);
-    Object.assign(b, { tx: x, ty: y, ta: a / 100, vx: within(vx, -FASTEST, FASTEST), vy: within(vy, -FASTEST, FASTEST), hp: within(hp, 0, b.maxHp), heard: time });
+    Object.assign(b, { tx: x, ty: y, ta: a / 100, vx: within(vx, -FASTEST, FASTEST), vy: within(vy, -FASTEST, FASTEST), hp: within(hp, 0, b.maxHp), heard });
     setMood(b, mood === 1 || mood === 2 ? mood : 0);
   }
   bots.list = bots.list.filter((b) => seen.has(b.n));

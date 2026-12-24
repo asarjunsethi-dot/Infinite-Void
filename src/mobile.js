@@ -60,7 +60,9 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) =>
 const tiltOf = (s) => (s ? Math.hypot(s.dx, s.dy) : 0);
 
 // Safari scrolls, zooms and marks text unless told not to
-canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener("touchstart", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// The keyboard pushes the page up, and an iPhone leaves it there
+addEventListener("focusout", () => { if (input.touch) setTimeout(() => scrollTo(0, 0), 60); });
 addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (document.hidden) dropInput(); });
 
