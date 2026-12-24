@@ -22,10 +22,21 @@ const shipBase = {
 };
 // What a ship keeps from the class of its tank. All ships have the same size
 const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { health: 125, speed: 305, look: 230 }, { health: 165, speed: 335, look: 90 }];
+// Passive skills (passives.js), each with a part of its own on the tank. SKILL_AT: the levels of an Ascendant at which it picks one
+// (`skills` of its attack: a list for each level, still missing where the tank has none yet). What was picked is in `evo`, as with a plain tank
+const SKILL_AT = [15];
+const skillList = {
+  // burn: a part of the damage follows over `time` seconds. back: what one fire that goes out returns, fuel as a part of the whole beam
+  ashen: { name: "Ashen Recovery", line: "Your beam leaves a fire. When it goes out, its ash refills your beam and heals you a little", cost: "",
+    burn: { part: 0.1, time: 1 }, back: { fuel: 0.3, health: 6 } },
+  // fill: seconds of hits until it is too hot. keep, cool: it stays this long after a hit, then cools within `cool`. gain: more damage at full heat. burst: health lost
+  kiln: { name: "Furnace", line: "Hits heat you up, and heat makes the beam stronger", cost: "Too hot, and you burn yourself",
+    heat: { fill: 4, keep: 0.8, cool: 3, gain: 0.4, burst: 12 } },
+};
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
     { name: "Ember", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
-      numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { held: true, on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] } },
+      numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { held: true, on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] }, skills: [["ashen", "kiln"]] },
     { name: "Caldera", attack: "Furnace", line: "A wide cone of white hot metal, close up",
       numbers: { damage: 10.9, rate: 0.12, range: 255 }, jet: { on: 1.3, rest: 0.95, grow: 0.2, cone: 0.55, wide: 0 } },
     { name: "Javelin", attack: "Comet", line: "It flies through everyone and its trail burns",
@@ -68,10 +79,11 @@ const shipList = [
 const loadOf = (k, cls) => (k.jet ? 0.75 : k.bolt ? 0.75 : cls === 2 ? 0.68 : 0.7);
 for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
   const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: k.name, line: k.line };
-  return { ...k, charge: { load: loadOf(k, cls), least: 0.35 }, id: s.id, element: s.element, title: s.title, form };
+  return { ...k, skills: k.skills || [], charge: { load: loadOf(k, cls), least: 0.35 }, id: s.id, element: s.element, title: s.title, form };
 });
 const jetOf = (c) => (c.ship && c.jet) || null;
 const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
+const hasSkill = (e, id) => e.ship != null && !!e.evo && shipOf(e).skills.some((list, i) => list[e.evo[i]] === id);
 
 // How strong somebody is, as the level of a tank. From tools/balance.js: a new ship equals a tank of about level 15, and
 // passes a full one after its own level 40, because the four stats have to be earned again
@@ -269,6 +281,32 @@ const shipArt = (() => {
   }
   function fan(u, v, z, r, a, p) { for (let i = 0; i < 3; i++) { const q = a + i * TAU / 3; slab(box(r, 3.4), u + Math.cos(q) * r / 2, v + Math.sin(q) * r / 2, q, z, z + 1, 1, p, { on: 0.2 }); } slab(eight(r * 0.32), u, v, 0, z, z + 2.5, 0.9, steel, { on: 0.3 }); }
 
+  // Ashen Recovery: two scoops at the front draw in the ash, pipes lead it along the sides into a wide bin at the back. lit: 1 when some has just arrived
+  const ASH = { top: "#c9c4bd", side: "#7d7770" }, IRON = { top: "#4a4550", side: "#26232b" };
+  const heated = (p, part, to = "#ffb04a", low = "#c2441c") => ({ top: mix(p.top, to, part), side: mix(p.side, low, part) });
+  const astern = () => (Math.sin(pose.a) < 0 ? 2.5 : 0.04); // what is behind the exhausts: painted over them when the tank aims away from you
+  function ashenParts(e, lit) {
+    both((m) => {
+      slab(sided([[11, -7], [11, 7], [-7, 5], [-7, -5]], m), 25, m * 33, 0, 1, 13, 0.94, ASH, { panel: 0.68, fill: IRON.side });
+      slab(box(44, 5), -4, m * 33, 0, 4, 9, 1, steel);
+      for (const u of [-14, 6]) slab(box(4, 8), u, m * 33, 0, 3, 10.5, 1, ASH, { on: 0.1 });
+    });
+    slab(cut(17, 58, 5), -36, 0, 0, 0, 15, 0.94, ASH, { panel: 0.8, fill: IRON.side, z: astern() });
+    for (const v of [-18, 0, 18]) slab(box(8, 12), -36, v, 0, 15, 16.5, 1, heated(ASH, 0.25 + 0.75 * lit, "#fff3cf"), { panel: 0.6, fill: mix("#ff8a3a", "#ffffff", lit), z: astern() + 0.03 });
+  }
+  // Furnace: a boiler at the back with two chimneys, ribs along the sides and collars on the barrel, all of which begin to glow with the heat (0 to 1)
+  function kilnParts(e, heat) {
+    const hot = heated(IRON, heat), behind = astern();
+    slab(cut(19, 36, 5), -33, 0, 0, 0, 19, 0.92, IRON, { panel: 0.72, fill: mix("#8a2f16", HOT, heat), z: behind });
+    both((m) => {
+      const z = Math.sin(pose.a) < 0 ? 15 : 0.5; // the chimneys are the highest thing on the tank
+      slab(eight(8), -34, m * 12, 0, 17, 31, 0.86, hot, { z: z + (m * Math.cos(pose.a) > 0 ? 0.04 : 0) });
+      slab(eight(8.6), -34, m * 12, 0, 31, 35, 1, heated(e.dark, heat), { panel: 0.66, fill: mix("#5a1d10", "#fff3cf", heat), z: z + (m * Math.cos(pose.a) > 0 ? 0.05 : 0.01) });
+      for (let i = 0; i < 4; i++) slab(box(6, 10), 15 - i * 10, m * 33, 0, 2, 14, 0.94, heated(IRON, Math.max(0, Math.min(1, heat * 4 - i * 0.6))));
+    });
+    for (const u of [21, 28]) slab(box(4, 15), u - pose.back, 0, 0, 12.5, 23.5, 1, hot, { z: guns(3) });
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -290,6 +328,8 @@ const shipArt = (() => {
       deck(cut(46, el === 2 ? 34 : 32, 6), 12, 23, 22);
       turret(-2, 27, 27, 12, 12);
       barrel(24, 26, 10, 14, 8, tip);
+      if (hasSkill(pose.e, "ashen")) ashenParts(e, Math.max(0, 1 - (time - (pose.e.ashAt ?? -9)) / 0.7));
+      if (hasSkill(pose.e, "kiln")) kilnParts(e, pose.e.kiln || 0);
     },
     (el, e, t, tip) => {
       if (el === 0) { // Caldera: four furnaces in rings of iron, joined by hot pipes
@@ -363,7 +403,7 @@ const shipArt = (() => {
   // act: 0 to 1, how much it is attacking: the muzzle glows
   function hull(e, x, y, a, up, act, colors) {
     const own = paints[e.ship], late = time - (e.castAt ?? -9), back = late < 0.3 ? [4, 6, 8, 4][e.cls] * (1 - late / 0.3) ** 2 : 0;
-    pose = { x, y, a, up, back, own, deck: colors, roof: colors.turret && colors.turret.top !== colors.top ? colors.turret.top : mix(colors.side, "#000000", 0.25), stamp: stampOf(colors) };
+    pose = { x, y, a, up, back, own, e, deck: colors, roof: colors.turret && colors.turret.top !== colors.top ? colors.turret.top : mix(colors.side, "#000000", 0.25), stamp: stampOf(colors) };
     bits = [];
     const lit = act > 0.05 ? { top: mix(own.lit.top, own.core, act * 0.8), side: mix(own.lit.side, own.glow, act * 0.8) } : own.lit;
     hulls[e.cls](e.ship, own, calmMotion.matches ? 0 : time, lit);

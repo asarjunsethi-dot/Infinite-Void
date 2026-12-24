@@ -159,6 +159,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.51", "Ember picks a passive skill at level 15: Ashen Recovery or Furnace"],
   ["0.50", "Ascendants: attacks that charge, new pictures of all tanks and attacks"],
   ["0.49", "Sixteen new tanks for Ascendants, one for every class and element"],
   ["0.48", "Sixteen attacks for Ascendants"],
