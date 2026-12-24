@@ -87,6 +87,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
 | `design/ascension.html` | Designs of the planned Ascension, a page of its own. Not part of the game |
+| `design/snipers.js` | Draft parts of the eight skills proposed for the Snipers. Not loaded by the game |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -201,6 +202,11 @@ Current version: see the top entry of `CHANGELOG.md`.
     **Citadel and Cyclone are built (0.57.0)**, asked with "Now do the same for citadel and cyclone. Merge it to the live game", so without pictures to approve first. Names, colors, effects and numbers are mine: Obsidian black, Jade green, Storm violet, Wind turquoise.
     Storm names who broke it (`gw`); the game of that player believes it only if they hurt the owner within 5 seconds, or anybody could send lightning at anyone. `galeSpeed` belongs to the speed in `game.js`. Every dome so far has its own color: a new one needs a ninth.
     Eight of the sixteen have skills now, the four of the Normal class and the four of the Tank. The Snipers and Shotguns have none yet, and the user has not described any.
+    **Snipers: designs drawn on 2026-12-24, waiting for the user's word, nothing built.** Asked: "make the designs for the snipers ascendents, physical upgrades two different paths. Keep visual styles". My reading: one path rebuilds the gun, the other the hull. Pictures and clips at the top of https://claude.ai/artifact/AZTstGo1abUKQRXyJkHWEk,
+    parts in `design/snipers.js` (they go before `const hulls` in `ships.js`, called in the Sniper's hull before `const b = pose.back`). Names, effects and numbers are mine and not simulated:
+    Javelin: Long Burn (15 percent weaker at the muzzle, 40 stronger at full reach), Backblast (15 damage behind you, thrown 120). Harpoon: Arbalest (one more second of drawing, 35 percent more, 25 slower meanwhile), Spear Rack (a hit halves the next charge, two spears, each back after 5 seconds).
+    Spire: Triple Needle (two small needles at a third, the great one 15 less), Standing Stone (stays 3 seconds as solid rock). Arrow: Afterglow (the line stays 0.8 seconds, 40 percent once), Jump Jets (each full shot leaps 90 units where you steer).
+    Hardest to build: Standing Stone, because every game must agree on what it stops, and nobody may be caught inside it.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
