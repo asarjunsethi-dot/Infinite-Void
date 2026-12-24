@@ -33,8 +33,10 @@ function updateBolts(dt) {
     const dx = t.x - b.x, dy = t.y - b.y, far = Math.hypot(dx, dy) || 1, step = speedOfBolt[b.kind]() * dt * (b.kind === "quad" ? 0.55 + Math.min(0.75, age) : 1);
     const off = Math.atan2(dy, dx) - b.angle, most = k.turn * (1 + age * k.more) * dt;
     b.angle += Math.max(-most, Math.min(most, Math.atan2(Math.sin(off), Math.cos(off))));
+    const x0 = b.x, y0 = b.y;
     b.x += Math.cos(b.angle) * Math.min(step, far);
     b.y += Math.sin(b.angle) * Math.min(step, far);
+    if (b.kind !== "quad" && stoneMet(x0, y0, b.x, b.y)) { bolts.splice(i, 1); sparks(b.x, b.y, 0, 0, k.colors[1], 10); continue; } // rockets fly over it
     // Rockets climb out of their tubes and come down on the target
     b.z = b.kind === "quad" ? shot.height + Math.min(46, age * 130) * Math.min(1, far / 170) : shot.height;
     if (!b.path.length || Math.hypot(b.x - b.path.at(-1).x, b.y - b.path.at(-1).y) > 9) b.path.push({ x: b.x, y: b.y, z: b.z, at: time });

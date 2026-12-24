@@ -150,8 +150,9 @@ function floorRect(x, y, w, h, z = 0) {
 
 function updatePlayer(dt) {
   updateRush(dt);
+  const x0 = player.x, y0 = player.y;
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
-  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * galeSpeed(player) * sprintSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
+  const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * galeSpeed(player) * drawSpeed(player) * sprintSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
   const wx = input.x * top, wy = input.y * top;
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
@@ -166,6 +167,7 @@ function updatePlayer(dt) {
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
+  goRound(player, x0, y0, dt);
   const limit = HALF - player.radius;
   if (player.x < -limit) { player.x = -limit; player.vx = 0; }
   if (player.x > limit)  { player.x = limit;  player.vx = 0; }

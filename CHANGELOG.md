@@ -2,6 +2,19 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.58.0 (2026-12-24)
+
+- The four Ascendants of the Sniper pick one of two skills at level 165. One rebuilds the gun, the other the hull:
+  - **Long Burn** (Javelin, gun): the Comet grows as it flies, from 15 percent weaker at the muzzle to 40 percent stronger at full reach.
+  - **Backblast** (Javelin, hull): every full Comet also fires backwards: 15 damage, and enemies close behind you are thrown 120 units.
+  - **Arbalest** (Harpoon, gun): keep holding a full lance for up to half a second more, for up to 50 percent more damage. You are 25 percent slower meanwhile.
+  - **Spear Rack** (Harpoon, hull): a lance that hits an enemy loads a spare spear, and the next charge takes half the time. Two spears, each back after 5 seconds.
+  - **Triple Needle** (Spire, gun): two smaller needles rise beside the great one, each with half of the damage. The great one does 15 percent less.
+  - **Standing Stone** (Spire, hull): a full Obelisk stays for 3 seconds as solid rock. No tank drives and nothing shoots through it, whoever it belongs to. Back after 3 more seconds.
+  - **Afterglow** (Arrow, gun): the line of Skylance stays for 0.8 seconds and strikes whoever crosses it once, with a quarter of the damage.
+  - **Jump Jets** (Arrow, hull): every full Skylance makes you leap 50 units where you steer.
+- `tools/balance.js` knows these skills, and tries other numbers with `TRY`.
+
 ## 0.57.0 (2026-12-24)
 
 - Citadel and Cyclone pick one of two domes of glass at level 165, so all four Ascendants of the Tank have their skills:

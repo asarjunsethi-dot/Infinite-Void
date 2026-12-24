@@ -13,7 +13,7 @@ const JET_BEAT = 0.12; // seconds between two hits of a stream, for everyone
 const reachedTop = () => phase === "play" && !player.dead && player.ship === null && build.level >= LAST_LEVEL && player.evo.length === EVOLVE_AT.length;
 const canAscend = () => reachedTop() && build.points === 0 && !isTester();
 // For the pictures on the page
-const shipModel = (ship, turn = 0, evo = []) => ({ ship, cls: player.cls, evo, halo: true, angle: 0.55 + turn, kiln: 0.5 + 0.5 * Math.sin(time * 1.5), ashAt: time - time % 2.4, rock: Math.max(0, Math.min(1, 0.5 + 2 * Math.sin(time * 1.5))), hammer: Math.max(0, Math.sin(time * 2.5)), gust: 0.5 + 0.5 * Math.sin(time * 1.5), rings: Math.floor(time % 4), ...glassModel() });
+const shipModel = (ship, turn = 0, evo = []) => ({ ship, cls: player.cls, evo, halo: true, angle: 0.55 + turn, kiln: 0.5 + 0.5 * Math.sin(time * 1.5), ashAt: time - time % 2.4, rock: Math.max(0, Math.min(1, 0.5 + 2 * Math.sin(time * 1.5))), hammer: Math.max(0, Math.sin(time * 2.5)), gust: 0.5 + 0.5 * Math.sin(time * 1.5), rings: Math.floor(time % 4), ...glassModel(), sway: 0.5 + 0.5 * Math.sin(time * 1.5) });
 const ascent = { sureUntil: 0, asked: null, told: false };
 const surely = () => time < ascent.sureUntil;
 
@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; freshSniper(e); }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -75,7 +75,7 @@ function updateShipFire(dt) {
   if (player.dead || casedNow(player)) { // it gathers in the ice, but cannot attack
     if (!player.dead) { player.fuel = 1; player.spent = false; }
     player.firing = mouse.clicked = false;
-    player.load = 0;
+    player.load = player.draw = 0;
     return;
   }
   if (s.jet?.held) return holdBeam(s, dt);
@@ -94,9 +94,11 @@ function updateShipFire(dt) {
   const each = cycleOf(s), wants = input.fire || mouse.clicked;
   if (wants) {
     if (!player.load) sendStateNow();
-    player.load = Math.min(1, player.load + dt * slipGain(player) / (each * k.load));
+    player.load = Math.min(1, player.load + dt * slipGain(player) * rackGain(player) / (each * k.load));
     player.lastActive = time; // the light gives you away
     if (player.load < 1 && (input.fire || player.load < k.least)) return;
+    // The Arbalest is drawn on for as long as you hold. A thumb lets go by itself at the end of that
+    if (input.fire && !input.auto && hasSkill(player, "arbalest") && player.draw < 1) { player.draw = Math.min(1, player.draw + dt / skillList.arbalest.draw.time); return; }
     if (input.fire && !input.auto && !input.touch) return; // full, and held
   }
   if (!player.load) return;
@@ -137,11 +139,12 @@ function castNow(q) {
   if (struck.length) d.t = struck.map(nameOfTarget);
   if (coilStrikes(player, struck[0])) d.c = 1;
   if (s.strike?.kind === "obelisk") d.r = Math.round(spotAhead());
+  addSniper(d, q);
   net.send("cast", { id: net.id, ...d });
   beginCast(player, d, d.m, q, struck);
 }
 function beginCast(e, d, m, q, struck) {
-  const s = shipOf(e), damage = m * chargeGain(q) * (d.c === 1 ? 1 + skillList.coil.rings.gain : 1);
+  const s = shipOf(e), damage = m * chargeGain(q) * (d.c === 1 ? 1 + skillList.coil.rings.gain : 1) * (1 + skillList.arbalest.draw.gain * (d.w || 0));
   if (s.rift) openRift(e, d.x, d.y, d.a, damage);
   else if (s.bolt) strikeThunder(e, d.x, d.y, d.a, damage, q, struck[0] || null, d.c === 1);
   else beginStrike(e, d, damage, q, struck);
@@ -164,7 +167,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...sniperNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -185,11 +188,13 @@ function receiveCast(r, d) {
   const each = fastest() / c.rate * slipPace(r, s), damage = limited(d.m, c.damage, c.damage * mostGain("damage"));
   r.hidden = false;
   const q = within(d.q, s.charge.least, 1, s.charge.least);
-  if (!allowed(r.id, "cast", ...inBunches(each), q)) return; // a small charge takes a small part of the allowance
+  const w = hasSkill(r, "arbalest") && q > 0.99 ? within(d.w, 0, 1) : 0;
+  if (!allowed(r.id, "cast", ...inBunches(each), Math.min(1.9, q + w * skillList.arbalest.draw.time / c.rate))) return; // a small charge takes a small part of the allowance
+  if (q > 0.99 && hasSkill(r, "jump") && Number.isFinite(d.j)) showLeap(r, within(d.j, -4, 4)); // only to be seen: the place comes with the state
   // The shooter says who was struck when nothing flies that could be seen coming. Only what is possible is believed
   const names = s.bolt || strikeKinds[s.strike?.kind]?.choose ? [...new Set(Array.isArray(d.t) ? d.t.slice(0, 12) : [])] : [];
   const struck = names.map((name) => targetOf(name)).filter((t) => t && couldStrike(r, s, d, t)).slice(0, s.strike?.most || (s.bolt ? 1 : 12));
-  beginCast(r, { ...d, c: coilBelieved(r, d, struck[0]) ? 1 : 0 }, damage, q, struck);
+  beginCast(r, { ...d, c: coilBelieved(r, d, struck[0]) ? 1 : 0, w, s: stoneBelieved(r, d, q) ? 1 : 0 }, damage, q, struck);
 }
 function couldStrike(r, s, d, t) {
   if (t === r || t.dead) return false;
@@ -204,6 +209,7 @@ function inTheWay(e, x, y, angle, range, wide) {
   let far = range, hit = null;
   if (dx) far = Math.min(far, (Math.sign(dx) * HALF - x) / dx);
   if (dy) far = Math.min(far, (Math.sign(dy) * HALF - y) / dy);
+  far = stoneAhead(x, y, dx, dy, far);
   const look = (t) => {
     const along = (t.x - x) * dx + (t.y - y) * dy, r = t.radius || combat.radius;
     if (along <= 0 || along - r > far) return;
@@ -270,7 +276,7 @@ function updateCone(e, k) {
   pushGrass(e.x + dx * reach * 0.6, e.y + dy * reach * 0.6, dx, dy);
   if (time < (e.beatAt || 0)) return;
   e.beatAt = Math.max(time - 0.05, e.beatAt || 0) + JET_BEAT;
-  for (const t of nearFoes(e, reach)) if (inFan(e.x, e.y, e.angle, k.cone, t)) {
+  for (const t of nearFoes(e, reach)) if (inFan(e.x, e.y, e.angle, k.cone, t) && inSight(e.x, e.y, t)) {
     const first = time - (t.streamedAt ?? -9) > 0.6, x = t.x - e.x, y = t.y - e.y, d = Math.hypot(x, y) || 1;
     t.streamedAt = time;
     shipHit(e, t, e === player ? jetPower() : e.jetPower, x / d, y / d, !first);

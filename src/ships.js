@@ -77,6 +77,32 @@ const skillList = {
   windglass: { name: "Wind Glass", line: "Takes 15 damage, then throws everyone near away and makes you faster", cost: "Gone for 12 seconds after",
     glass: { hold: 15, wait: 12 }, gale: { reach: 150, push: 80, speed: 0.2, time: 2 } },
 };
+// The Snipers. near, far: strength of the Comet at the muzzle and at the end of its reach
+Object.assign(skillList, {
+  longburn: { name: "Long Burn", line: "The Comet grows as it flies: 40 percent stronger at full reach", cost: "15 percent weaker close up",
+    grow: { near: 0.85, far: 1.4 } },
+  // part: of the damage of the Comet. cone: radians to each side. push: units it throws
+  backblast: { name: "Backblast", line: "Every full Comet also fires backwards and throws enemies behind you away", cost: "Only behind you, close up",
+    blast: { kind: "backblast", part: 0.215, reach: 130, cone: 0.65, throws: 120 } },
+  // time: seconds beyond a full charge. gain: more damage at the end of them. slow: how much slower you are meanwhile
+  arbalest: { name: "Arbalest", line: "Keep holding a full lance to draw it further, for up to 50 percent more damage", cost: "25 percent slower while you draw",
+    draw: { time: 0.5, gain: 0.5, slow: 0.25 } },
+  // back: seconds until a spear returns. pace: how much faster the charge after a hit is
+  rack: { name: "Spear Rack", line: "A lance that hits an enemy loads a spare spear: the next charge takes half the time", cost: "Two spears, each back after 5 seconds",
+    spears: { back: 5, pace: 2 } },
+  // aside: how far the small needles stand from the great one. size: how near they hit. part: of the damage. great: what the great one keeps. scale: of the picture
+  triple: { name: "Triple Needle", line: "Two smaller needles rise beside the great one, each with half of the damage", cost: "The great one does 15 percent less",
+    needles: { aside: 90, size: 42, part: 0.5, great: 0.85, scale: 0.56 } },
+  // stand: seconds it stays. rest: seconds until the next can stay. radius: how wide it is for tanks and shots
+  standing: { name: "Standing Stone", line: "A full Obelisk stays for 3 seconds. Nothing drives or shoots through it", cost: "One at a time, back after 3 seconds. Enemies can hide behind it too",
+    stone: { stand: 3, rest: 3, radius: 28 } },
+  // time: seconds the line stays. part: of the damage, once for each
+  afterglow: { name: "Afterglow", line: "The line stays for a moment and strikes whoever crosses it with a quarter of the damage", cost: "Once each, and not who was struck already",
+    glow: { time: 0.8, part: 0.25 } },
+  // leap: units
+  jump: { name: "Jump Jets", line: "Every full Skylance makes you leap where you steer", cost: "Nothing while you stand still",
+    jets: { leap: 50 } },
+});
 const DOMES = ["magma", "forge", "iceglass", "tidal", "obsidian", "jade", "stormglass", "windglass"];
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
@@ -85,7 +111,7 @@ const shipList = [
     { name: "Caldera", attack: "Furnace", line: "A wide cone of white hot metal, close up",
       numbers: { damage: 10.9, rate: 0.12, range: 255 }, jet: { on: 1.3, rest: 0.95, grow: 0.2, cone: 0.55, wide: 0 }, skills: [["magma", "forge"]] },
     { name: "Javelin", attack: "Comet", line: "It flies through everyone and its trail burns",
-      numbers: { damage: 70, rate: 1.05, range: 640, pellet: 1050 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 } },
+      numbers: { damage: 70, rate: 1.05, range: 640, pellet: 1050 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 }, skills: [["longburn", "backblast"]] },
     { name: "Scorcher", attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
       numbers: { damage: 32, rate: 0.72, range: 220, pellets: 7 }, strike: { kind: "cluster", full: 2, cone: 0.42, fly: 0.25, fuse: 0.35, apart: 0.05, size: 56 } },
   ] },
@@ -95,7 +121,7 @@ const shipList = [
     { name: "Dreadnought", attack: "Tidal wave", line: "A wall of water that carries everyone along",
       numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 }, skills: [["iceglass", "tidal"]] },
     { name: "Harpoon", attack: "Ice lance", line: "A spear that breaks inside its target and chills",
-      numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 } },
+      numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 }, skills: [["arbalest", "rack"]] },
     { name: "Breaker", attack: "Ice fangs", line: "Five rows of ice burst out of the floor and chill enemies",
       numbers: { damage: 64, rate: 0.77, range: 230 }, strike: { kind: "fangs", rows: 5, first: 62, wait: 0.08, apart: 0.06, cone: 0.36, deep: 28, stay: 0.55, frost: 0.4 } },
   ] },
@@ -105,7 +131,7 @@ const shipList = [
     { name: "Citadel", attack: "Boulder", line: "A great rock that rolls over everyone in its way",
       numbers: { damage: 67, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 }, skills: [["obsidian", "jade"]] },
     { name: "Spire", attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
-      numbers: { damage: 74, rate: 0.78, range: 620 }, strike: { kind: "obelisk", wait: 0.45, size: 68, stay: 0.8, throws: 60 } },
+      numbers: { damage: 74, rate: 0.78, range: 620 }, strike: { kind: "obelisk", wait: 0.45, size: 68, stay: 0.8, throws: 60 }, skills: [["triple", "standing"]] },
     { name: "Crusher", attack: "Shrapnel", line: "A storm of sharp stones, close up",
       numbers: { damage: 11.5, rate: 0.65, range: 220, pellets: 16 }, strike: { kind: "swarm", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 } },
   ] },
@@ -115,7 +141,7 @@ const shipList = [
     { name: "Cyclone", attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
       numbers: { damage: 62, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 }, skills: [["stormglass", "windglass"]] },
     { name: "Arrow", attack: "Skylance", line: "A straight line of light through everyone",
-      numbers: { damage: 70, rate: 1.3, range: 680 }, strike: { kind: "line", wide: 9 } },
+      numbers: { damage: 70, rate: 1.3, range: 680 }, strike: { kind: "line", wide: 9 }, skills: [["afterglow", "jump"]] },
     { name: "Squall", attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
       numbers: { damage: 8.2, rate: 0.8, range: 200, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 140, part: 2 } },
   ] },
@@ -129,6 +155,7 @@ for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
 const jetOf = (c) => (c.ship && c.jet) || null;
 const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
 const hasSkill = (e, id) => e.ship != null && !!e.evo && shipOf(e).skills.some((list, i) => list[e.evo[i]] === id);
+const skillOf = (e) => (e.ship == null || !e.evo ? undefined : shipOf(e).skills[0]?.[e.evo[0]]); // its skill of level 15
 const glassOf = (e) => DOMES.find((id) => hasSkill(e, id)) || null;
 
 // How strong somebody is, as the level of a tank. From tools/balance.js: a new ship equals a tank of about level 15, and
@@ -533,6 +560,126 @@ const shipArt = (() => {
     if (id === "windglass") windGlass(k, burst);
   }
 
+  // ---------- The Snipers: one skill rebuilds the gun, the other the hull ----------
+  const over = (n = 0) => (Math.sin(pose.a) < 0 ? 15 + n : 0.5 + n); // what stands at the back and is higher than the turret
+  const aft = (n = 0) => (Math.sin(pose.a) < 0 ? 2.5 + n : 0.04 + n); // what is low at the back
+
+  // ---------- Javelin ----------
+  // Long Burn (gun): a heavy breech and a jacket of iron with five cells that light up one after another. k: the charge
+  function longBurnParts(e, k) {
+    const b = pose.back, cell = (i) => Math.max(0, Math.min(1, k * 5 - i));
+    slab(cut(17, 27, 4), 15 - b, 0, 0, 11, 25, 0.92, IRON, { panel: 0.62, fill: mix("#8a2f16", HOT, k), z: guns(3) });
+    slab(cut(42, 17, 3), 43 - b, 0, 0, 10.5, 20, 0.94, IRON, { z: guns(4) });
+    for (let i = 0; i < 5; i++) slab(box(4.6, 12), 27 + i * 8 - b, 0, 0, 20, 23, 0.94, heated(e.dark, cell(i), "#fff3cf", "#ff7a34"), { z: guns(5) + i * 0.001 });
+    slab(cut(9, 21, 3), 67 - b, 0, 0, 9.5, 23, 0.96, e.lit, { panel: 0.6, fill: mix("#8a2f16", HOT, k), z: guns(6) });
+  }
+  // Backblast (hull): three wide nozzles across the back, fed from a tank of fuel on each side. k: 1 while they fire
+  function backblastParts(e, k) {
+    const fire = { top: mix("#ff8a3a", "#fff3cf", k), side: mix("#e0561f", "#ffe39a", k) };
+    slab(cut(17, 62, 5), -40, 0, 0, -1, 15, 0.95, IRON, { panel: 0.8, fill: e.dark.side, z: aft() });
+    for (const v of [-20, 0, 20]) {
+      slab(cut(15, 16, 3), -52, v, 0, 0, 14, 0.96, e.dark, { z: aft(Math.sin(pose.a) < 0 ? 0.03 : -0.02) });
+      slab(box(4, 11), -60, v, 0, 2.5, 11.5, 1, fire, { z: aft(Math.sin(pose.a) < 0 ? 0.04 : -0.03) });
+      slab(cut(9, 11, 2), -40, v, 0, 15, 17.5, 0.92, fire, { z: aft(0.05) });
+    }
+    both((m) => {
+      slab(cut(36, 11, 4), -8, m * 29, 0, 0, 13, 0.92, e.lit, { panel: 0.66, fill: IRON.top });
+      for (const u of [-16, 0]) slab(box(4, 11), u, m * 29, 0, 13, 15, 1, IRON, { on: 0.1 });
+    });
+  }
+
+  // ---------- Harpoon ----------
+  // Arbalest (gun): a crossbow of ice blocks. k: how far it is drawn beyond a full charge
+  function arbalestParts(e, k) {
+    const b = pose.back, u0 = 44 - b, tilt = 0.12 + 0.42 * k, tips = [], order = Math.sin(pose.a) > -0.1 ? 14.35 : pose.ring + 0.03;
+    slab(cut(20, 17, 3), u0, 0, 0, 10, 21, 0.94, e.dark, { panel: 0.6, fill: e.lit.top, z: order + 0.06 });
+    both((m) => {
+      const near = m * Math.cos(pose.a) > 0 ? 0.02 : 0, a = m * tilt, b2 = m * (tilt + 0.16 + 0.3 * k);
+      const p = [u0 - Math.sin(tilt) * 17, m * Math.cos(tilt) * 17], q = [p[0] - Math.sin(tilt) * 9 - Math.sin(Math.abs(b2)) * 10, p[1] + m * (Math.cos(tilt) * 9 + Math.cos(b2) * 10)];
+      slab(cut(12, 24, 3), p[0], p[1], a, 11, 19, 0.92, e.lit, { z: order + near });
+      slab(cut(9, 24, 3), q[0], q[1], b2, 11.5, 18.5, 0.92, FROSTY, { panel: 0.6, fill: "#ffffff", z: order + near + 0.01 });
+      const t = [q[0] - Math.sin(Math.abs(b2)) * 12, q[1] + m * Math.cos(b2) * 12];
+      slab(cut(8, 8, 2), t[0], t[1], b2, 10, 21, 0.9, RIM, { z: order + near + 0.02 });
+      tips.push(t);
+    });
+    const latch = 33 - 17 * k - b;
+    slab(cut(9, 13, 2), latch, 0, 0, 18, 24, 0.92, { top: mix("#8fd3ff", "#ffffff", k), side: mix("#4c97c9", "#9ad6fb", k) }, { z: order + 0.08 });
+    const c = Math.cos(pose.a), s = Math.sin(pose.a), at = ([u, v]) => [pose.x + (u * c - v * s) * SCALE, (pose.y + (u * s + v * c) * SCALE) * TILT - pose.up - 20 * SCALE];
+    bits.push({ z: order + 0.07, y: 0, draw: () => line([at(tips[0]), at([latch, 0]), at(tips[1])], dyed("#eaf8ff"), 1.7, 0.95) });
+  }
+  // Spear Rack (hull): a spare spear in a cradle on each side. left, right: 0 gone, 1 there
+  function rackParts(e, left, right) {
+    both((m) => {
+      const n = m > 0 ? right : left;
+      slab(cut(52, 13, 3), -6, m * 32, 0, 0, 7, 0.96, steel, { panel: 0.74, fill: "#1b3a5a" });
+      if (n > 0.02) {
+        const u = -4 - 26 * (1 - n);
+        slab([[36, 0], [21, 5.5], [-24, 4], [-24, -4], [21, -5.5]].map(([p, q]) => [p * (0.4 + 0.6 * n), q]), u, m * 32, 0, 8, 15, 0.86, ice, { panel: 0.6, fill: "#ffffff", on: 0.12 });
+      }
+      for (const u of [10, -20]) both((o) => slab(box(6, 3), u, m * 32 + o * 7, 0, 5, 15, 1, e.dark, { on: 0.1 + (o * Math.cos(pose.a) > 0 ? 0.05 : 0) }));
+      slab(cut(9, 15, 3), -32, m * 32, 0, 0, 15, 0.92, e.lit, { panel: 0.55, fill: n > 0.5 ? "#ffffff" : "#1b3a5a", on: 0.1 });
+    });
+  }
+
+  // ---------- Spire ----------
+  // Triple Needle (gun): two short barrels of stone on a yoke beside the long one. k: the charge
+  function tripleParts(e, k) {
+    const b = pose.back, order = Math.sin(pose.a) > -0.1 ? 14.35 : pose.ring + 0.03, cap = heated(GOLD, 0.7 * k, "#ffffff", "#e0a660");
+    slab(cut(15, 46, 4), 17 - b, 0, 0, 10, 21, 0.94, e.dark, { panel: 0.7, fill: e.lit.top, z: order });
+    both((m) => {
+      const n = 0.01 + (m * Math.cos(pose.a) > 0 ? 0.04 : -0.02);
+      slab(cut(30, 10, 3), 34 - b, m * 15, 0, 10.5, 20, 0.94, e.lit, { z: order + n });
+      slab(cut(8, 13, 3), 49 - b, m * 15, 0, 9.5, 21.5, 0.95, cap, { panel: 0.5, fill: "#3a312c", z: order + n + 0.01 });
+    });
+  }
+  // Standing Stone (hull): the obelisk itself stands in a socket at the back. k: 1 there, 0 out in the arena
+  function standingParts(e, k) {
+    const h = 27 * k;
+    slab(cut(30, 38, 6), -36, 0, 0, -3, 8, 0.94, e.dark, { z: aft() });
+    slab(cut(24, 27, 5), -36, 0, 0, 8, 11, 0.96, GOLD, { panel: 0.74, fill: "#241d19", z: aft(0.02) });
+    if (k > 0.03) {
+      slab(box(18, 18), -36, 0, TAU / 8, 10, 10 + h, 0.72, e.lit, { z: over() });
+      slab(box(16, 16), -36, 0, TAU / 8, 10 + h, 13 + h, 0.95, GOLD, { z: over(0.01) });
+      slab(box(13, 13), -36, 0, TAU / 8, 13 + h, 13 + h + 12 * k, 0.06, GOLD, { z: over(0.02) });
+    }
+    both((m) => { slab(cut(30, 11, 3), 0, m * 32, 0, -3, 9, 0.92, e.dark); slab(cut(20, 6, 2), 0, m * 32, 0, 9, 11.5, 0.9, GOLD, { on: 0.1 }); });
+  }
+
+  // ---------- Arrow ----------
+  // Afterglow (gun): a cut block of glass between the ends of the rails keeps the light. k: 1 while the line hangs in the air
+  function afterglowParts(e, k) {
+    const b = pose.back, order = Math.sin(pose.a) > -0.1 ? 14.35 : pose.ring + 0.03, glass = { top: mix("#8fe0d0", "#ffffff", k), side: mix("#3f9c8c", "#9fe8d6", k) };
+    slab(cut(24, 25, 4), 13 - b, 0, 0, 10.5, 23, 0.94, e.dark, { panel: 0.74, fill: "#1f3f3d", z: order });
+    for (const u of [6, 13, 20]) slab(box(4, 15), u - b, 0, 0, 23, 25, 1, glass, { z: order + 0.02 });
+    both((m) => slab(cut(26, 6, 2), 60 - b, m * 12, 0, 11, 20, 0.95, e.lit, { z: order + (m * Math.cos(pose.a) > 0 ? 0.06 : 0.01) }));
+    slab([[19, 0], [3, 11], [-13, 6], [-13, -6], [3, -11]], 63 - b, 0, 0, 9, 25, 0.72, glass, { panel: 0.55, fill: "#ffffff", z: order + 0.04 });
+    if (k > 0.05) { const x = pose.x + Math.cos(pose.a) * 63 * SCALE, y = pose.y + Math.sin(pose.a) * 63 * SCALE; bits.push({ z: order + 0.03, y: 0, draw: () => glow(x, Y(y, pose.up + 14), 30, "#9fe8d6", 0.8 * k) }); }
+  }
+  // Jump Jets (hull): four thrusters at the corners. right, left: how strongly each side blows
+  function jumpParts(e, right, left) {
+    both((m) => {
+      const k = m > 0 ? right : left, lit = { top: mix("#4f8f86", "#ffffff", k), side: mix("#2c5a55", "#9fe8d6", k) };
+      slab(box(44, 5), -8, m * 25, 0, 1, 7, 1, steel);
+      for (const [u, l, h] of [[17, 18, 12], [-32, 20, 14]]) {
+        slab(cut(l, 15, 4), u, m * 29, 0, -2, h, 0.92, e.lit);
+        slab(cut(l - 7, 8, 2), u, m * 29, 0, h, h + 2, 0.92, lit, { on: 0.1 });
+        slab(cut(l - 5, 6, 1.5), u, m * 38, 0, 1, h - 3, 0.94, lit, { on: m * Math.cos(pose.a) > 0 ? 0.05 : -0.05 });
+      }
+    });
+  }
+  // Each part with what it shows right now (passives.js). In the skill tree `sway` moves it up and down
+  function sniperParts(e, tank) {
+    const id = skillOf(tank), [k, k2] = tank.sway === undefined ? sniperState(id, tank) : [tank.sway, 1 - tank.sway];
+    if (id === "longburn") longBurnParts(e, k);
+    if (id === "backblast") backblastParts(e, k);
+    if (id === "arbalest") arbalestParts(e, k);
+    if (id === "rack") rackParts(e, k, k2);
+    if (id === "triple") tripleParts(e, k);
+    if (id === "standing") standingParts(e, k);
+    if (id === "afterglow") afterglowParts(e, k);
+    if (id === "jump") jumpParts(e, k, k2);
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -602,6 +749,7 @@ const shipArt = (() => {
       if (el === 3) both((m) => { slab(sided([[20, 0], [6, 0], [-22, 26], [-15, 30], [-3, 26]], m), -4, m * 10, 0, 1, 6, 0.96, e.lit); slab(sided([[10, 3], [5, 3], [-14, 20], [-10, 22], [-4, 20]], m), -4, m * 10, 0, 6, 8, 0.96, e.bright, { on: 0.1 }); slab(eight(8.5), -36, m * 9, 0, 1, 12, 0.9, e.dark, { panel: 0.64, fill: e.bright.top }); }); // Arrow: swept plates
       deck([[24, -7], [24, 7], [12, 13], [-32, 13], [-36, 9], [-36, -9], [-32, -13], [12, -13]], 11, 24, 12);
       turret(-12, 28, 20, 11, 11);
+      sniperParts(e, pose.e);
       const b = pose.back;
       if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip, { z: guns(0) })); for (const [u, l, w] of [[8, 8, 14], [24, 4, 12], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, steel, { z: guns(1) }); return; }
       barrel(27, 54, 6, 13, 6, tip, 0, 0, 6);

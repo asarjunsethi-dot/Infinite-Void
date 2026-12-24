@@ -15,9 +15,12 @@ for (const file of ["classes.js", "parts.js", "ships.js", "progress.js"]) {
 const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList, skillList } =
   vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList, skillList })", game);
 
+// TRY='{"arbalest":{"draw":{"time":0.5}}}' tries other numbers of a skill without changing the game
+for (const [id, parts] of Object.entries(JSON.parse(process.env.TRY || "{}"))) for (const k in parts) Object.assign(skillList[id][k], parts[k]);
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
 const DT = 1 / 60, ARENA = 1100, PELLET = 5, LIMIT = 45, START = 260;
+const DRAW = +(process.env.DRAW ?? 0.7);
 const HOLD = +(process.env.HOLD ?? 0.6);
 let RETREAT = 0.5; // how fast people back away, as a part of full speed
 // error: radians the aim wanders, delay: seconds behind the target
@@ -40,7 +43,7 @@ function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, quick: false, spears: [0, 0], drawn: 0, willDraw: true, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
@@ -163,6 +166,8 @@ function land(p, o, now, shots) {
     cool(o, partList.frost.chill, now);
     return;
   }
+  if (p.burn) { const { near, far } = skillList.longburn.grow; amount *= near + (far - near) * p.dist / p.range; }
+  if (p.spear && e.gift === "rack" && !e.quick) { const i = e.spears.findIndex((at) => now >= at); if (i >= 0) { e.spears[i] = now + skillList.rack.spears.back; e.quick = true; } }
   if (main && e.has("longshot")) { const [near, far] = partList.longshot.far; amount *= near + (far - near) * p.dist / p.range; }
   if (main && e.has("shatter") && now < o.coldTill && now - o.coldAt > 0.15) amount *= partList.shatter.crack;
   const through = main && e.has("pierce");
@@ -235,7 +240,9 @@ function shipAttack(e, o, d, angle, now, shoot) {
     return;
   }
   const load = e.t.rate * s.charge.load; // the first part of `fire` is the rest after an attack, the last part the charge
-  e.fire -= DT / (now < e.numbTill ? 1.25 : 1) * (e.gift === "slip" && e.fire < load ? 1 + skillList.slip.wind.gain * Math.min(1, Math.hypot(e.vx, e.vy) / e.c.speed) : 1);
+  e.fire -= DT / (now < e.numbTill ? 1.25 : 1) * (e.gift === "slip" && e.fire < load ? 1 + skillList.slip.wind.gain * Math.min(1, Math.hypot(e.vx, e.vy) / e.c.speed) : e.quick && e.fire < load ? skillList.rack.spears.pace : 1);
+  // The Arbalest is drawn further when that saves a whole hit, which people see from the health bar, in DRAW of all such shots (a guess)
+  if (e.gift === "arbalest" && e.fire <= 0 && e.drawn < 1 && e.willDraw && Math.ceil(o.hp / (e.t.damage * (1 + skillList.arbalest.draw.gain))) < Math.ceil(o.hp / e.t.damage)) { e.drawn = Math.min(1, e.drawn + DT / skillList.arbalest.draw.time); return; }
   if (s.rift && e.fire <= 0 && d < e.c.range + o.c.radius) {
     const k = s.rift, count = Math.floor((e.c.range - k.first) / k.apart) + 1, done = {}, again = {};
     e.fire = e.t.rate;
@@ -292,11 +299,13 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
   const dx = Math.cos(angle), dy = Math.sin(angle), damage = e.t.damage, x0 = e.x, y0 = e.y, range = e.c.range;
   e.fire = e.t.rate;
   e.shotAt = now;
+  const strong = 1 + skillList.arbalest.draw.gain * e.drawn;
+  e.quick = false; e.drawn = 0; e.willDraw = random() < DRAW;
   const from = () => { const x = o.x - x0, y = o.y - y0; return { along: x * dx + y * dy, aside: Math.abs(x * dy - y * dx), far: Math.hypot(x, y) || 1 }; };
   const inFan = (cone) => () => { const { along, aside, far } = from(); return far < range + o.c.radius && Math.abs(Math.atan2(aside, along)) < cone + Math.asin(Math.min(1, o.c.radius / far)); };
   const met = { count: 0, full: k.full };
   const add = (after, q) => e.slabs.push({ at: now + after, x: x0, y: y0, damage, done: {}, met, ...q });
-  if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost, throws: k.throws }, 46);
+  if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * strong * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost, throws: k.throws, burn: e.gift === "longburn", spear: k.kind === "lance" }, 46);
   if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: 1.9 * range / k.time, throws: k.throws, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
   if (k.kind === "fangs") {
     const done = {}, fan = inFan(k.cone);
@@ -312,9 +321,19 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
     const wide = k.kind === "wave" ? k.half : k.wide * 0.8, done = {};
     for (let i = 0; i <= 14; i++) { const far = 45 + (range - 45) * i / 14; add(k.time * (k.kind === "wave" ? i / 14 : 1 - (1 - i / 14) ** (1 / 1.7)), { done, way, throws: k.throws || (1 - i / 14) * 200, fits: () => { const { along, aside } = from(); return aside < wide + o.c.radius && Math.abs(along - far) < 26 + o.c.radius; } }); }
   }
-  if (k.kind === "obelisk") add(k.wait, { x: x0 + dx * d + o.vx * 0.3, y: y0 + dy * d + o.vy * 0.3, size: k.size, throws: k.throws }); // people lead a little over half of the way
+  if (k.kind === "obelisk") {
+    const x = x0 + dx * d + o.vx * 0.3, y = y0 + dy * d + o.vy * 0.3, n = skillList.triple.needles, done = {}, triple = e.gift === "triple";
+    add(k.wait, { x, y, size: k.size, throws: k.throws, done, damage: damage * (triple ? n.great : 1) });
+    if (triple) for (const m of [-1, 1]) add(k.wait, { x: x - dy * n.aside * m, y: y + dx * n.aside * m, size: n.size, throws: k.throws * n.scale, done, damage: damage * n.part });
+  } // people lead a little over half of the way
   if (k.kind === "clap") add(k.wait + k.time * d / range * 0.6, { throws: k.throws, fits: inFan(k.cone) });
-  if (k.kind === "line") add(0, { fits: () => { const { along, aside } = from(); return along > 0 && aside < k.wide + o.c.radius; } });
+  if (k.kind === "line") {
+    const done = {}, fits = () => { const { along, aside } = from(); return along > 0 && aside < k.wide + o.c.radius; }, { time, part } = skillList.afterglow.glow;
+    add(0, { done, fits });
+    if (e.gift === "afterglow") for (let at = 0.1; at < time; at += DT) add(at, { done, fits, damage: damage * part });
+    const pace = Math.hypot(e.vx, e.vy);
+    if (e.gift === "jump" && pace > 40) { const far = skillList.jump.jets.leap; e.leap = { x: e.vx / pace * far * 12, y: e.vy / pace * far * 12 }; }
+  }
   if (k.kind === "web") add(0, { damage: damage * e.c.pellets, fits: inFan(k.cone) });
 }
 
@@ -341,10 +360,11 @@ function duel(buildA, buildB, skill) {
       if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = e.t.speed * (e.drawn ? 1 - skillList.arbalest.draw.slow : 1) * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
+      if (e.leap) { const left = Math.exp(-12 * DT); e.x += e.leap.x * (1 - left) / 12; e.y += e.leap.y * (1 - left) / 12; e.leap.x *= left; e.leap.y *= left; }
       const pull = numberOf(o, "magnet", "pull");
       if (o.has("gravity") && d < pull.reach) e.dragTill = now + 0.1;
       if (o.has("magnet") && d < pull.reach && d > e.c.radius + o.c.radius) { e.x += dx / d * pull.speed * DT; e.y += dy / d * pull.speed * DT; }

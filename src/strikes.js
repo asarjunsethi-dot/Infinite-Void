@@ -15,18 +15,25 @@ const strikeRandom = (f, i) => { const v = Math.sin((f.seed + i) * 127.1 + 11.7)
 const easeOut = (u) => 1 - (1 - within(u, 0, 1)) ** 3;
 
 function beginStrike(e, d, damage, q, struck) {
-  const s = shipOf(e), k = s.strike, seed = Math.abs(Math.round(d.x * 7 + d.y * 13 + d.a * 1000)) % 997;
-  const f = { e, s, k, x: d.x, y: d.y, a: d.a, dx: Math.cos(d.a), dy: Math.sin(d.a), at: time, age: 0, damage, q, seed, done: new Set(), range: s.form.range };
-  f.end = wallAhead(f.x, f.y, f.dx, f.dy, f.range); // what flies or rolls ends at the wall
+  const s = shipOf(e), k = s.strike;
   e.castAt = time;
+  e.castFull = q > 0.99;
+  addStrike(e, s, k, d, damage, q, struck, s.form.range);
+  if (e.castFull && hasSkill(e, "backblast")) { const back = skillList.backblast.blast; addStrike(e, s, back, { ...d, a: d.a + Math.PI }, damage * back.part, q, [], back.reach); }
+}
+function addStrike(e, s, k, d, damage, q, struck, range) {
+  const seed = Math.abs(Math.round(d.x * 7 + d.y * 13 + d.a * 1000)) % 997;
+  const f = { e, s, k, skill: skillOf(e), x: d.x, y: d.y, a: d.a, dx: Math.cos(d.a), dy: Math.sin(d.a), at: time, age: 0, damage, q, seed, done: new Set(), range };
+  f.end = wallAhead(f.x, f.y, f.dx, f.dy, f.range, k.kind === "obelisk"); // what flies or rolls ends at the wall
   strikeKinds[k.kind].begin?.(f, d, struck);
   strikes.push(f);
   playSound(strikeKinds[k.kind].sound, ...(e === player ? [] : [d.x, d.y]));
 }
-function wallAhead(x, y, dx, dy, range) {
+// How far something flies: to the wall, or to a Standing Stone. below: it comes out of the floor, so no stone is in its way
+function wallAhead(x, y, dx, dy, range, below) {
   if (dx) range = Math.min(range, (Math.sign(dx) * HALF - x) / dx);
   if (dy) range = Math.min(range, (Math.sign(dy) * HALF - y) / dy);
-  return Math.max(0, range);
+  return Math.max(0, below ? range : stoneAhead(x, y, dx, dy, range));
 }
 // Everything that happens at a moment of its own is worked out from the age, never from the length of a frame
 function updateStrikes(dt) {
@@ -35,6 +42,7 @@ function updateStrikes(dt) {
     f.age = time - f.at;
     if (strikeKinds[f.k.kind].step(f, before, dt)) strikes.splice(i, 1);
   }
+  findStones();
 }
 
 // ---------- Meeting somebody ----------
@@ -76,7 +84,7 @@ function landStrike(f, t, amount, dx, dy, units = 0) {
 }
 // How far away the player points: the cursor, or on a phone whoever is in front of the thumb
 function spotAhead() {
-  const range = tune.range, wall = wallAhead(player.x, player.y, Math.cos(player.angle), Math.sin(player.angle), range);
+  const range = tune.range, wall = wallAhead(player.x, player.y, Math.cos(player.angle), Math.sin(player.angle), range, shipOf(player)?.strike?.kind === "obelisk");
   let far = aim.distance;
   if (input.touch) {
     const t = foes().filter((e) => openTo(e) && Math.abs(angleGap(toward(e), player.angle)) < 0.25).map((e) => Math.hypot(e.x - player.x, e.y - player.y)).sort((a, b) => a - b)[0]
@@ -108,7 +116,7 @@ const strikeKinds = {
     sound: "comet",
     step(f, before) {
       const d = flownAt(f), last = Math.min(f.end, 46 + before * f.s.form.pellet);
-      if (!f.over) for (const { t } of onTheWay(f, f.age === before ? 0 : last, d, f.k.wide)) if (!f.done.has(t)) { f.done.add(t); landStrike(f, t, f.damage, f.dx, f.dy); sparks(t.x, t.y, f.dx, f.dy, "#ffc46b", 8); }
+      if (!f.over) for (const { t, along } of onTheWay(f, f.age === before ? 0 : last, d, f.k.wide)) if (!f.done.has(t)) { f.done.add(t); landStrike(f, t, f.damage * burnGrown(f, along), f.dx, f.dy); sparks(t.x, t.y, f.dx, f.dy, "#ffc46b", 8); }
       if (!f.over && d >= f.end) { f.over = f.age; const x = f.x + f.dx * d, y = f.y + f.dy * d; sparks(x, y, f.dx, f.dy, "#ffc46b", 12); playSound("boom", x, y); }
       pushGrass(f.x + f.dx * d, f.y + f.dy * d, f.dx, f.dy);
       // The trail bites every 0.3 seconds whoever stands in it
@@ -162,6 +170,7 @@ const strikeKinds = {
   // Water, Sniper: stops in the first one it meets and breaks there
   lance: {
     sound: "lance",
+    begin(f, d) { f.w = d.w || 0; },
     step(f, before) {
       if (!f.over) {
         const last = Math.min(f.end, 46 + before * f.s.form.pellet), d = flownAt(f), m = onTheWay(f, f.age === before ? 0 : last, d, f.k.wide)[0];
@@ -169,6 +178,7 @@ const strikeKinds = {
           f.over = f.age;
           f.stop = m ? Math.max(20, m.along - m.r * 0.5) : f.end;
           const x = f.x + f.dx * f.stop, y = f.y + f.dy * f.stop;
+          if (m && f.e === player) spearHit(m.t);
           for (const t of around(f, x, y, f.k.splash)) {
             const part = m && t === m.t ? 1 : f.k.part, way = part === 1 ? [f.dx, f.dy] : awayFrom(x, y, t, f);
             landStrike(f, t, f.damage * part, ...way, part * f.q * f.k.throws);
@@ -250,16 +260,18 @@ const strikeKinds = {
   // Earth, Sniper: a mark on the floor first, so it can be left in time
   obelisk: {
     sound: "mark",
-    begin(f, d) { const r = within(d.r, 50, Math.max(50, f.end), Math.min(f.end, f.range * 0.6)); f.tx = f.x + f.dx * r; f.ty = f.y + f.dy * r; },
+    begin(f, d) { const r = within(d.r, 50, Math.max(50, f.end), Math.min(f.end, f.range * 0.6)); f.tx = f.x + f.dx * r; f.ty = f.y + f.dy * r; plantNeedles(f, d); },
     step(f) {
       if (!f.up && f.age >= f.k.wait) {
         f.up = true;
-        for (const t of around(f, f.tx, f.ty, f.k.size)) landStrike(f, t, f.damage, ...awayFrom(f.tx, f.ty, t, f), f.k.throws);
-        crumbs(f.tx, f.ty, 45, 14, ["#9c8a7c", "#6e5d52", "#ffb04a"], 170);
+        for (const n of f.needles) { // nobody is struck by two of them
+          for (const t of around(f, n.x, n.y, n.size)) if (!f.done.has(t)) { f.done.add(t); landStrike(f, t, f.damage * n.part, ...awayFrom(n.x, n.y, t, f), f.k.throws * n.scale); }
+          crumbs(n.x, n.y, 45 * n.scale, Math.round(14 * n.scale), ["#9c8a7c", "#6e5d52", "#ffb04a"], 170 * n.scale);
+        }
         if (nearCamera(f.tx, f.ty, 0)) effects.shake = Math.max(effects.shake, 3);
         playSound("rift", f.tx, f.ty);
       }
-      return f.age > f.k.wait + f.k.stay + 0.3;
+      return f.age > f.k.wait + f.stay + 0.3;
     },
   },
   // Air, Tank: a wall of pressure that opens like a fan
@@ -270,7 +282,7 @@ const strikeKinds = {
       if (f.age >= f.k.wait && f.age < f.k.wait + f.k.time + 0.1) {
         const far = this.reach(f);
         for (const t of nearFoes(f.e, f.range + SHOT_REACH)) {
-          if (f.done.has(t) || Math.hypot(t.x - f.x, t.y - f.y) > far + sizeOf(t) || !inFan(f.x, f.y, f.a, f.k.cone, t)) continue;
+          if (f.done.has(t) || Math.hypot(t.x - f.x, t.y - f.y) > far + sizeOf(t) || !inFan(f.x, f.y, f.a, f.k.cone, t) || !inSight(f.x, f.y, t)) continue;
           f.done.add(t);
           landStrike(f, t, f.damage, ...awayFrom(f.x, f.y, t, f), f.k.throws);
         }
@@ -286,15 +298,34 @@ const strikeKinds = {
       const f = { e, x: d.x, y: d.y, dx: Math.cos(d.a), dy: Math.sin(d.a) };
       return onTheWay(f, 0, wallAhead(f.x, f.y, f.dx, f.dy, s.form.range), s.strike.wide).filter((m) => m.along > 0).map((m) => m.t).slice(0, 12);
     },
-    begin(f, d, struck) { f.struck = struck; for (const t of struck) landStrike(f, t, f.damage, f.dx, f.dy); f.stars = struck.map((t) => (t.x - f.x) * f.dx + (t.y - f.y) * f.dy); },
-    step: (f) => f.age > 0.7,
+    begin(f, d, struck) { f.struck = struck; for (const t of struck) { f.done.add(t); landStrike(f, t, f.damage, f.dx, f.dy); } f.stars = struck.map((t) => (t.x - f.x) * f.dx + (t.y - f.y) * f.dy); },
+    // Afterglow: the line stays, and strikes everyone once who comes into it
+    step(f) {
+      if (f.skill !== "afterglow") return f.age > 0.7;
+      const { time: long, part } = skillList.afterglow.glow;
+      if (f.age > 0.1 && f.age < long) for (const { t, along } of onTheWay(f, 0, f.end, f.k.wide)) if (along > 0 && !f.done.has(t)) {
+        f.done.add(t);
+        landStrike(f, t, f.damage * part, f.dx, f.dy);
+        sparks(t.x, t.y, 0, 0, "#c9fff3", 6);
+      }
+      return f.age > long + 0.25;
+    },
+  },
+  // Backblast of Javelin: everyone close behind it, at once
+  backblast: {
+    sound: "ignite",
+    begin(f) {
+      for (const t of allAbout(f.e)) if (Math.hypot(t.x - f.x, t.y - f.y) < f.range + sizeOf(t) && inFan(f.x, f.y, f.a, f.k.cone, t) && inSight(f.x, f.y, t)) landStrike(f, t, f.damage, ...awayFrom(f.x, f.y, t, f), f.k.throws);
+      for (const v of [-0.5, 0, 0.5]) pushGrass(f.x + Math.cos(f.a + v) * 80, f.y + Math.sin(f.a + v) * 80, Math.cos(f.a + v), Math.sin(f.a + v));
+    },
+    step: (f) => f.age > 0.5,
   },
   // Air, Shotgun: five arcs share those in front, then jump on. d.r says how many were struck directly
   web: {
     sound: "zap",
     choose(e, s, d) {
       const { cone, most, jump } = s.strike, all = allAbout(e), far = (x, y, t) => Math.hypot(t.x - x, t.y - y) - sizeOf(t);
-      const list = all.filter((t) => far(d.x, d.y, t) < s.form.range && inFan(d.x, d.y, d.a, cone, t)).sort((a, b) => !!a.kind - !!b.kind || far(d.x, d.y, a) - far(d.x, d.y, b)).slice(0, s.form.pellets);
+      const list = all.filter((t) => far(d.x, d.y, t) < s.form.range && inFan(d.x, d.y, d.a, cone, t) && inSight(d.x, d.y, t)).sort((a, b) => !!a.kind - !!b.kind || far(d.x, d.y, a) - far(d.x, d.y, b)).slice(0, s.form.pellets);
       d.r = list.length;
       for (let i = 0; i < list.length && list.length < most; i++) for (const t of all) if (list.length < most && !list.includes(t) && far(list[i].x, list[i].y, t) < jump) list.push(t);
       return list;
@@ -382,7 +413,7 @@ const strikeArt = (() => {
   function charge(e) {
     on(ctx);
     const c = e.load, s = shipOf(e), f = gun(e), kind = s.strike?.kind;
-    if (kind === "lance") { spear(f, tip(e) + 26 * c, 12 + 74 * c); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); return; }
+    if (kind === "lance") { const more = 0.35 * (e.draw || 0); spear(f, tip(e) + 26 * c - 14 * (e.draw || 0), (12 + 74 * c) * (1 + more)); drops(put(f, tip(e) + 18, 0, HIGH), time, ["#dff4ff"], 3, 48); return; }
     if (kind === "line") for (const m of [-1, 1]) line([put(f, tip(e), 0, 26), put(f, classOf(e).range, m * 46 * (1 - c), 26)], "#b8fff0", 1.4, 0.2 + 0.45 * c);
     if (kind !== "comet" && kind !== "boulder") return;
     const paints = colorsOf[e.ship];
@@ -450,10 +481,10 @@ const strikeArt = (() => {
     // The warning: eight small blocks close in on the edge of what will be struck, and glow as it comes
     obelisk(f) {
       on(ctx);
-      const c = part(f.age / f.k.wait), k = part((f.k.wait + 0.25 - f.age) * 4) * part(f.age * 12), r = f.k.size * (1 + 0.7 * (1 - easeOut(c)));
+      const c = part(f.age / f.k.wait), k = part((f.k.wait + 0.25 - f.age) * 4) * part(f.age * 12), r = (n) => n.size * (1 + 0.7 * (1 - easeOut(c)));
       if (k <= 0) return;
-      const spots = Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 + c * 0.8; return [f.tx + Math.cos(a) * r, f.ty + Math.sin(a) * r, a, i]; }).sort((p, q) => p[1] - q[1]);
-      for (const [x, y, a, i] of spots) { block(box(9, 17), x, y, a, 0, (5 + 8 * c) * k, SAND[i % 2], 0.8, { flat: true }); block(box(5, 11), x, y, a, (5 + 8 * c) * k, (7.5 + 8 * c) * k, METAL[c > 0.75 ? 0 : 1], 1); }
+      const spots = f.needles.flatMap((n) => Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 + c * 0.8; return [n.x + Math.cos(a) * r(n), n.y + Math.sin(a) * r(n), a, i, n.scale]; })).sort((p, q) => p[1] - q[1]);
+      for (const [x, y, a, i, s] of spots) { block(box(9 * s, 17 * s), x, y, a, 0, (5 + 8 * c) * k * s, SAND[i % 2], 0.8, { flat: true }); block(box(5 * s, 11 * s), x, y, a, (5 + 8 * c) * k * s, (7.5 + 8 * c) * k * s, METAL[c > 0.75 ? 0 : 1], 1); }
     },
     swarm(f) { on(ctx); eachPiece(f, (p, b) => { if (!b.gone) shadow(p.x, p.y, 8); }); },
   };
@@ -520,14 +551,17 @@ const strikeArt = (() => {
       if (f.age < f.k.time) for (let i = 0; i < 10; i++) { const k = (time * 2.2 + rnd(i)) % 1, back = d - 30 - 64 * k, [px, py] = world(f, back, (rnd(i + 2) - 0.5) * 54); if (back > 30) add(py, () => cube(px, py, 30 * k * (1 - k) * 2, 14 * (1 - k), i + k * 3, SAND[i % 2])); }
     },
     obelisk(f, add) {
-      const late = f.age - f.k.wait, x = f.tx, y = f.ty, end = part((f.k.stay + 0.3 - late) * 4), grow = part(late * 10) * (1 + 0.1 * Math.max(0, 1 - late * 5)) * end;
+      const late = f.age - f.k.wait, end = part((f.stay + 0.3 - late) * 4), grow = part(late * 10) * (1 + 0.1 * Math.max(0, 1 - late * 5)) * end;
       if (late < 0 || grow < 0.02) return;
-      for (let i = 0; i < 8; i++) { // blocks pushed out of the floor around it, high and low in turn
-        const b = i * TAU / 8 + 0.2, px = x + Math.cos(b) * 46, py = y + Math.sin(b) * 46, s = 17 + 5 * rnd(i);
-        add(py, () => block(box(s, s * 1.15), px, py, b, 0, (i % 2 ? 12 : 22) * grow, SAND[i % 2], 0.8, { panel: 0.6 }));
+      const low = part((f.k.stay + 0.3 - late) * 4) * part(late * 10); // the blocks go first, or a Standing Stone would look wider than it is
+      for (const { x, y, scale: w } of f.needles) {
+        if (low > 0.03) for (let i = 0; i < 8; i++) { // blocks pushed out of the floor around it, high and low in turn
+          const b = i * TAU / 8 + 0.2, px = x + Math.cos(b) * 46 * w, py = y + Math.sin(b) * 46 * w, s = (17 + 5 * rnd(i)) * w;
+          add(py, () => block(box(s, s * 1.15), px, py, b, 0, (i % 2 ? 12 : 22) * low * w, SAND[i % 2], 0.8, { panel: 0.6 }));
+        }
+        add(y + 6 * w, () => tower(x, y, 146 * grow * w, w));
+        if (late < 0.6) add(y + 60 * w, () => scatter(x, y, late / 0.6, 10, f.seed, 96 * w, 34 * w, 15 * w, [SAND[0], SAND[1], GOLD]));
       }
-      add(y + 6, () => tower(x, y, 146 * grow));
-      if (late < 0.6) add(y + 60, () => scatter(x, y, late / 0.6, 10, f.seed, 96, 34, 15, [SAND[0], SAND[1], GOLD]));
     },
     // Three crystals for every fang, the middle one the highest, leaning away from the shooter
     fangs(f, add) {
@@ -581,21 +615,36 @@ const strikeArt = (() => {
     },
   };
   // The tower of the Obelisk: three blocks, each narrower, with golden bands between them and a golden tip
-  function tower(x, y, h) {
+  function tower(x, y, h, wide = 1) {
     const a = Math.PI / 4 + 0.12, beat = 0.5 + 0.5 * Math.sin(time * 9);
-    for (const [w, z0, z1, k] of [[44, 0, 0.32, 0.86], [32, 0.36, 0.62, 0.86], [22, 0.66, 0.84, 0.88]]) {
+    for (const [size, z0, z1, k] of [[44, 0, 0.32, 0.86], [32, 0.36, 0.62, 0.86], [22, 0.66, 0.84, 0.88]]) {
+      const w = size * wide;
       block(box(w, w), x, y, a, h * z0, h * z1, STONE, k);
       block(box(w * k + 1, w * k + 1), x, y, a, h * z1, h * (z1 + 0.04), beat > 0.5 ? METAL[1] : GOLD);
     }
-    block(box(18, 18), x, y, a, h * 0.88, h, GOLD, 0.12);
+    block(box(18 * wide, 18 * wide), x, y, a, h * 0.88, h, GOLD, 0.12);
   }
 
+  // Afterglow: the line that stays
+  function lingering(f) {
+    const long = skillList.afterglow.glow.time, a = part((long + 0.18 - f.age) * 6) * part(f.age * 8), p = put(f, Math.min(tip(f.e), f.end), 0, 26), z = put(f, f.end, 0, 26), w = 1 + 0.06 * Math.sin(time * 30);
+    for (const [color, wide, strength] of [["#1f7a6a", 30, 0.35], ["#4fc9b4", 15, 0.55], ["#c9fff3", 7, 0.85], ["#ffffff", 3, 1]]) line([p, z], color, wide * w, strength * a);
+  }
   const sky = {
+    // Hot cubes thrown out behind the tank, which cool down
+    backblast(f) {
+      on(ctx);
+      const u = f.age / 0.5;
+      if (u >= 1) return;
+      const [x, y] = world(f, 45);
+      glow(x, Y(y, 18), 70, "#ff8a3a", 0.8 * (1 - u));
+      for (let i = 0; i < 30; i++) { const r = rnd(i + 3), b = f.a + (rnd(i * 3) - 0.5) * 2 * f.k.cone, d = 34 + (f.range - 30) * (0.25 + 0.75 * r) * easeOut(u * 1.3); cube(f.x + Math.cos(b) * d, f.y + Math.sin(b) * d, 8 + 20 * rnd(i * 7) * (1 - u), 17 * (1 - u) * (0.6 + 0.6 * r), i + time * 4, METAL[u < 0.2 ? 0 : u < 0.45 ? 1 : u < 0.7 ? 2 : 3]); }
+    },
     // One cut ball that rolls, and a tail of cubes that cool down behind it
     comet(f) {
       if (f.over !== undefined) { on(ctx); scatter(...world(f, f.end), (f.age - f.over) / 0.5, 12, f.seed, 80, 40, 15, METAL); return; }
       on(ctx);
-      const d = flownAt(f), big = 0.6 + 0.4 * f.q, [x, y] = world(f, d), z = HIGH;
+      const d = flownAt(f), big = (0.6 + 0.4 * f.q) * (f.skill === "longburn" ? burnGrown(f, d) ** 1.4 : 1), [x, y] = world(f, d), z = HIGH;
       const tail = Array.from({ length: 22 }, (_, i) => { const k = ((i + 0.5) / 22 + time * 2.2) % 1, wide = 20 * big * (1 - k * 0.5); return { k, i, u: d - 6 - 200 * k, v: (rnd(i * 3) - 0.5) * wide }; }).filter((q) => q.u > 34);
       for (const { k, i, u, v } of tail.sort((a, b) => b.k - a.k)) cube(...world(f, u, v), z - 5 + (rnd(i + 5) - 0.5) * 14, 20 * big * (1 - k) ** 1.2 * (0.6 + 0.5 * rnd(i)), i + time * 3, METAL[k < 0.18 ? 0 : k < 0.42 ? 1 : k < 0.72 ? 2 : 3]);
       glow(x, Y(y, z), 46 * big, "#ff8a3a", 0.7);
@@ -621,7 +670,7 @@ const strikeArt = (() => {
     },
     lance(f) {
       on(ctx);
-      if (f.over === undefined) { const d = flownAt(f), from = Math.max(46, d - 210); if (d - from > 4) ribbon([put(f, d, 0, HIGH), put(f, from, 0, HIGH)], 22, 0, "#4fb4ff", 0.6); spear(f, d, 86 * (0.6 + 0.4 * f.q)); return; }
+      if (f.over === undefined) { const d = flownAt(f), from = Math.max(46, d - 210); if (d - from > 4) ribbon([put(f, d, 0, HIGH), put(f, from, 0, HIGH)], 22, 0, "#4fb4ff", 0.6); spear(f, d, 86 * (0.6 + 0.4 * f.q) * (1 + 0.35 * f.w)); return; }
       const u = (f.age - f.over) / 0.6, p = put(f, f.stop, 0, 20);
       if (u < 0.2) star(p, 46, 4);
       if (u < 1) for (let i = 0; i < 20; i++) {
@@ -654,6 +703,8 @@ const strikeArt = (() => {
     // A beam of light with rings along it
     line(f) {
       on(ctx);
+      if (f.skill === "afterglow") lingering(f);
+      if (f.age > 0.7) return;
       const from = Math.min(tip(f.e), f.end), u = f.age / 0.7, a = Math.max(0, 1 - u) ** 1.6, p = put(f, from, 0, 26), z = put(f, Math.max(from + 2, f.end), 0, 26), big = 0.45 + 0.55 * f.q;
       ctx.globalCompositeOperation = "lighter";
       for (const [w, c, k] of [[42, "#1f7a6a", 0.5], [22, "#4fc9b4", 0.7]]) line([p, z], c, w * big * (0.35 + 0.65 * a), k * a);
