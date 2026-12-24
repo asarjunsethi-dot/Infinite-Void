@@ -64,8 +64,20 @@ const skillList = {
   // fill: how much of it one enemy in the wave brings back
   tidal: { name: "Tidal Glass", line: "Water takes 40 percent of every hit, up to 30. Enemies in your wave refill it", cost: "Broken until 8 seconds pass without a hit",
     glass: { hold: 30, part: 0.4, mend: 8, fill: 0.25 } },
+  // over: it only takes what a hit does beyond this
+  obsidian: { name: "Obsidian Glass", line: "No hit does more than 10 damage. It takes the rest, up to 40", cost: "Small hits go straight through",
+    glass: { hold: 40, over: 10, mend: 6 } },
+  // grow: how much of it grows back each second, always
+  jade: { name: "Jade Glass", line: "Takes 30 percent of every hit, up to 25, and grows back all the time", cost: "Gone for 12 seconds once broken",
+    glass: { hold: 25, part: 0.3, wait: 12, grow: 0.08 } },
+  // reach, damage: the lightning that strikes back at whoever broke it
+  stormglass: { name: "Storm Glass", line: "Takes 25 damage. Lightning strikes whoever breaks it", cost: "Gone for 12 seconds after",
+    glass: { hold: 25, wait: 12 }, answer: { reach: 480, damage: 20 } },
+  // reach, push: it throws everyone near away. speed, time: and makes you faster for so long
+  windglass: { name: "Wind Glass", line: "Takes 15 damage, then throws everyone near away and makes you faster", cost: "Gone for 12 seconds after",
+    glass: { hold: 15, wait: 12 }, gale: { reach: 150, push: 80, speed: 0.2, time: 2 } },
 };
-const DOMES = ["magma", "forge", "iceglass", "tidal"];
+const DOMES = ["magma", "forge", "iceglass", "tidal", "obsidian", "jade", "stormglass", "windglass"];
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
     { name: "Ember", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
@@ -91,7 +103,7 @@ const shipList = [
     { name: "Monolith", attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
       numbers: { damage: 62, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 }, skills: [["bedrock", "aftershock"]] },
     { name: "Citadel", attack: "Boulder", line: "A great rock that rolls over everyone in its way",
-      numbers: { damage: 67, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 } },
+      numbers: { damage: 67, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 }, skills: [["obsidian", "jade"]] },
     { name: "Spire", attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
       numbers: { damage: 74, rate: 0.78, range: 620 }, strike: { kind: "obelisk", wait: 0.45, size: 68, stay: 0.8, throws: 60 } },
     { name: "Crusher", attack: "Shrapnel", line: "A storm of sharp stones, close up",
@@ -101,7 +113,7 @@ const shipList = [
     { name: "Zephyr", attack: "Thunder", line: "Lightning that strikes at once and jumps to whoever stands close",
       numbers: { damage: 45, rate: 1.05, range: 450 }, bolt: { wide: 24, splash: 75, part: 0.4 }, skills: [["slip", "coil"]] },
     { name: "Cyclone", attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
-      numbers: { damage: 62, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 } },
+      numbers: { damage: 62, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 }, skills: [["stormglass", "windglass"]] },
     { name: "Arrow", attack: "Skylance", line: "A straight line of light through everyone",
       numbers: { damage: 70, rate: 1.3, range: 680 }, strike: { kind: "line", wide: 9 } },
     { name: "Squall", attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
@@ -424,7 +436,7 @@ const shipArt = (() => {
   // ---------- Domes of glass (level 165 of the Tanks) ----------
   // One round dome of glass on a ring that is bolted to the hull. New glass is smooth. The more it has taken, the more of its thick plates
   // have slid out of it and fallen off. Every other one (stays) float loose and light up: it is about to break, and then they fly away.
-  // o: r, high, color, edge, k (0 new to 1 about to break), burst (0 to 1 while its plates fly), inside (painted within)
+  // o: r, high, color, edge, thin and solid (how strong the color of smooth glass and of plates is), k (0 new to 1 about to break), burst (0 to 1 while its plates fly), inside (painted within)
   const clear = (h, alpha) => h + Math.round(255 * Math.min(1, alpha)).toString(16).padStart(2, "0");
   const DANGER = 0.7; // from here on it warns
   const plates = []; // two rows of eight and a lid. from: how much the dome has taken when this plate slides out
@@ -455,7 +467,7 @@ const shipArt = (() => {
       g.globalAlpha = before * (1 - u * u) * out;
       // Only the thickness below the plate, so that one can see through it
       for (let i = 0; i < top.length; i++) { const A = top[i], B = top[(i + 1) % top.length]; if (B[0] < A[0]) poly([A, B, [B[0], B[1] + 3.2], [A[0], A[1] + 3.2]], mix(o.color, "#0d1018", 0.45)); }
-      g.globalAlpha *= 0.5 + 0.3 * late * beat; poly(top, face); g.globalAlpha = before * (1 - u * u) * out;
+      g.globalAlpha *= (o.solid ?? 0.5) + (o.solid ? 0.1 : 0.3) * late * beat; poly(top, face); g.globalAlpha = before * (1 - u * u) * out;
       line([...top, top[0]], o.edge, 1.1, 0.95); g.globalAlpha = before;
     };
     bits.push({ z: -3, y: 0, draw: () => {
@@ -486,12 +498,17 @@ const shipArt = (() => {
   }
   const BRASS = { top: "#e0b060", side: "#7a5222" };
   // Every dome has a color of its own: dark red, gold, white and deep blue
-  const magmaGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 95, hot: true, color: "#c4122f", edge: "#ff4a5a", vein: "#ffb04a", metal: IRON });
-  const forgeGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 40, hot: true, color: "#ffb400", edge: "#ffe07a", vein: "#fff3cf", metal: BRASS });
-  const iceGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 45, color: "#d9f3ff", edge: "#ffffff", vein: "#7fd4ff", metal: { top: "#dfe9f2", side: "#8199ad" } });
-  // Its cracks follow the water that is missing. level: how much is left
+  const magmaGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 95, color: "#c4122f", edge: "#ff4a5a", metal: IRON });
+  const forgeGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 40, color: "#ffb400", edge: "#ffe07a", metal: BRASS });
+  const iceGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 45, color: "#d9f3ff", edge: "#ffffff", metal: { top: "#dfe9f2", side: "#8199ad" } });
+  // Black and green for the two of Earth, violet and turquoise for the two of Air
+  const obsidianGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 40, thin: 2.3, solid: 0.82, color: "#0b0a10", edge: "#cfd3e2", metal: { top: "#565a68", side: "#2a2c36" } });
+  const jadeGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 40, color: "#159a4c", edge: "#6fe89a", metal: { top: "#a8968a", side: "#62544b" } });
+  const stormGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 60, color: "#7a2ff0", edge: "#c39bff", metal: { top: "#5b4a86", side: "#2c2347" } });
+  const windGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 110, color: "#12c9b4", edge: "#9ffcec", metal: { top: "#d8f5ee", side: "#7fb8ab" } });
+  // Its plates follow the water that is missing. level: how much is left
   function tidalGlass(level, burst) {
-    dome({ r: 58, high: 52, k: 1 - level, burst, reach: 45, thin: 0.5, color: "#1550e0", edge: "#5a9cff", vein: "#9fe0ff", metal: { top: "#3d5f9c", side: "#1c2f57" }, inside: (cx, cy, R, H) => {
+    dome({ r: 58, high: 52, k: 1 - level, burst, reach: 45, thin: 0.5, color: "#1550e0", edge: "#5a9cff", metal: { top: "#3d5f9c", side: "#1c2f57" }, inside: (cx, cy, R, H) => {
       const f = Math.asin(Math.min(1, 0.06 + 0.8 * level)), w = Math.cos(f) * R, top = cy - Math.sin(f) * H, before = g.globalAlpha, sway = calmMotion.matches ? 0 : Math.sin(time * 2.6) * 0.03;
       g.beginPath(); g.ellipse(cx, cy, R, R * TILT, 0, 0, Math.PI);
       for (let i = 1; i <= 8; i++) { const q = f * i / 8; g.lineTo(cx - Math.cos(q) * R, cy - Math.sin(q) * H); }
@@ -510,6 +527,10 @@ const shipArt = (() => {
     if (id === "forge") forgeGlass(k, burst);
     if (id === "iceglass") iceGlass(k, burst);
     if (id === "tidal") tidalGlass(1 - k, burst);
+    if (id === "obsidian") obsidianGlass(k, burst);
+    if (id === "jade") jadeGlass(k, burst);
+    if (id === "stormglass") stormGlass(k, burst);
+    if (id === "windglass") windGlass(k, burst);
   }
 
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle

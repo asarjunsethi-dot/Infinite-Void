@@ -82,7 +82,7 @@ function hurt(e, amount, now, foe, through) {
     e.vx = e.vy = e.sx = e.sy = 0;
   }
   if (skillList[e.gift]?.glass && !e.gone && e.glass < 1) { // as glassTakes in passives.js
-    const k = skillList[e.gift].glass, taken = Math.min(amount * (k.part ?? 1), k.hold * (1 - e.glass));
+    const k = skillList[e.gift].glass, taken = Math.min(Math.max(0, amount - (k.over || 0)) * (k.part ?? 1), k.hold * (1 - e.glass));
     e.glass += taken / k.hold;
     amount -= taken;
     if (e.glass > 0.999) {
@@ -90,6 +90,9 @@ function hurt(e, amount, now, foe, through) {
       if (e.gift !== "forge") { e.gone = true; e.brokeAt = now; }
       const b = skillList.magma.burst;
       if (e.gift === "magma" && Math.hypot(foe.x - e.x, foe.y - e.y) < b.reach + foe.c.radius) { hurt(foe, b.damage, now, e); burn(foe, b.burn, b.time, now); }
+      const far = Math.hypot(foe.x - e.x, foe.y - e.y) || 1, gale = skillList.windglass.gale;
+      if (e.gift === "stormglass" && far < skillList.stormglass.answer.reach) hurt(foe, skillList.stormglass.answer.damage, now, e);
+      if (e.gift === "windglass") { e.galeTill = now + gale.time; if (far < gale.reach + foe.c.radius) throwAway(foe, (foe.x - e.x) / far, (foe.y - e.y) / far, gale.push, now); }
     }
   }
   if (stoneOf(e, now)) amount *= 1 - skillList.bedrock.stone.less;
@@ -338,7 +341,7 @@ function duel(buildA, buildB, skill) {
       if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = e.t.speed * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
@@ -496,6 +499,7 @@ function duel(buildA, buildB, skill) {
       if (e.glass && e.gift !== "forge") {
         const k = skillList[e.gift].glass;
         if (e.gone && k.wait ? now - e.brokeAt > k.wait : k.mend && now - e.hurtAt > k.mend) { e.glass = 0; e.gone = false; }
+        else if (k.grow && !e.gone) e.glass = Math.max(0, e.glass - k.grow * DT);
       }
       if (e.casedTill && now >= e.casedTill) { // the ice breaks and throws whoever is near
         const k = skillList.cryo.ice;

@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.57.0 (2026-12-24)
+
+- Citadel and Cyclone pick one of two domes of glass at level 165, so all four Ascendants of the Tank have their skills:
+  - **Obsidian Glass** (Citadel, black): no hit does more than 10 damage; it takes the rest, up to 40. Small hits go straight through. Whole again after 6 seconds without a hit.
+  - **Jade Glass** (Citadel, green): takes 30 percent of every hit, up to 25, and grows back all the time, even in a fight. Once broken it is gone for 12 seconds.
+  - **Storm Glass** (Cyclone, violet): takes 25 damage. Lightning strikes whoever breaks it for 20, from up to 480 units away. Back after 12 seconds.
+  - **Wind Glass** (Cyclone, turquoise): takes 15 damage, then throws everyone near away and makes you 20 percent faster for 2 seconds. Back after 12 seconds.
+- Fixed: when a Caldera was knocked out and came back quickly, the next burst of its Magma Glass did nothing to other players.
+
 ## 0.56.0 (2026-12-24)
 
 - Caldera and Dreadnought pick one of two domes of glass at level 165, each with a color of its own. Thick plates slide out and fall off as a dome is used up; when every second plate is left, floating and lighting up, it is about to break.
