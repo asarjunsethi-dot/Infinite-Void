@@ -52,13 +52,26 @@ const skillList = {
   // full: hits that fill it. gain: more damage of the strike after them. keep: seconds without a hit until it is empty
   coil: { name: "Storm coil", line: "After three hits on enemies, the next does double damage", cost: "Empty after 6 seconds without a hit",
     rings: { full: 3, gain: 1, keep: 6 } },
+  // The domes of glass. hold: damage it takes until it is used up. part: of every hit (all of it where there is none). wait: seconds until a broken one is back
+  magma: { name: "Magma Glass", line: "Takes 30 damage, then bursts and burns everyone close by", cost: "Gone for 12 seconds after",
+    glass: { hold: 30, wait: 12 }, burst: { reach: 130, damage: 20, burn: 5, time: 1 } },
+  // gain: more damage of the Furnace that leaves through used up glass
+  forge: { name: "Forge Glass", line: "Takes a quarter of every hit. Once full, your next Furnace is 25 percent stronger", cost: "Full glass takes nothing",
+    glass: { hold: 30, part: 0.25, gain: 0.25 } },
+  // mend: seconds without a hit until it is whole again, as long as it is not broken
+  iceglass: { name: "Ice Glass", line: "Takes 30 damage, and is whole again after 3 seconds without a hit", cost: "Gone for 15 seconds once broken",
+    glass: { hold: 30, wait: 15, mend: 3 } },
+  // fill: how much of it one enemy in the wave brings back
+  tidal: { name: "Tidal Glass", line: "Water takes 40 percent of every hit, up to 30. Enemies in your wave refill it", cost: "Broken until 8 seconds pass without a hit",
+    glass: { hold: 30, part: 0.4, mend: 8, fill: 0.25 } },
 };
+const DOMES = ["magma", "forge", "iceglass", "tidal"];
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
     { name: "Ember", attack: "Sunbeam", line: "A beam that burns hotter the longer it hits",
       numbers: { damage: 10, rate: 0.12, range: 440 }, jet: { held: true, on: 2.4, rest: 0.8, grow: 0.12, wide: 8, warm: 1.4, cold: 0.6, heat: [0.6, 1.4] }, skills: [["ashen", "kiln"]] },
     { name: "Caldera", attack: "Furnace", line: "A wide cone of white hot metal, close up",
-      numbers: { damage: 10.9, rate: 0.12, range: 255 }, jet: { on: 1.3, rest: 0.95, grow: 0.2, cone: 0.55, wide: 0 } },
+      numbers: { damage: 10.9, rate: 0.12, range: 255 }, jet: { on: 1.3, rest: 0.95, grow: 0.2, cone: 0.55, wide: 0 }, skills: [["magma", "forge"]] },
     { name: "Javelin", attack: "Comet", line: "It flies through everyone and its trail burns",
       numbers: { damage: 70, rate: 1.05, range: 640, pellet: 1050 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 } },
     { name: "Scorcher", attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
@@ -68,7 +81,7 @@ const shipList = [
     { name: "Tide", attack: "Water pump", line: "A jet that pushes enemies away",
       numbers: { damage: 8.3, rate: 0.12, range: 400 }, jet: { held: true, on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 }, skills: [["cryo", "lock"]] },
     { name: "Dreadnought", attack: "Tidal wave", line: "A wall of water that carries everyone along",
-      numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 } },
+      numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 }, skills: [["iceglass", "tidal"]] },
     { name: "Harpoon", attack: "Ice lance", line: "A spear that breaks inside its target and chills",
       numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 } },
     { name: "Breaker", attack: "Ice fangs", line: "Five rows of ice burst out of the floor and chill enemies",
@@ -104,6 +117,7 @@ for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
 const jetOf = (c) => (c.ship && c.jet) || null;
 const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
 const hasSkill = (e, id) => e.ship != null && !!e.evo && shipOf(e).skills.some((list, i) => list[e.evo[i]] === id);
+const glassOf = (e) => DOMES.find((id) => hasSkill(e, id)) || null;
 
 // How strong somebody is, as the level of a tank. From tools/balance.js: a new ship equals a tank of about level 15, and
 // passes a full one after its own level 40, because the four stats have to be earned again
@@ -407,6 +421,97 @@ const shipArt = (() => {
     if (n > 2) bits.push({ z: high + 0.2, y: 0, draw: () => { const p = top(-17), q = top(17); glow(...p, 13, "#7fe8d2", 0.8); glow(...q, 13, "#7fe8d2", 0.8); arc(p, q, 1.5, calmMotion.matches ? 1 : Math.floor(time * 14), 1, 5); } });
   }
 
+  // ---------- Domes of glass (level 165 of the Tanks) ----------
+  // One round dome of glass on a ring that is bolted to the hull. New glass is smooth. The more it has taken, the more of its thick plates
+  // have slid out of it and fallen off. Every other one (stays) float loose and light up: it is about to break, and then they fly away.
+  // o: r, high, color, edge, k (0 new to 1 about to break), burst (0 to 1 while its plates fly), inside (painted within)
+  const clear = (h, alpha) => h + Math.round(255 * Math.min(1, alpha)).toString(16).padStart(2, "0");
+  const DANGER = 0.7; // from here on it warns
+  const plates = []; // two rows of eight and a lid. from: how much the dome has taken when this plate slides out
+  for (let i = 0; i < 17; i++) { const row = i < 8 ? 0 : i < 16 ? 1 : 2; plates.push({ t: ((i % 8) + row * 0.5) * TAU / 8, w: TAU / 16, f0: [0.03, 0.62, 1.16][row], f1: [0.62, 1.16, Math.PI / 2][row], lid: row === 2, stays: row < 2 && i % 2 === row, from: row < 2 && i % 2 === row ? 0.6 : 0.05 + 0.05 * [1, 12, 5, 8, 3, 14, 7, 10, 16].indexOf(i) }); }
+  function dome(o) {
+    const { x, a, up } = pose, R = o.r * SCALE, H = o.high * SCALE, k = o.k, foot = -1 * SCALE, still = calmMotion.matches, u = o.burst ?? 0;
+    const late = Math.max(0, (k - DANGER) / (1 - DANGER)), beat = late && !still ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
+    const cx = x, cy = pose.y * TILT - up - foot, tall = Math.hypot(TILT * R, H), gone = o.burst != null;
+    const at = (n, f = 1) => [cx + n[0] * R * f, cy + n[1] * R * TILT * f - n[2] * H * f], seen = (n) => H * n[1] + TILT * R * n[2] > 0;
+    const shape = () => { g.ellipse(cx, cy, R, tall, 0, Math.PI, TAU); g.ellipse(cx, cy, R, R * TILT, 0, 0, Math.PI); g.closePath(); };
+    const ring = (from, to) => { // the ring of metal: its side, its top, a bright line
+      for (const [dy, w, c] of [[5, 5, o.metal.side], [2.5, 5, o.metal.side], [0, 4.6, o.metal.top]]) { g.strokeStyle = dyed(c); g.lineWidth = w; g.lineCap = "butt"; g.beginPath(); g.ellipse(cx, cy + dy, R + 1, (R + 1) * TILT, 0, from, to); g.stroke(); }
+      g.strokeStyle = mix(dyed(o.metal.top), "#ffffff", 0.55); g.lineWidth = 0.9; g.beginPath(); g.ellipse(cx, cy - 1.6, R + 1, (R + 1) * TILT, 0, from, to); g.stroke();
+    };
+    const dir = (t, f) => [Math.cos(t) * Math.cos(f), Math.sin(t) * Math.cos(f), Math.sin(f)];
+    // The outline of a plate. gap: how much smaller than its place it is
+    const outline = (q, gap) => { const p = [], w = q.w * (1 - gap), m = (q.f1 - q.f0) * gap * 0.5, lo = q.f0 + m, hi = q.f1 - m, t = q.t + a;
+      if (q.lid) { for (let i = 0; i < 16; i++) p.push(dir(t + i * TAU / 16, lo)); return p; }
+      for (let i = 0; i <= 4; i++) p.push(dir(t - w + w * i / 2, lo)); for (let i = 4; i >= 0; i--) p.push(dir(t - w + w * i / 2, hi)); return p; };
+    const list = plates.map((q) => { const n = q.lid ? [0, 0, 1] : dir(q.t + a, (q.f0 + q.f1) / 2), v = Math.max(0, Math.min(1, (k - q.from) / 0.1)); return { q, n, front: seen(n), out: gone ? 1 : v * v * (3 - 2 * v), off: q.stays ? 0 : gone ? 1 : Math.max(0, Math.min(1, (k - q.from - 0.16) / 0.12)) }; });
+    const plate = ({ q, n, out, off }) => {
+      const u = Math.max(off, o.burst ?? 0); if (u >= 1) return; // falling off looks like flying away, only closer
+      const lift = 0.07 * out + 0.05 * late * out * (1 + beat) + u * (gone && q.stays ? o.reach / o.r : 0.45) * 0.9, before = g.globalAlpha, c = at(n), d = at(n, 1 + lift), fall = 34 * u * u;
+      const turn = u * 2.4 * (q.from > 0.36 ? 1 : -1), small = 1 - 0.35 * u, cos = Math.cos(turn) * small, sin = Math.sin(turn) * small;
+      const top = outline(q, 0.14).map((v) => { const e = at(v), X = e[0] - c[0], Y = e[1] - c[1]; return [d[0] + X * cos - Y * sin, d[1] + X * sin + Y * cos + fall]; });
+      // Light comes from the upper left, as on every block
+      const light = 0.5 - 0.42 * n[0] - 0.2 * n[1] + 0.25 * n[2], face = mix(mix(o.color, "#0d1018", 0.3 * Math.max(0, 0.6 - light)), "#ffffff", Math.max(0, light - 0.45) * 0.35 + 0.28 * late * beat);
+      g.globalAlpha = before * (1 - u * u) * out;
+      // Only the thickness below the plate, so that one can see through it
+      for (let i = 0; i < top.length; i++) { const A = top[i], B = top[(i + 1) % top.length]; if (B[0] < A[0]) poly([A, B, [B[0], B[1] + 3.2], [A[0], A[1] + 3.2]], mix(o.color, "#0d1018", 0.45)); }
+      g.globalAlpha *= 0.5 + 0.3 * late * beat; poly(top, face); g.globalAlpha = before * (1 - u * u) * out;
+      line([...top, top[0]], o.edge, 1.1, 0.95); g.globalAlpha = before;
+    };
+    bits.push({ z: -3, y: 0, draw: () => {
+      ring(Math.PI - 0.03, TAU + 0.03);
+      const before = g.globalAlpha;
+      if (!gone) { g.beginPath(); shape(); g.globalAlpha = before * 0.2 * (o.thin ?? 1) * (1 - late); g.fillStyle = dyed(o.color); g.fill(); g.globalAlpha = before; }
+      for (const p of list) if (!p.front && p.out > 0) plate(p);
+    } });
+    bits.push({ z: 90, y: 0, draw: () => {
+      const before = g.globalAlpha, thin = o.thin ?? 1, whole = list.filter((p) => p.out === 0).length / list.length;
+      if (!gone) {
+        o.inside?.(cx, cy, R * 0.96, H * 0.96);
+        // The smooth glass that is left: open where a plate has slid out
+        const open = list.filter((p) => p.front && p.out > 0).map((p) => outline(p.q, 0).map((v) => at(v)));
+        g.save(); g.beginPath(); g.rect(cx - 2 * R, cy - 3 * R, 4 * R, 5 * R); for (const h of open) { h.forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); } g.clip("evenodd");
+        const l = g.createRadialGradient(cx - R * 0.14, cy - H * 0.42, R * 0.18, cx, cy - H * 0.18, R * 1.2);
+        l.addColorStop(0, clear(o.color, 0.1 * thin)); l.addColorStop(0.6, clear(o.color, 0.26 * thin)); l.addColorStop(0.95, clear(o.color, 0.72 * thin)); l.addColorStop(1, clear(o.edge, 0.85));
+        if (whole > 0) {
+          g.beginPath(); shape(); g.fillStyle = l; g.fill(); g.strokeStyle = o.edge; g.lineWidth = 1.5; g.globalAlpha = before * 0.95 * Math.min(1, whole * 1.6); g.stroke();
+          const patch = (t0, t1, f0, f1, alpha) => { const p = [], q = (t, f) => p.push(at(dir(t, f), 0.97)); for (let i = 0; i <= 8; i++) q(t0 + (t1 - t0) * i / 8, f0); for (let i = 8; i >= 0; i--) q(t0 + (t1 - t0) * i / 8, f1); g.globalAlpha = before * alpha; poly(p, "#ffffff"); };
+          patch(2.5, 3.55, 0.62, 1.02, 0.5); patch(2.05, 2.36, 0.66, 0.98, 0.42); patch(0.35, 1.25, 0.1, 0.2, 0.3);
+        }
+        g.restore(); g.globalAlpha = before;
+      }
+      ring(0, Math.PI);
+      for (const p of list.filter((p) => p.front && p.out > 0).sort((A, B) => at(A.n)[1] - at(B.n)[1])) plate(p);
+    } });
+  }
+  const BRASS = { top: "#e0b060", side: "#7a5222" };
+  // Every dome has a color of its own: dark red, gold, white and deep blue
+  const magmaGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 95, hot: true, color: "#c4122f", edge: "#ff4a5a", vein: "#ffb04a", metal: IRON });
+  const forgeGlass = (k, burst) => dome({ r: 54, high: 50, k, burst, reach: 40, hot: true, color: "#ffb400", edge: "#ffe07a", vein: "#fff3cf", metal: BRASS });
+  const iceGlass = (k, burst) => dome({ r: 58, high: 52, k, burst, reach: 45, color: "#d9f3ff", edge: "#ffffff", vein: "#7fd4ff", metal: { top: "#dfe9f2", side: "#8199ad" } });
+  // Its cracks follow the water that is missing. level: how much is left
+  function tidalGlass(level, burst) {
+    dome({ r: 58, high: 52, k: 1 - level, burst, reach: 45, thin: 0.5, color: "#1550e0", edge: "#5a9cff", vein: "#9fe0ff", metal: { top: "#3d5f9c", side: "#1c2f57" }, inside: (cx, cy, R, H) => {
+      const f = Math.asin(Math.min(1, 0.06 + 0.8 * level)), w = Math.cos(f) * R, top = cy - Math.sin(f) * H, before = g.globalAlpha, sway = calmMotion.matches ? 0 : Math.sin(time * 2.6) * 0.03;
+      g.beginPath(); g.ellipse(cx, cy, R, R * TILT, 0, 0, Math.PI);
+      for (let i = 1; i <= 8; i++) { const q = f * i / 8; g.lineTo(cx - Math.cos(q) * R, cy - Math.sin(q) * H); }
+      g.ellipse(cx, top, w, w * TILT, sway, Math.PI, TAU);
+      for (let i = 7; i >= 0; i--) { const q = f * i / 8; g.lineTo(cx + Math.cos(q) * R, cy - Math.sin(q) * H); }
+      g.globalAlpha = before * 0.58; g.fillStyle = "#1a6cf0"; g.fill();
+      g.beginPath(); g.ellipse(cx, top, w, w * TILT, sway, 0, TAU); g.globalAlpha = before * 0.22; g.fillStyle = "#7fd0ff"; g.fill(); g.globalAlpha = before; g.strokeStyle = "#e4f6ff"; g.lineWidth = 1.7; g.stroke();
+    } });
+  }
+
+  // What is shown follows the real glass a little later (glassShown, updateGlass in passives.js), so plates slide and never jump
+  const GLASS_FLY = 0.6; // seconds in which the last plates fly away
+  function glassParts(id, e) {
+    const k = e.glassShown || 0, burst = e.glassGone ? Math.min(1, Math.max(0, time - (e.glassBroke ?? -9)) / GLASS_FLY) : undefined;
+    if (id === "magma") magmaGlass(k, burst);
+    if (id === "forge") forgeGlass(k, burst);
+    if (id === "iceglass") iceGlass(k, burst);
+    if (id === "tidal") tidalGlass(1 - k, burst);
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -462,6 +567,8 @@ const shipArt = (() => {
       deck(cut(52, el === 3 ? 44 : 42, 8), 14, 26, 28);
       turret(-3, 34, 34, 14, 13);
       barrel(28, 26, 17, 15, 11, tip, 0, 0, 5);
+      const glass = glassOf(pose.e);
+      if (glass) glassParts(glass, pose.e);
     },
     (el, e, t, tip) => {
       if (el === 0) { // Javelin: a large exhaust, two rings of heat on the barrel

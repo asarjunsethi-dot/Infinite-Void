@@ -152,7 +152,7 @@ const strikeKinds = {
       const d = waveAt(f), half = f.k.half;
       if (f.age < f.k.time) for (const { t, along } of onTheWay(f, d - 60, d + 22, half)) {
         if (along > d + 22 + sizeOf(t) || !canReach(f.e, t)) continue;
-        if (!f.done.has(t)) { f.done.add(t); shipHit(f.e, t, f.damage, f.dx, f.dy); sparks(t.x, t.y, f.dx, f.dy, "#bfe4ff", 8); }
+        if (!f.done.has(t)) { f.done.add(t); shipHit(f.e, t, f.damage, f.dx, f.dy); if (f.e === player) refillGlass(t); sparks(t.x, t.y, f.dx, f.dy, "#bfe4ff", 8); }
         shoveAlong(f.k, t, f.dx, f.dy, dt);
       }
       for (const v of [-0.6, 0, 0.6]) pushGrass(f.x + f.dx * d - f.dy * half * v, f.y + f.dy * d + f.dx * half * v, f.dx, f.dy);

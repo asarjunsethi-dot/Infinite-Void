@@ -2,6 +2,15 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.56.0 (2026-12-24)
+
+- Caldera and Dreadnought pick one of two domes of glass at level 165, each with a color of its own. Thick plates slide out and fall off as a dome is used up; when every second plate is left, floating and lighting up, it is about to break.
+  - **Magma Glass** (Caldera, dark red): takes 30 damage, then bursts. Enemies close by lose 20 health and burn for 5 more. Back after 12 seconds.
+  - **Forge Glass** (Caldera, gold): takes a quarter of every hit. Once it has stored 30, your next Furnace does 25 percent more damage, and new glass closes after it.
+  - **Ice Glass** (Dreadnought, white): takes 30 damage and is whole again after 3 seconds without a hit. Once broken it is gone for 15 seconds.
+  - **Tidal Glass** (Dreadnought, deep blue): water takes 40 percent of every hit, 30 in total. Every enemy your Tidal wave strikes brings back a quarter; a broken dome returns after 8 seconds without a hit.
+- The first numbers were much higher (60, 45 and 70 damage taken). Simulated duels showed them to be far too strong.
+
 ## 0.55.0 (2026-12-24)
 
 - Monolith picks one of two passive skills at level 165:

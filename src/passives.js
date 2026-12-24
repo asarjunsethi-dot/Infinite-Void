@@ -8,11 +8,16 @@
 //   aftershock (Aftershock) Rift strikes a second time (openRift in ascend.js)
 //   slip (Slipstream)       Thunder gathers faster, the faster the tank flies
 //   coil (Storm coil)       three hits on enemies fill three rings, and the next hit is stronger
+//   magma (Magma Glass)     a dome of glass takes all damage until it is used up, then it bursts and burns whoever is close
+//   forge (Forge Glass)     a dome takes a part of every hit; used up, it makes the next Furnace stronger
+//   iceglass (Ice Glass)    a dome takes all damage, and is whole again after a few quiet seconds
+//   tidal (Tidal Glass)     water in a dome takes half of every hit, and everyone struck by the wave refills it
 //
 // Fires are followed by every game for every player, so the ash is seen by all without a message. Only your own game gives you
 // something back. Heat is worked out by its owner and told to the others (`ht` in the state), and so is
 // the time left in the ice (`ci`). Whoever is near when the ice breaks is thrown by their own game. A lock is worked out by every game.
 // Stone (`bk`) and rings (`ri`) are told by their owner too. The stronger strike of the coil is marked in its message (`c`) and believed only after enough others.
+// Glass (`gl`) is told by its owner: 0 to 1 how much of it is used up, 2 while it is broken. When Magma Glass bursts, everyone near is hurt by their own game.
 
 const ashes = []; // { e, x, y, at, seed }: ash on its way from a burnt out enemy to e
 const ASH_TIME = 0.5;
@@ -153,8 +158,83 @@ function coilBelieved(r, d, t) {
   return false;
 }
 
+// ---------- Domes of glass ----------
+// Of an owner: glass (0 new, 1 used up), glassGone (broken), glassBroke (when), glassId (whose glass that was), glassShown (what is drawn)
+function newGlass(e) { e.glass = e.glassShown = 0; e.glassGone = false; e.glassBroke = e.glassId = undefined; }
+const glassNews = () => (player.glassGone ? { gl: 2 } : player.glass > 0 ? { gl: +player.glass.toFixed(2) } : {});
+// How much of a hit gets past your glass (hurtLocal in combat.js)
+function glassTakes(amount) {
+  const id = glassOf(player);
+  if (!id || player.glassGone || player.glass >= 1) return amount;
+  const k = skillList[id].glass, taken = Math.min(amount * (k.part ?? 1), k.hold * (1 - player.glass));
+  player.glass += taken / k.hold;
+  if (player.glass > 0.999) { player.glass = 1; if (id !== "forge") breakGlass(player, id); }
+  return amount - taken;
+}
+function breakGlass(e, id) {
+  e.glass = e.glassShown = 1;
+  e.glassGone = true;
+  e.glassBroke = time;
+  if (e === player || !e.hidden) playSound("shards", ...(e === player ? [] : [e.x, e.y]));
+  if (id !== "magma") return;
+  const k = skillList.magma.burst;
+  for (const t of nearFoes(e, k.reach)) {
+    if (t.kind || !canReach(e, t)) continue;
+    const x = t.x - e.x, y = t.y - e.y, d = Math.hypot(x, y) || 1;
+    t.aflameUntil = Math.max(t.aflameUntil || 0, time + k.time);
+    shipHit(e, t, k.damage, x / d, y / d);
+    poison(t, e.id || net.id, k.burn, FLAME, k.time);
+  }
+}
+function renewGlass() {
+  player.glass = 0;
+  player.glassGone = false;
+  playSound("plate");
+  sendStateNow();
+}
+// Forge Glass: a Furnace that begins with full glass takes its heat along, and new glass closes after it
+function openForge() { if (hasSkill(player, "forge") && player.glass === 1 && !player.glassGone) breakGlass(player, "forge"); }
+const forgeGain = (e) => (e.glassGone && hasSkill(e, "forge") ? 1 + skillList.forge.glass.gain : 1);
+// Your wave struck t
+function refillGlass(t) {
+  if (t.kind || !hasSkill(player, "tidal") || player.glassGone || !player.glass) return;
+  player.glass = Math.max(0, player.glass - skillList.tidal.glass.fill);
+  sendStateNow();
+}
+function updateGlass(dt) {
+  const id = player.dead ? null : glassOf(player);
+  if (id !== (player.glassId || null)) { newGlass(player); player.glassId = id || undefined; }
+  if (id && player.glass > 0) {
+    const k = skillList[id].glass, quiet = time - player.lastHurt;
+    if (id === "forge" ? player.glassGone && !player.firing
+      : player.glassGone && k.wait ? time - player.glassBroke > k.wait
+      : k.mend && quiet > k.mend) renewGlass();
+  }
+  for (const e of everyone()) if (e.glassGone) e.glassShown = 1; else if (e.glass || e.glassShown) {
+    const way = e.glass - e.glassShown;
+    e.glassShown += Math.sign(way) * Math.min(Math.abs(way), 2 * dt);
+  }
+}
+function receiveGlass(r, d) {
+  const id = glassOf(r), v = id ? within(d.gl, 0, 2) : 0;
+  if (r.glassId !== (id || undefined)) { newGlass(r); r.glassId = id || undefined; if (v > 1) r.glassGone = true; } // nothing bursts for whoever comes later
+  if (v > 1 && !r.glassGone) {
+    // Not more often than its glass comes back
+    const fair = id !== "magma" || (mayAttack(r) && allowed(r.id, "glass", 1 / (skillList.magma.glass.wait * 0.8), 1));
+    breakGlass(r, fair ? id : "");
+  }
+  r.glassGone = v > 1;
+  r.glass = Math.min(1, v);
+}
+// In the skill tree the glass is used up, breaks and comes back again and again
+function glassModel() {
+  const u = time % 4.6, gone = u > 3.2 && u < 4.2;
+  return { glassShown: u > 3.2 ? Math.min(1, (4.6 - u) / 0.4) : Math.min(1, u / 2.6), glassGone: gone, glassBroke: time - (u - 3.2) };
+}
+
 function updatePassives(dt) {
   updateStone(dt);
+  updateGlass(dt);
   if (player.rings && (player.dead || time - player.ringAt > skillList.coil.rings.keep)) player.rings = 0;
   const k = skillList.kiln.heat;
   if (!hasSkill(player, "kiln") || player.dead) player.kiln = 0;

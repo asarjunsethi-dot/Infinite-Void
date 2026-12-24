@@ -40,7 +40,7 @@ function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
@@ -80,6 +80,17 @@ function hurt(e, amount, now, foe, through) {
     e.casedTill = now + skillList.cryo.ice.hold;
     e.iceReady = e.casedTill + skillList.cryo.ice.cool;
     e.vx = e.vy = e.sx = e.sy = 0;
+  }
+  if (skillList[e.gift]?.glass && !e.gone && e.glass < 1) { // as glassTakes in passives.js
+    const k = skillList[e.gift].glass, taken = Math.min(amount * (k.part ?? 1), k.hold * (1 - e.glass));
+    e.glass += taken / k.hold;
+    amount -= taken;
+    if (e.glass > 0.999) {
+      e.glass = 1;
+      if (e.gift !== "forge") { e.gone = true; e.brokeAt = now; }
+      const b = skillList.magma.burst;
+      if (e.gift === "magma" && Math.hypot(foe.x - e.x, foe.y - e.y) < b.reach + foe.c.radius) { hurt(foe, b.damage, now, e); burn(foe, b.burn, b.time, now); }
+    }
   }
   if (stoneOf(e, now)) amount *= 1 - skillList.bedrock.stone.less;
   e.hp -= amount;
@@ -189,14 +200,15 @@ function shipAttack(e, o, d, angle, now, shoot) {
       const h = skillList.kiln.heat;
       if (now - e.kilnAt > h.keep) e.kiln = Math.max(0, e.kiln - DT / h.cool);
     }
-    if (e.on) { e.fuel -= DT / k.on; if (e.fuel <= 0) { e.fuel = 0; e.on = false; } } else { e.fuel = Math.min(1, e.fuel + DT * gain / k.rest); if (e.fuel === 1 && d < e.c.range + o.c.radius) e.on = true; }
+    if (e.on) { e.fuel -= DT / k.on; if (e.fuel <= 0) { e.fuel = 0; e.on = false; } } else { e.fuel = Math.min(1, e.fuel + DT * gain / k.rest); if (e.fuel === 1 && d < e.c.range + o.c.radius) { e.on = true; if (e.gift === "forge" && e.glass === 1) e.gone = true; } }
+    if (e.gift === "forge" && e.gone && !e.on) { e.gone = false; e.glass = 0; }
     e.soak = Math.max(0, e.soak - 0.7 * DT);
     if (k.cone && e.on && now >= e.beatAt) { // Furnace
       e.shotAt = now;
       e.grown = Math.min(1, e.grown + 0.12 / k.grow);
       const { along, aside } = line(angle);
       e.beatAt = now + 0.12;
-      if (d < e.c.range * e.grown + o.c.radius && Math.abs(Math.atan2(aside, along)) < k.cone + Math.asin(Math.min(1, o.c.radius / d))) hurt(o, e.t.damage * gain, now, e);
+      if (d < e.c.range * e.grown + o.c.radius && Math.abs(Math.atan2(aside, along)) < k.cone + Math.asin(Math.min(1, o.c.radius / d))) hurt(o, e.t.damage * gain * (e.gone && e.gift === "forge" ? 1 + skillList.forge.glass.gain : 1), now, e);
     }
     if (k.cone) { if (!e.on) e.grown = 0; return; }
     if (!e.on) { e.grown = 0; e.heat = Math.max(0, e.heat - DT / (k.cold || 1)); return; }
@@ -235,6 +247,7 @@ function shipAttack(e, o, d, angle, now, shoot) {
     if (!q.done.hit && (q.stuck || (q.fits ? q.fits() : away < q.size + o.c.radius))) {
       q.done.hit = true;
       hurt(o, q.damage * lessLater(q.met), now, e);
+      if (e.gift === "tidal" && !e.gone) e.glass = Math.max(0, e.glass - skillList.tidal.glass.fill);
       if (q.frost) addFrost(o, q.damage * q.frost / (o.t.health * partList.water.freeze.need), now);
       if (q.throws) {
         const [x, y] = q.way ? q.way() : q.x === e.x ? [(o.x - e.x) / d, (o.y - e.y) / d] : [(o.x - q.x) / away, (o.y - q.y) / away];
@@ -480,6 +493,10 @@ function duel(buildA, buildB, skill) {
         });
       }
       if (now - Math.max(e.hurtAt, e.shotAt) > (now < e.lockTill ? 3 + skillList.lock.bind.later : 3)) e.hp = Math.min(e.t.health, e.hp + e.t.regen * mendOf(e, now) * DT);
+      if (e.glass && e.gift !== "forge") {
+        const k = skillList[e.gift].glass;
+        if (e.gone && k.wait ? now - e.brokeAt > k.wait : k.mend && now - e.hurtAt > k.mend) { e.glass = 0; e.gone = false; }
+      }
       if (e.casedTill && now >= e.casedTill) { // the ice breaks and throws whoever is near
         const k = skillList.cryo.ice;
         e.casedTill = 0;

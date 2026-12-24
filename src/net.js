@@ -104,6 +104,7 @@ function take(type, d) {
     receiveHeat(r, d);
     receiveIce(r, d);
     receiveStone(r, d);
+    receiveGlass(r, d);
     r.guard = within(d.g, 0, 1, 1);
     r.rush = within(d.j, 0, 1);
     r.frost = within(d.f, 0, 1);
@@ -178,7 +179,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-25", {
+  const ch = client.channel("infinite-void-arena-26", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
