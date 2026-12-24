@@ -220,6 +220,7 @@ Current version: see the top entry of `CHANGELOG.md`.
     Space and a Fly button (skills had no keys before); the orb heals in portions, not all the time. Stars and boulders take the nearest enemy, as asked, not the one aimed at like other automatic parts.
     **0.60.1, asked by the user**: boulders "rotate around the tank", a longer flight, and "make sure the drones attack npcs and other players not help mine xp": never shapes. My reading: calm bots too (the only automatic parts that do), and only the drones of the Ascendants, because the user once asked that turret and drones
     of plain tanks work on shapes alone (0.28.0). My choices: 2.5 seconds (1 before), and that they rest after 30 seconds without a hand on the controls.
+    **0.60.2, asked by the user**: boulders "float around, only coming down to attack" (`up` and `fall` of a boulder, `high` in `GIFT_LOOK`). Only the picture knows the height: when and whom they hit did not change.
     Rules: `evo` of a ship is [skill, 0]; `giftOf` gives the gift, `skillOf` only the skill of level 15. Ask `aloft(e)` in every new attack, collision or push. Flying is told by its owner (`fy`) and believed only every 13.5 seconds; `flewAt` is never reset on purpose, or a new life would be a way around it. Launches are told once ("drone"), the victim's game takes the damage.
     A Standing Stone stops stars and boulders on their way out, never on the way home.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
@@ -597,6 +598,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   The older skills were not measured again one by one. Chromium only, no real phone or Safari. Sound not listened to. A test that clicks names of the tree must wait until its scrolling has ended (900 ms).
 
 - 2026-12-24 (0.60.1): stars and boulders next to shapes only: no launch in 10 seconds; a calm bot between shapes: every hit on the bot, the same at 20, 60 and 240 frames; none when left alone; circles of 47 and 50 units; a flight of 2.5 seconds and 1260 units at all three rates, the next after 15.0. Two players in local mode and the real server (test channel, two browsers, with the headers): all four gifts.
+  0.60.2: one attack looked at frame by frame (on the floor after 0.14 seconds), the same hits as before at three rates, two players in local mode, the tree at 320x568 by touch.
   Three players fighting for 48 seconds, all 64 names of the second page by mouse and emulated touch. Chromium only, no real phone or Safari.
 
 ## Open items

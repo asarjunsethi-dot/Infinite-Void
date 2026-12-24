@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.2 (2026-12-24)
+
+- **Rolling Boulders** float around the tank, turning slowly. Only to attack they drop to the floor, land with dust and roll into the enemy; on the way back they rise again. Damage, reach and pace are the same.
+
 ## 0.60.1 (2026-12-24)
 
 - **Rolling Boulders** circle the tank and roll as they go, instead of lying to both sides of it.

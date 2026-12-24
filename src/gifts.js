@@ -2,13 +2,13 @@
 // themselves (growUp in evolve.js). Their numbers are in skillList (ships.js); here is what they do, their messages and how they look.
 //   stars (Fire Stars)            two throwing stars circle the tank, fly at the nearest enemy, burn it and come back
 //   orb (Healing Orb)             a ball of water above the tank pours itself out over it and heals, then fills again
-//   rollers (Rolling Boulders)    two rocks roll around the tank, roll into the nearest enemy and come back
+//   rollers (Rolling Boulders)    two rocks float around the tank, drop to the floor to roll into the nearest enemy, and rise again on the way back
 //   wings (Flight Tank)           attacks fill a floating tank of glass; full, it hangs on to the back, and one press lets you fly
 //
 // Stars and boulders work like drones (evolve.js): the owner says when one leaves ("drone" message: which one, at whom, how strong), every game moves
 // them, and whoever is hit is hurt by their own game. Level and pouring of the ball (`ow`, `wp`), and how full the air tank is and how long the
 // flight lasts (`av`, `fy`) are told by their owner. A flight is believed no more often than it can be, because nobody can be hit in the air.
-// Of a tank: minions [{ i, x, y, target, back, ready, roll, dx, dy }], orb and pour, air (0 to 1), flewAt, flyUntil, flyX and flyY (your own way),
+// Of a tank: minions [{ i, x, y, target, back, ready, roll, dx, dy, up, fall }] (up: how high a boulder floats, fall: how fast it drops), orb and pour, air (0 to 1), flewAt, flyUntil, flyX and flyY (your own way),
 // orbShown and dock (what is drawn)
 
 const giftOf = (e) => (e.ship == null || !e.evo || e.evo.length < 2 ? null : shipOf(e).skills[1]?.[e.evo[1]] || null);
@@ -16,7 +16,7 @@ const giftOf = (e) => (e.ship == null || !e.evo || e.evo.length < 2 ? null : shi
 function freshGift(e) { e.minions = null; e.orb = e.orbShown = 1; e.pour = false; e.air = e.dock = e.flyUntil = e.stock = 0; }
 freshGift(player);
 
-const GIFT_LOOK = { stars: { r: 13, z: 17, turn: 1.7, away: 47 }, rollers: { r: 16.5, z: 9, turn: -1.25, away: 50 } }; // turn: radians per second around the tank, away: units from its middle
+const GIFT_LOOK = { stars: { r: 13, z: 17, turn: 1.7, away: 47 }, rollers: { r: 16.5, z: 9, turn: -1.25, away: 50, high: 26 } }; // turn: radians per second around the tank, away: units from its middle
 
 // ---------- Stars and boulders ----------
 // Where one of them is while it has nothing to do: both circle the tank, the heavy boulders slower and the other way round
@@ -38,7 +38,7 @@ function nearestPrey(range) {
 }
 function sendMinion(e, d, target, damage) {
   Object.assign(d, { target, damage, age: 0, back: false });
-  playSound(giftOf(e) === "stars" ? "star" : "roll", ...(e === player ? [] : [e.x, e.y]));
+  if (giftOf(e) === "stars") playSound("star", ...(e === player ? [] : [e.x, e.y])); // a boulder is heard when it lands
 }
 // Told by "drone" messages, as the drones of plain tanks are (net.js)
 function receiveMinion(r, m) {
@@ -62,7 +62,7 @@ function minionHits(e, id, d, dx, dy) {
 }
 function updateMinions(e, id, dt) {
   const k = skillList[id].minion, edge = HALF - 12;
-  e.minions ||= [0, 1].map((i) => { const [x, y] = minionHome(e, id, i); return { i, x, y, target: null, back: false, ready: time + 0.6 + i * k.wait / 2, roll: 0.6 + i, dx: 0.8, dy: 0.6 }; });
+  e.minions ||= [0, 1].map((i) => { const [x, y] = minionHome(e, id, i); return { i, x, y, target: null, back: false, ready: time + 0.6 + i * k.wait / 2, roll: 0.6 + i, dx: 0.8, dy: 0.6, up: GIFT_LOOK[id].high || 0, fall: 0 }; });
   for (const d of e.minions) {
     const x0 = d.x, y0 = d.y;
     let goal = minionHome(e, id, d.i);
@@ -88,13 +88,24 @@ function updateMinions(e, id, dt) {
     }
     if (id === "rollers") {
       d.x = Math.max(-edge, Math.min(edge, d.x)); d.y = Math.max(-edge, Math.min(edge, d.y));
-      // It turns as far as it has rolled, about an axis that follows its way softly
+      // It floats, and only comes down to attack: a short drop, a thump, and then it rolls. Only seen: when it hits does not depend on it
+      if (d.target) {
+        if (d.up > 0) {
+          d.fall += 2800 * dt;
+          d.up = Math.max(0, d.up - d.fall * dt);
+          if (d.up === 0) {
+            crumbs(d.x, d.y, 4, 8, ["#a8968a", "#6a5b52"], 90);
+            playSound("roll", ...(e === player ? [] : [d.x, d.y]));
+          }
+        }
+      } else { d.fall = 0; d.up += (GIFT_LOOK.rollers.high - d.up) * (1 - Math.exp(-6 * dt)); }
+      // On the floor it turns as far as it has rolled, in the air slowly, about an axis that follows its way softly
       const mx = d.x - x0, my = d.y - y0, way = Math.hypot(mx, my);
       if (way > 0.15 && way < 200) {
         const part = Math.min(1, way / 14), nx = d.dx + (mx / way - d.dx) * part, ny = d.dy + (my / way - d.dy) * part, n = Math.hypot(nx, ny);
         if (n > 0.05) { d.dx = nx / n; d.dy = ny / n; }
-        d.roll = (d.roll + way / GIFT_LOOK.rollers.r) % (Math.PI * 2);
-        if ((t || d.back) && Math.random() < 40 * dt) addParticle({ x: d.x - d.dx * 10 + spread(6), y: d.y - d.dy * 10 + spread(6), z: 2, vx: spread(30), vy: spread(30), vz: 50 + Math.random() * 40, color: Math.random() < 0.5 ? "#9c8a7c" : "#c9a37a", size: 4, life: 0.4, alpha: 0.85 });
+        d.roll = (d.roll + (d.up > 0 ? (calmMotion.matches ? 0 : 0.9 * dt) : way / GIFT_LOOK.rollers.r)) % (Math.PI * 2);
+        if (d.up === 0 && Math.random() < 40 * dt) addParticle({ x: d.x - d.dx * 10 + spread(6), y: d.y - d.dy * 10 + spread(6), z: 2, vx: spread(30), vy: spread(30), vz: 50 + Math.random() * 40, color: Math.random() < 0.5 ? "#9c8a7c" : "#c9a37a", size: 4, life: 0.4, alpha: 0.85 });
       }
     } else if ((t || d.back) && Math.random() < 60 * dt) addParticle({ x: d.x + spread(5), y: d.y + spread(5), z: 16, vx: spread(20), vy: spread(20), vz: 20, color: Math.random() < 0.5 ? "#ff8a3a" : "#ffd27a", size: 4.5, life: 0.35, gravity: 0 });
     if (e !== player || d.target || d.back || time < d.ready || player.hidden || casedNow(player) || aloft(player)) continue;
@@ -223,9 +234,9 @@ const giftArt = (() => {
     prism(hex(3.4), x, y, spin, z + 5, z + 6, IRON);
   }
   function boulder(d, x, y) {
-    const r = GIFT_LOOK.rollers.r;
-    shadow(x, y, r * 1.15);
-    chunk(x, y, r * 0.62, r, d.dx, d.dy, d.roll, ROCK, VEIN);
+    const { r, high } = GIFT_LOOK.rollers, part = d.up / high, up = d.up + (calmMotion.matches ? 0 : 2.5 * part * Math.sin(time * 2.2 + d.i * 2));
+    shadow(x, y, r * (1.15 - 0.35 * part), 0.3 - 0.1 * part);
+    chunk(x, y, r * 0.62 + up, r, d.dx, d.dy, d.roll, ROCK, VEIN);
   }
   // A ball that is never quite round, darker below, with a bright edge and one light. level: how much is left
   function orb(x, y, level, pouring, up) {
@@ -275,7 +286,7 @@ const giftArt = (() => {
     if (!id) return list;
     const beat = model ? time % 6 : 0;
     if (id === "stars" || id === "rollers") {
-      const all = model ? [0, 1].map((i) => { const [hx, hy] = minionHome(e, id, i); return { i, x: hx, y: hy, dx: (hy - e.y) / GIFT_LOOK[id].away, dy: (e.x - hx) / GIFT_LOOK[id].away, roll: calmMotion.matches ? 0.4 : time * 3.8 }; }) : e.minions || [];
+      const all = model ? [0, 1].map((i) => { const [hx, hy] = minionHome(e, id, i); return { i, x: hx, y: hy, dx: (hy - e.y) / GIFT_LOOK[id].away, dy: (e.x - hx) / GIFT_LOOK[id].away, roll: calmMotion.matches ? 0.4 : time * 0.9, up: GIFT_LOOK[id].high }; }) : e.minions || [];
       for (const d of all) if (model || nearCamera(d.x, d.y, 50)) list.push({ y: d.y, draw: () => (id === "stars" ? star(d.x, d.y, (calmMotion.matches ? 0 : time * (d.target ? 22 : d.back ? 14 : 5)) + d.i, d.target || d.back) : boulder(d, d.x, d.y)) });
     }
     if (id === "orb") {
