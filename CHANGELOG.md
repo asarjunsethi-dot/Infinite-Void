@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.54.0 (2026-12-24)
+
+- **The name Arjun can pick everything in the skill tree at once**, whatever the level: every class, part, Ascendant and passive skill. The tester tools are now on by default for that name; the switch in the settings turns them off.
+
 ## 0.53.1 (2026-12-24)
 
 - **The page of the Ascendants grows like levels 1 to 100**: your class on top, from it the lines part to its four Ascendants at 150, and from each of those to its two skills at 165. Your way is gold, and pointing at a name lights its way and dims the rest.

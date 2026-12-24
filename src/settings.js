@@ -101,7 +101,7 @@ const choiceList = [
   { key: "counter", name: "Show frame rate" },
   { key: "shake", name: "Screen shake" },
   { key: "numbers", name: "Damage numbers" },
-  { key: "tester", name: "Tester tools", tester: true },
+  { key: "tools", name: "Tester tools", tester: true },
   { key: "aimHelp", name: "Aim help", mobile: true },
   ...(navigator.vibrate ? [{ key: "vibrate", name: "Vibration", mobile: true }] : []),
   { key: "swap", name: "Left handed", mobile: true, use: () => setSides() },

@@ -61,7 +61,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/skins.js` | Stamps, on the turret roof only |
 | `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class, each with its skills stacked below it (`updateShipPage`, `skillsAt`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
-| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
+| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, unless the switch in the settings, `prefs.tools`, is off; on by default since 0.54.0): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
@@ -290,7 +290,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed (until 0.45.0) and
-  the tester tools, which skip them, became a switch that is off by default.
+  the tester tools, which skip them, became a switch (off by default until 0.54.0).
+- 0.54.0 (asked by the user: "remember for Testing (Arjun username) let me able to access the entire skill tree to playtest"): the tools are on by default for that name. **Every new row, class or skill of the tree must be pickable by Arjun at once**, by mouse and touch; check it by clicking every name.
 - `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
 
 - 0.38.0 (all sixteen master forms were named by the user). My choices: a stun is followed by 7 seconds of safety, or the quake of 2.7 seconds would hold
@@ -525,6 +526,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-24 (0.53.0): local mode: levels 1, 100, 151, 165 and 250 beside the health and on the name seen by a second player, a knock out from 250 to 200; picking skills by mouse, emulated touch and with the tester tools; scrolling by wheel and swipe; the climb; both pages at 8 mouse and 8 touch sizes. Not repeated on the real server, because no message changed. Chromium only. 0.53.1: the same again for the tree, for three classes.
   The layout test had not seen the first page since 0.51.0 (at 150 the tree jumps to its end): set `treeJump = 0` before looking at the top.
+
+- 2026-12-24 (0.54.0): local mode, Chromium: as Arjun, with an older saved choice that had the tools off, all 104 names of the tree (four classes) picked by real clicks and by emulated taps; the switch turns the tools off; another name has none.
 
 ## Open items
 
