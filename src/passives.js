@@ -147,7 +147,12 @@ function hammerOf(e) {
 // ---------- Slipstream and Storm coil ----------
 const slipGain = (e) => (hasSkill(e, "slip") ? 1 + skillList.slip.wind.gain * (e.gust || 0) : 1);
 // How much more often somebody with it can attack at most (receiveCast in ascend.js)
-const slipPace = (r, s) => (hasSkill(r, "slip") ? 1 / (1 - s.charge.load + s.charge.load / (1 + skillList.slip.wind.gain)) : 1);
+// Spear Rack: at most about every second charge can be a fast one, because the spears need time to come back
+function slipPace(r, s) {
+  const { load } = s.charge;
+  if (hasSkill(r, "slip")) return 1 / (1 - load + load / (1 + skillList.slip.wind.gain));
+  return hasSkill(r, "rack") ? 1 / (1 - load * 0.5 * (1 - 1 / skillList.rack.spears.pace)) : 1;
+}
 const isFoe = (t) => !!t && !t.kind;
 const coilStrikes = (e, t) => hasSkill(e, "coil") && (e.rings || 0) >= skillList.coil.rings.full && isFoe(t) && canReach(e, t);
 // Your own Thunder struck t. A full coil waits for an enemy, so shapes and misses never waste it

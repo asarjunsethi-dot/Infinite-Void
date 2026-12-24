@@ -190,6 +190,7 @@ function receiveCast(r, d) {
   const q = within(d.q, s.charge.least, 1, s.charge.least);
   const w = hasSkill(r, "arbalest") && q > 0.99 ? within(d.w, 0, 1) : 0;
   if (!allowed(r.id, "cast", ...inBunches(each), Math.min(1.9, q + w * skillList.arbalest.draw.time / c.rate))) return; // a small charge takes a small part of the allowance
+  if (q > 0.99 && hasSkill(r, "jump") && Number.isFinite(d.j)) showLeap(r, within(d.j, -4, 4)); // only to be seen: the place comes with the state
   // The shooter says who was struck when nothing flies that could be seen coming. Only what is possible is believed
   const names = s.bolt || strikeKinds[s.strike?.kind]?.choose ? [...new Set(Array.isArray(d.t) ? d.t.slice(0, 12) : [])] : [];
   const struck = names.map((name) => targetOf(name)).filter((t) => t && couldStrike(r, s, d, t)).slice(0, s.strike?.most || (s.bolt ? 1 : 12));

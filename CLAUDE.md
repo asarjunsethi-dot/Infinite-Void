@@ -560,6 +560,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-24 (0.58.0): local mode, two players: all eight skills, both agree on health, the same at 20, 60 and 240 frames; the rhythm of the rack (0.8 seconds instead of 1.2, twice); a leap of 50 units, none while standing; a stone driven against and hit with a throw of 200 units, never entered; fifteen attacks of Ascendants and the four plain
   guns with and without a stone in between (all but Obelisk, which goes where it is aimed). Forged: strange values in every new field, 150 stones at once (two stand), stones without the skill or from a small charge. Three players with random Sniper skills and one mixed fight of all classes and full plain tanks at the lake with bots: no errors, nobody inside a stone.
+  A rack that never stops for 20 seconds, with and without full Tempo: every cast believed. Allowances count real time, so a test that steps the clock by hand must tie `performance.now` to it, or casts are refused.
   All 16 older skills fired once more between two players. Painting without a graphics card: 0.37 to 0.67 ms, a bare Sniper 0.33, a full plain tank 0.29.
   All 12 names of the Snipers as Arjun by mouse and emulated touch at 6 sizes each; stick and tap on an emulated phone. Real server (test channel, two browsers, with the headers): all eight. Chromium only, no real phone or Safari. Sound not listened to.
 
