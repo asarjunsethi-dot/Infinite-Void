@@ -206,7 +206,9 @@ Current version: see the top entry of `CHANGELOG.md`.
     Rules of the stone: `stones` holds those that stand; `stoneAhead`, `inSight`, `stoneMet` and `goRound` (`passives.js`) are the only places that know them, and every new shot must ask one of them (`wallAhead` does it already). What comes out of the floor (Rift, Ice fangs, Obelisk), the Tidal wave, mortars, quad rockets,
     drones and blades on their way home pass. Splash still reaches around it. Its owner marks it in the cast (`s`), or it would stand in one game and not in another. The blocks around it sink first, because only the middle is solid (`radius` 28).
     Only whole charges do Backblast, Standing Stone and Jump Jets (`q` above 0.99); `f.skill` is the skill at the moment of the shot. The aim of a held Arbalest: a mouse decides by itself, a thumb lets go at the end of the draw, automatic fire never draws. `sway` moves the parts in the tree (`sniperParts`).
-    Twelve of the sixteen have skills. The four Shotguns have none yet, and the user has not described any.
+    Twelve of the sixteen have skills.
+    **The four Shotguns are drawn, not built** (2026-12-24), waiting for the word of the user; the drawings are in `design/shotguns.js`. Gun, then hull: Scorcher Fusion, Reactive Plates; Breaker Undertow, Ice Ram; Crusher Slug, Rubble Armor; Squall Live Wire, Tailwind.
+    Names, effects and numbers are mine and not simulated. Slug reaches 330 units, though the user asked for less range for Shotguns: they were told.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
