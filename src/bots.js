@@ -407,7 +407,11 @@ function updateBots(dt) {
       addBot(k);
     });
     watchPeople();
-    for (const b of [...bots.list]) moveBot(b, dt);
+    for (const b of [...bots.list]) {
+      const { x, y } = b;
+      moveBot(b, dt);
+      if (!b.flying) goRound(b, x, y, dt);
+    }
   } else {
     if (bots.list.length && time - bots.heardAt > 6 && player.away) bots.list.length = 0; // nobody is playing
     for (const b of bots.list) followNews(b, dt);

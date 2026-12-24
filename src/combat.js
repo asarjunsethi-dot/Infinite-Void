@@ -177,6 +177,7 @@ function clearSpot() {
     if (inLake(x, y, 160) || grassWithin(x - gap, y - gap, x + gap, y + gap + 40)) continue;
     // Broken shapes count too: they come back in a known place
     if (shapes.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius + gap)) continue;
+    if (stones.some((f) => Math.hypot(f.tx - x, f.ty - y) < 80)) continue;
     let near = Infinity;
     for (const r of net.remotes.values()) if (!r.dead) near = Math.min(near, Math.hypot((r.tx ?? r.x) - x, (r.ty ?? r.y) - y));
     for (const b of bots.list) near = Math.min(near, Math.hypot(b.x - x, b.y - y) + 250); // out of their sight is enough

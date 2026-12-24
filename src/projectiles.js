@@ -73,9 +73,13 @@ function updateProjectiles(dt) {
     if (p.element && !p.piece) shotTrail(p, dt);
     if (isInBush(p.x, p.y) && Math.random() < 14 * dt) leaf(p.x, p.y, p.dx, p.dy);
 
+    // A Standing Stone stops everything but what is on its way home. Whoever stands in front of it is met first
+    const rock = stones.length && !p.returning && stoneMet(x0, y0, p.x, p.y);
+    if (rock) { const back = stoneAhead(x0, y0, p.dx, p.dy, step); p.x = x0 + p.dx * back; p.y = y0 + p.dy * back; }
+
     if (p.splash) {
       if (Math.random() < 50 * dt) addParticle({ x: p.x - p.dx * 10, y: p.y - p.dy * 10, z: shot.height, color: "#a7abb5", size: 6, life: 0.45, gravity: -40, alpha: 0.5 });
-      const wall = Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
+      const wall = rock || Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
       const done = rocketHit(p, x0, y0);
       if (!done && (wall || p.dist >= p.range)) explode(p);
       if (done || wall || p.dist >= p.range) projectiles.splice(i, 1);
@@ -86,7 +90,7 @@ function updateProjectiles(dt) {
       continue;
     }
 
-    const hitWall = Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
+    const hitWall = rock || Math.abs(p.x) > HALF || Math.abs(p.y) > HALF;
     if (hitWall) {
       const wx = Math.max(-HALF, Math.min(HALF, p.x)), wy = Math.max(-HALF, Math.min(HALF, p.y));
       impacts.push({ x: wx, y: wy, age: 0 });

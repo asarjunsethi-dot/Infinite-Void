@@ -16,6 +16,7 @@
 //   jade (Jade Glass)       a dome takes a part of every hit and always grows back
 //   stormglass (Storm)      a dome takes all damage, and lightning strikes whoever breaks it
 //   windglass (Wind)        a dome takes all damage, then throws everyone near away and makes its owner faster
+//   longburn, backblast, arbalest, rack, triple, standing, afterglow, jump: the Snipers, at the end of this file
 //
 // Fires are followed by every game for every player, so the ash is seen by all without a message. Only your own game gives you
 // something back. Heat is worked out by its owner and told to the others (`ht` in the state), and so is
@@ -265,6 +266,7 @@ function glassModel() {
 function updatePassives(dt) {
   updateStone(dt);
   updateGlass(dt);
+  updateSniper();
   if (player.rings && (player.dead || time - player.ringAt > skillList.coil.rings.keep)) player.rings = 0;
   const k = skillList.kiln.heat;
   if (!hasSkill(player, "kiln") || player.dead) player.kiln = 0;
@@ -299,4 +301,146 @@ function drawAshes() {
 function drawHeatSign(e, x, y) {
   const heat = hasSkill(e, "kiln") ? e.kiln || 0 : 0;
   if (heat > 0.03) drawSign(x, y, heat, heat > 0.8 && Math.sin(time * 22) > 0 ? "#ffffff" : heat > 0.55 ? "#ff6a2a" : "#ffb04a");
+}
+
+// ---------- The Snipers ----------
+//   longburn (Long Burn)       the Comet does more, the further it has flown
+//   backblast (Backblast)      a full Comet is also fired backwards (its own kind in strikes.js)
+//   arbalest (Arbalest)        a full lance can be drawn further, told in the state and in the cast (`w`)
+//   rack (Spear Rack)          a lance that hits makes the next charge faster; which spears are gone is in the state (`sp`)
+//   triple (Triple Needle)     two small needles beside the great one
+//   standing (Standing Stone)  a full Obelisk stays as solid rock. Its owner says so in the cast (`s`), so that it stands in every game or in none
+//   afterglow (Afterglow)      the line stays (kind line in strikes.js)
+//   jump (Jump Jets)           a full Skylance makes its owner leap; its direction is in the cast (`j`), only to be seen
+// Of a tank: draw (0 to 1), quick (the next charge is fast), rack (when each spear is back), stoneAt (when its last stone was called), leapAt, leapWay
+function freshSniper(e) { e.draw = 0; e.quick = false; e.rack = [0, 0]; e.stoneAt = e.leapAt = -99; e.leapWay = 0; e.castFull = false; e.castAt = -9; }
+freshSniper(player);
+const burnGrown = (f, along) => { const { near, far } = skillList.longburn.grow; return f.skill === "longburn" ? near + (far - near) * within(along / f.range, 0, 1) : 1; };
+
+// How much faster the charge after a hit is, and how much slower you drive while you draw
+const rackGain = (e) => (e.quick ? skillList.rack.spears.pace : 1);
+const drawSpeed = (e) => (e.draw > 0 ? 1 - skillList.arbalest.draw.slow : 1);
+function spearHit(t) {
+  if (!hasSkill(player, "rack") || !isFoe(t) || !canReach(player, t) || player.quick) return;
+  const i = player.rack.findIndex((at) => time >= at);
+  if (i < 0) return;
+  player.rack[i] = time + skillList.rack.spears.back;
+  player.quick = true;
+  playSound("plate");
+  sendStateNow();
+}
+
+// What your cast carries besides its place and direction
+function addSniper(d, q) {
+  player.quick = false;
+  if (player.draw > 0) d.w = +player.draw.toFixed(2);
+  player.draw = 0;
+  if (q < 0.99) return;
+  if (hasSkill(player, "standing") && stoneReady(player)) { d.s = 1; player.stoneAt = time; }
+  if (hasSkill(player, "jump") && (input.x || input.y) && !heldNow(player)) {
+    const way = Math.atan2(input.y, input.x), far = skillList.jump.jets.leap * SHOVE;
+    player.pushX = (player.pushX || 0) + Math.cos(way) * far;
+    player.pushY = (player.pushY || 0) + Math.sin(way) * far;
+    d.j = +way.toFixed(2);
+    showLeap(player, way);
+  }
+}
+function showLeap(e, way) {
+  e.leapAt = time;
+  e.leapWay = way;
+  playSound("clap", ...(e === player ? [] : [e.x, e.y]));
+  const x = -Math.cos(way), y = -Math.sin(way);
+  for (let i = 0; i < 14; i++) { const v = spread(30), far = 18 + Math.random() * 14; addParticle({ x: e.x + x * far - y * v, y: e.y + y * far + x * v, z: 5 + Math.random() * 10, vx: x * (120 + Math.random() * 160), vy: y * (120 + Math.random() * 160), vz: 20, color: ["#ffffff", "#d8f5ee", "#7fb8ab"][i % 3], size: 5 + Math.random() * 5, life: 0.35 + Math.random() * 0.2, gravity: 0 }); }
+}
+const sniperNews = () => ({ ...(player.draw > 0 && { dw: +player.draw.toFixed(2) }), ...(player.rack.some((at) => time < at) && { sp: player.rack.reduce((sum, at, i) => sum + (time < at ? 1 << i : 0), 0) }) });
+function receiveSniper(r, d) {
+  if (r.ship === null) return;
+  if (d.d) r.stoneAt = -99;
+  r.draw = hasSkill(r, "arbalest") && !d.d ? within(d.dw, 0, 1) : 0;
+  const gone = hasSkill(r, "rack") && !d.d ? Math.floor(within(d.sp, 0, 3)) : 0;
+  r.rack = r.rack.map((at, i) => (gone & (1 << i) ? (time < at ? at : time + skillList.rack.spears.back) : Math.min(at, time)));
+}
+
+// What the parts on the tank show (sniperParts in ships.js)
+function sniperState(id, e) {
+  const since = time - (e.castAt ?? -9), fades = (seconds) => Math.max(0, 1 - since / seconds);
+  if (id === "longburn" || id === "triple") return [Math.max(e.load || 0, fades(0.35))];
+  if (id === "backblast") return [e.castFull ? fades(0.5) : 0];
+  if (id === "arbalest") return [e.draw || 0];
+  if (id === "rack") return e.rack.map((at) => { const left = at - time; return left <= 0 ? 1 : Math.max(1 - left / 0.4, 1 - (skillList.rack.spears.back - left) / 0.15, 0); });
+  if (id === "standing") { const { stand, rest } = skillList.standing.stone, u = time - e.stoneAt; return [u < 0.2 ? 1 - u / 0.2 : within((u - stand - rest + 0.5) / 0.5, 0, 1)]; }
+  if (id === "afterglow") return [since < skillList.afterglow.glow.time ? 1 : Math.max(0, 1 - (since - skillList.afterglow.glow.time) * 4)];
+  if (id === "jump") { // the side that blows is the one away from where it goes
+    const k = Math.max(0, 1 - (time - e.leapAt) / 0.4), across = -Math.sin(e.leapWay - (e.angle || 0)), along = Math.abs(Math.cos(e.leapWay - (e.angle || 0)));
+    return [k * Math.max(across, along * 0.8, 0), k * Math.max(-across, along * 0.8, 0)];
+  }
+  return [0];
+}
+
+// ---------- Spire: its needles, and the stone that stays ----------
+const stoneTime = () => skillList.standing.stone.stand + skillList.standing.stone.rest;
+const stoneReady = (e) => time - e.stoneAt > stoneTime();
+// Two at most are saved up, because a knock out brings a new one sooner
+function stoneBelieved(r, d, q) {
+  if (d.s !== 1 || q < 0.99 || !hasSkill(r, "standing") || !allowed(r.id, "stone", 1 / (stoneTime() * 0.8), 2)) return false;
+  r.stoneAt = time;
+  return true;
+}
+function plantNeedles(f, d) {
+  f.stands = d.s === 1;
+  f.stay = f.stands ? skillList.standing.stone.stand : f.k.stay;
+  f.needles = [{ x: f.tx, y: f.ty, size: f.k.size, part: 1, scale: 1 }];
+  if (f.skill !== "triple") return;
+  const { aside, size, part, great, scale } = skillList.triple.needles;
+  f.needles[0].part = great;
+  for (const m of [-1, 1]) {
+    const x = f.tx - f.dy * aside * m, y = f.ty + f.dx * aside * m;
+    if (Math.max(Math.abs(x), Math.abs(y)) < HALF - 10) f.needles.push({ x, y, size, part, scale });
+  }
+}
+let stones = []; // the strikes that are solid rock right now
+const findStones = () => { stones = strikes.filter((f) => f.stands && f.up && f.age < f.k.wait + f.stay); };
+// How far (x, y) can see in the direction (dx, dy) before a stone is in the way
+function stoneAhead(x, y, dx, dy, far) {
+  const r = skillList.standing.stone.radius;
+  for (const { tx, ty } of stones) {
+    const along = (tx - x) * dx + (ty - y) * dy, aside = Math.abs((tx - x) * dy - (ty - y) * dx);
+    if (along > 0 && aside < r) far = Math.min(far, Math.max(0, along - Math.sqrt(r * r - aside * aside)));
+  }
+  return far;
+}
+// False when a stone stands between (x, y) and the middle of t
+function inSight(x, y, t) {
+  if (!stones.length) return true;
+  const far = Math.hypot(t.x - x, t.y - y) || 1;
+  return stoneAhead(x, y, (t.x - x) / far, (t.y - y) / far, far) >= far;
+}
+// The stone that something met on its way from (x0, y0) to (x, y), if any
+const stoneMet = (x0, y0, x, y, wide = 0) => stones.find((f) => segmentHits(x0, y0, x, y, f.tx, f.ty, skillList.standing.stone.radius + wide));
+// Nobody drives into a stone: the way since (x0, y0) is walked again in small steps around it. Whoever it rises under is
+// pushed out, not placed outside at once, so nobody is ever caught in it
+function goRound(e, x0, y0, dt) {
+  if (!stones.length || e.dead) return;
+  const size = (e.radius || combat.radius) + skillList.standing.stone.radius, mx = e.x - x0, my = e.y - y0;
+  const near = stones.filter((f) => segmentHits(x0, y0, e.x, e.y, f.tx, f.ty, size));
+  if (!near.length) return;
+  const steps = Math.max(1, Math.ceil(Math.hypot(mx, my) / 8)), edge = HALF - (e.radius || combat.radius);
+  let x = x0, y = y0;
+  for (let i = 0; i < steps; i++) {
+    x += mx / steps; y += my / steps;
+    for (const f of near) {
+      let dx = x - f.tx, dy = y - f.ty, d = Math.hypot(dx, dy);
+      if (d >= size) continue;
+      if (d < 0.5) { dx = f.dx; dy = f.dy; d = 1; }
+      const out = f.age < f.k.wait + 0.3 ? Math.min(size - d, 700 * dt / steps) : size - d;
+      x += dx / d * out; y += dy / d * out;
+    }
+  }
+  e.x = Math.max(-edge, Math.min(edge, x));
+  e.y = Math.max(-edge, Math.min(edge, y));
+}
+// Once a frame: what is not there any more
+function updateSniper() {
+  if (!hasSkill(player, "arbalest") || !player.load) player.draw = 0;
+  if (!hasSkill(player, "rack")) player.quick = false;
 }

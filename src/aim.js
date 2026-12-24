@@ -133,6 +133,7 @@ function drawAimGuides() {
     const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
     if (dx) end = Math.min(end, (Math.sign(dx) * HALF - player.x) / dx);
     if (dy) end = Math.min(end, (Math.sign(dy) * HALF - player.y) / dy);
+    if (shipOf(player)?.strike?.kind !== "obelisk") end = stoneAhead(player.x, player.y, dx, dy, end);
     if (end > start) {
       const at = (d, a) => [player.x + Math.cos(player.angle + a) * d, Y(player.y + Math.sin(player.angle + a) * d, shot.height)];
       const wide = Math.max(0.006, spreadAngle() + coneAngle());
