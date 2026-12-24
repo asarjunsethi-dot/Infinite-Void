@@ -11,13 +11,18 @@
 //   magma (Magma Glass)     a dome of glass takes all damage until it is used up, then it bursts and burns whoever is close
 //   forge (Forge Glass)     a dome takes a part of every hit; used up, it makes the next Furnace stronger
 //   iceglass (Ice Glass)    a dome takes all damage, and is whole again after a few quiet seconds
-//   tidal (Tidal Glass)     water in a dome takes half of every hit, and everyone struck by the wave refills it
+//   tidal (Tidal Glass)     water in a dome takes a part of every hit, and everyone struck by the wave refills it
+//   obsidian (Obsidian)     a dome takes what a heavy hit does beyond a limit
+//   jade (Jade Glass)       a dome takes a part of every hit and always grows back
+//   stormglass (Storm)      a dome takes all damage, and lightning strikes whoever breaks it
+//   windglass (Wind)        a dome takes all damage, then throws everyone near away and makes its owner faster
 //
 // Fires are followed by every game for every player, so the ash is seen by all without a message. Only your own game gives you
 // something back. Heat is worked out by its owner and told to the others (`ht` in the state), and so is
 // the time left in the ice (`ci`). Whoever is near when the ice breaks is thrown by their own game. A lock is worked out by every game.
 // Stone (`bk`) and rings (`ri`) are told by their owner too. The stronger strike of the coil is marked in its message (`c`) and believed only after enough others.
-// Glass (`gl`) is told by its owner: 0 to 1 how much of it is used up, 2 while it is broken. When Magma Glass bursts, everyone near is hurt by their own game.
+// Glass (`gl`) is told by its owner: 0 to 1 how much of it is used up, 2 while it is broken. When Magma Glass bursts, everyone near is hurt by their own game,
+// and Wind Glass throws them the same way. Storm Glass names who broke it (`gw`), and that one believes it only after having hurt the owner.
 
 const ashes = []; // { e, x, y, at, seed }: ash on its way from a burnt out enemy to e
 const ASH_TIME = 0.5;
@@ -161,21 +166,23 @@ function coilBelieved(r, d, t) {
 // ---------- Domes of glass ----------
 // Of an owner: glass (0 new, 1 used up), glassGone (broken), glassBroke (when), glassId (whose glass that was), glassShown (what is drawn)
 function newGlass(e) { e.glass = e.glassShown = 0; e.glassGone = false; e.glassBroke = e.glassId = undefined; }
-const glassNews = () => (player.glassGone ? { gl: 2 } : player.glass > 0 ? { gl: +player.glass.toFixed(2) } : {});
+const glassNews = () => (player.glassGone ? { gl: 2, ...(player.glassBy && time - player.glassBroke < 1 && { gw: player.glassBy }) } : player.glass > 0 ? { gl: +player.glass.toFixed(2) } : {});
 // How much of a hit gets past your glass (hurtLocal in combat.js)
-function glassTakes(amount) {
+function glassTakes(amount, byId) {
   const id = glassOf(player);
   if (!id || player.glassGone || player.glass >= 1) return amount;
-  const k = skillList[id].glass, taken = Math.min(amount * (k.part ?? 1), k.hold * (1 - player.glass));
+  const k = skillList[id].glass, taken = Math.min(Math.max(0, amount - (k.over || 0)) * (k.part ?? 1), k.hold * (1 - player.glass));
   player.glass += taken / k.hold;
-  if (player.glass > 0.999) { player.glass = 1; if (id !== "forge") breakGlass(player, id); }
+  if (player.glass > 0.999) { player.glass = 1; if (id !== "forge") { player.glassBy = id === "stormglass" ? byId : null; breakGlass(player, id, foeById(byId)); } }
   return amount - taken;
 }
-function breakGlass(e, id) {
+function breakGlass(e, id, by) {
   e.glass = e.glassShown = 1;
   e.glassGone = true;
   e.glassBroke = time;
   if (e === player || !e.hidden) playSound("shards", ...(e === player ? [] : [e.x, e.y]));
+  if (id === "stormglass") return answerStorm(e, by);
+  if (id === "windglass") return letGale(e);
   if (id !== "magma") return;
   const k = skillList.magma.burst;
   for (const t of nearFoes(e, k.reach)) {
@@ -186,6 +193,25 @@ function breakGlass(e, id) {
     poison(t, e.id || net.id, k.burn, FLAME, k.time);
   }
 }
+// The lightning looks like that of Zephyr, but thinner
+function answerStorm(e, t) {
+  const k = skillList.stormglass.answer;
+  if (!t || t.dead || !canReach(e, t) || Math.hypot(t.x - e.x, t.y - e.y) > k.reach) return;
+  const x = t.x - e.x, y = t.y - e.y, d = Math.hypot(x, y) || 1;
+  thunders.push({ x: e.x, y: e.y, z: 40, tx: t.x, ty: t.y, at: time, power: 0.7, seed: Math.random() * 7 });
+  sparks(t.x, t.y, 0, 0, "#d9c2ff", 8);
+  playSound("zap", ...(e === player ? [] : [t.x, t.y]));
+  shipHit(e, t, k.damage, x / d, y / d);
+}
+function letGale(e) {
+  const k = skillList.windglass.gale;
+  playSound("clap", ...(e === player ? [] : [e.x, e.y]));
+  for (const t of nearFoes(e, k.reach)) {
+    const x = t.x - e.x, y = t.y - e.y, d = Math.hypot(x, y) || 1;
+    if (!t.kind && canReach(e, t)) throwAway({ e }, t, x / d, y / d, k.push);
+  }
+}
+const galeSpeed = (e) => (e.glassGone && time - e.glassBroke < skillList.windglass.gale.time && hasSkill(e, "windglass") ? 1 + skillList.windglass.gale.speed : 1);
 function renewGlass() {
   player.glass = 0;
   player.glassGone = false;
@@ -209,6 +235,7 @@ function updateGlass(dt) {
     if (id === "forge" ? player.glassGone && !player.firing
       : player.glassGone && k.wait ? time - player.glassBroke > k.wait
       : k.mend && quiet > k.mend) renewGlass();
+    else if (k.grow && !player.glassGone) player.glass = Math.max(0, player.glass - k.grow * dt);
   }
   for (const e of everyone()) if (e.glassGone) e.glassShown = 1; else if (e.glass || e.glassShown) {
     const way = e.glass - e.glassShown;
@@ -220,8 +247,11 @@ function receiveGlass(r, d) {
   if (r.glassId !== (id || undefined)) { newGlass(r); r.glassId = id || undefined; if (v > 1) r.glassGone = true; } // nothing bursts for whoever comes later
   if (v > 1 && !r.glassGone) {
     // Not more often than its glass comes back
-    const fair = id !== "magma" || (mayAttack(r) && allowed(r.id, "glass", 1 / (skillList.magma.glass.wait * 0.8), 1));
-    breakGlass(r, fair ? id : "");
+    // Two are saved up, because a knock out brings new glass sooner
+    const fair = !["magma", "stormglass", "windglass"].includes(id) || (mayAttack(r) && allowed(r.id, "glass " + id, 1 / (skillList[id].glass.wait * 0.8), 2));
+    // Lightning only for you, and only if you hurt them a moment ago. What strikes others is shown the same way
+    const by = d.gw === net.id ? (time - (r.struckAt ?? -99) < 5 ? player : null) : typeof d.gw === "string" ? foeById(d.gw) : null;
+    breakGlass(r, fair ? id : "", by);
   }
   r.glassGone = v > 1;
   r.glass = Math.min(1, v);

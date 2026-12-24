@@ -198,7 +198,9 @@ Current version: see the top entry of `CHANGELOG.md`.
     So round domes are wanted here, although bubbles were refused before. **Refused: flat panes, three layers, webs of thin cracks, trembling, blinking red lamps.** The dome is made of thick flat plates of its own color with one bright edge: smooth when new, plates fall off with damage, from 70 percent every second plate is left, floating and lighting up in a steady beat.
     Colors: Magma Glass dark red, Forge Glass gold, Ice Glass white, Tidal Glass deep blue. Effects, names and numbers are mine; the pictures promised about twice as much (60 with a burst of 30, 30 percent and 40 percent more, 45, half of 70), which won 72 to 100 percent.
     Rules: the glass is told by its owner (`gl`, 2 while broken). `glassTakes` in `hurtLocal` comes after the plain bubble; Fang goes past it as it does past the bubble. The hitbox stays that of the tank. `glassShown` follows the real value slowly, or plates would jump. A wave cannot mend broken glass. Shapes neither refill nor are hurt by the burst.
-    Eight of the sixteen have skills now; Citadel, Cyclone, the Snipers and Shotguns have none yet.
+    **Citadel and Cyclone are built (0.57.0)**, asked with "Now do the same for citadel and cyclone. Merge it to the live game", so without pictures to approve first. Names, colors, effects and numbers are mine: Obsidian black, Jade green, Storm violet, Wind turquoise.
+    Storm names who broke it (`gw`); the game of that player believes it only if they hurt the owner within 5 seconds, or anybody could send lightning at anyone. `galeSpeed` belongs to the speed in `game.js`. Every dome so far has its own color: a new one needs a ninth.
+    Eight of the sixteen have skills now, the four of the Normal class and the four of the Tank. The Snipers and Shotguns have none yet, and the user has not described any.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -355,7 +357,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-26`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-27`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -547,8 +549,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-24 (0.56.0): local mode, two players: all four domes seen by both, both agree on health; what each takes, breaking, coming back after 12, 15, 3 and 8 seconds, the burst only close by and only once however often it is forged, on bots but not on shapes, a Furnace 25 percent stronger once, the wave refilling, a miss not, a knock out clearing it. The same at 20, 60 and 240 frames.
   All 112 names as Arjun by mouse and emulated touch, both pages of the tree at 8 mouse and 8 touch sizes for the Tank, the skills of Ember, Tide, Monolith and Zephyr again. Real server (test channel, two browsers): all four, in three of four runs; in the first one Anna took a little damage that was not logged and did not come back. Painting without a graphics card: 0.25 to 0.37 ms, a full plain tank 0.26. Chromium only.
 
+- 2026-12-24 (0.57.0): local mode, two players: all four domes of Citadel and Cyclone seen by both, both agree on health; limits, growing, coming back, lightning (not from afar, not without a culprit, not believed by somebody who never hurt the owner, twice at most when forged, strange names), the throw of 80 units, the speed; on bots, never on shapes; the same at 20, 60 and 240 frames.
+  All 116 names as Arjun by mouse and emulated touch, the tree at 8 mouse and 8 touch sizes for the Tank, the domes of Caldera and Dreadnought and Zephyr's skills again. Real server (test channel, two browsers): all four. That test found a guard that ignored a second burst within 10 seconds, also after a knock out (Magma Glass, 0.56.0); two are allowed now. Chromium only.
+
 ## Open items
 
+- Domes of Citadel and Cyclone by simulation (0.57.0), points gained the same way: Obsidian 8, 9, 7; Jade 8, 6, 5; Storm 9, 9, 9; Wind 10, 10, 13 (160 duels per pair). What makes Wind strong is the speed, not the throw. It is the first to look at if one turns out too strong.
 - Domes of glass by simulation (0.56.0), points gained against full tanks and young ones at levels 15, 40 and 100: Magma 12, 8, 7; Forge 12, 9, 7; Ice 11, 9, 7; Tidal 10, 9, 6 (160 to 200 duels per pair). Against the same tank without one they win 73 to 78 (Dreadnought) and 97 to 100 (Caldera): two equal Furnaces at close range decide by a hair, so there any help wins. Judge Tanks by the points against others.
 
 - Skills of Monolith and Zephyr by simulation (0.55.0), points gained against full tanks and young ones at levels 15, 40 and 100 (160 duels per pair, 2 to 3 points of noise): Bedrock 3, 2, 9; Aftershock 4, 1, 4; Slipstream 7, 8, 9; Storm coil 8, 6, 5. For comparison Ember's and Tide's gain 4 to 10. Aftershock is the weakest: simulated players walk out of the second strike. Bedrock lost duels against the same Monolith without it, because it must stand still in front of a Rift.
