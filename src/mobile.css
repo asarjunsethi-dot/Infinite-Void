@@ -9,6 +9,10 @@
 }
 .mobile canvas { -webkit-touch-callout: none; }
 
+/* Two thumbs of which one rests on a button would zoom the page in the middle of a fight. Lists still scroll */
+body.mobile { touch-action: pan-x pan-y; }
+.mobile :is(button, .switch, #dock, #upgrades, .edge) { touch-action: pan-x pan-y; }
+
 /* ---------- Corners ---------- */
 .mobile #gear { top: calc(4px + var(--t)); left: calc(4px + var(--l)); width: 44px; height: 44px; padding: 12px; }
 .mobile #online { top: calc(8px + var(--t)); left: calc(50px + var(--l)); }

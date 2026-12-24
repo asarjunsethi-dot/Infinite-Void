@@ -8,6 +8,7 @@
 
 const TANK_STEPS = 90;       // pictures for one full turn of the upper half
 const BODY_STEPS = 180;      // of the lower half, which is so small that nothing has to be made up for
+const TINT_STEP = 3;         // a tint (cold, fire, a hit) has one picture for this many steps: it is only a haze of the same shape
 const TANK_PIXELS = 2.4e7;   // most pixels kept, about 96 megabytes. The ones not used for longest go first
 const tankPictures = { all: new Map(), pixels: 0, off: false };
 
@@ -76,12 +77,14 @@ function reachOf(c, high) {
 const topOf = (c) => 3 + Math.max(player.height, ...(c.shown || []).flatMap((id) => (looks[id]?.top || []).map((shape) => shape[5])));
 
 const sharpness = () => Math.min(3, Math.ceil(sharpFor() * 4) / 4); // sharp enough for this screen
+// A tint is a haze over the picture, so it needs fewer pixels
+const sharpOf = (tint) => sharpness() * (tint ? 0.6 : 1);
 // The picture of one half at one step of its turn. tint: the same shape in one see-through color
 function tankPicture(key, far, up, paint, tint) {
   key += tint;
   const { all } = tankPictures, old = all.get(key);
   // After a change of quality the old picture stays until there is time to paint it anew
-  if (old && (old.res === sharpness() || !mayPaint())) return usedNow(all, key, old);
+  if (old && (old.res === sharpOf(tint) || !mayPaint())) return usedNow(all, key, old);
   if (old) tankPictures.pixels -= old.canvas.width * old.canvas.height;
   const p = timed(() => paintPicture(old?.canvas || document.createElement("canvas"), far, up, paint, tint));
   usedNow(all, key, p);
@@ -94,11 +97,8 @@ function tankPicture(key, far, up, paint, tint) {
   }
   return p;
 }
-// One canvas used again and again, for pictures that are not kept
-const passing = document.createElement("canvas");
-const passingPicture = (key, far, up, paint, tint) => paintPicture(passing, far, up, paint, tint);
 function paintPicture(canvas, far, up, paint, tint) {
-  const res = sharpness(), p = { res, canvas, left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
+  const res = sharpOf(tint), p = { res, canvas, left: far, up: far * TILT + up, w: far * 2 + 14, h: far * 2 * TILT + up + 10 };
   p.canvas.width = Math.ceil(p.w * res);
   p.canvas.height = Math.ceil(p.h * res);
   const main = ctx;
@@ -118,12 +118,12 @@ function paintPicture(canvas, far, up, paint, tint) {
 
 // A crowd that turns and shoots needs more pictures than can be kept. Storing them all would throw out the ones needed next,
 // so a view is stored only if it is still shown a moment later, or if there is room, and at most three in one frame.
-// Any other is painted straight onto the screen
+// Any other is painted straight onto the screen. Tints are small and always kept, because they need a picture anyway
 const glimpsed = new Map();
 let keptAt = 0, keptNow = 0;
 function worthKeeping(key, tint) {
   key += tint;
-  if (tankPictures.all.has(key)) return true;
+  if (tint || tankPictures.all.has(key)) return true;
   if (keptAt !== frames) { keptAt = frames; keptNow = 0; }
   const last = glimpsed.get(key);
   glimpsed.set(key, frames);
@@ -141,7 +141,8 @@ function coldTints(e, chill, frost) {
   return [[ICE_TINT, cold], [LOCK_TINT, lock]].filter(([, strength]) => strength > 0.02);
 }
 // Paints one half at (x, y), height z in the middle of it. paint(angle, shadow) does the work when there is no picture yet
-function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
+// haze: { key, paint } of the shape used for tints, in fewer variants, so that a flash nearly always has its picture
+function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints, haze = { key, paint }) {
   if (tankPictures.off) {
     ctx.save();
     ctx.translate(x, Y(y));
@@ -158,21 +159,25 @@ function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
   ctx.save();
   if (steps === BODY_STEPS) ctx.translate(x, Y(y, z)); // a copy that is not turned is the fastest
   else ctx.transform(Math.cos(rest), Math.sin(rest) * TILT, -Math.sin(rest) / TILT, Math.cos(rest), x, Y(y, z)); // turned on the floor, seen at a slant
-  const show = (tint, strength) => {
-    const keep = worthKeeping(key + "/" + step, tint);
-    if (!keep && !tint && alpha > 0.99) {
+  const show = (key, paint, tint, strength, step) => {
+    if (alpha > 0.99 && !worthKeeping(key + "/" + step, tint)) {
       ctx.save();
       ctx.translate(0, z);
       timed(() => paint(step * unit, true));
       ctx.restore();
       return;
     }
-    const p = (keep ? tankPicture : passingPicture)(key + "/" + step, far, up, (shadow) => paint(step * unit, shadow), tint);
+    const p = tankPicture(key + "/" + step, far, up, (shadow) => paint(step * unit, shadow), tint);
     ctx.globalAlpha = alpha * strength;
     ctx.drawImage(p.canvas, -p.left, z - p.up, p.w, p.h);
   };
-  show("", 1);
-  for (const [tint, strength] of tints) show(tint, strength);
+  show(key, paint, "", 1, step);
+  ctx.restore();
+  if (!tints.length) return;
+  const near = Math.round(angle / unit / TINT_STEP) * TINT_STEP, off = angle - near * unit;
+  ctx.save();
+  ctx.transform(Math.cos(off), Math.sin(off) * TILT, -Math.sin(off) / TILT, Math.cos(off), x, Y(y, z));
+  for (const [tint, strength] of tints) show(haze.key, haze.paint, tint, strength, stepOf(near));
   ctx.restore();
 }
 
@@ -199,15 +204,17 @@ function paintBlock(p, colors) {
   paintJets(p, c, mount, true);
   // The body is only ten high, so its lean needs few steps
   const sx = Math.round(lx / 2) * 2, sy = Math.round(ly / 2) * 2;
-  paintHalf(look + "low" + sx + "," + sy, x, y, 5, bodyAngle, BODY_STEPS, reachOf(c, ""), 20, (angle, shadow) => paintLower(c, colors, angle, sx, sy, shadow), tints);
+  paintHalf(look + "low" + sx + "," + sy, x, y, 5, bodyAngle, BODY_STEPS, reachOf(c, ""), 20, (angle, shadow) => paintLower(c, colors, angle, sx, sy, shadow), tints,
+    { key: look + "low0,0", paint: (angle, shadow) => paintLower(c, colors, angle, 0, 0, shadow) });
   paintJets(p, c, mount, false);
   paintGlows(c, mount, bodyAngle, "glows");
 
   // Recoil: the barrels run back into the turret, and the whole turret gives way on the deck
-  const fired = p.slide || 0, slide = Math.round(4 * fired) / 4 * c.slide, give = fired * c.slide * 0.3;
+  const fired = p.slide || 0, slide = Math.round(4 * fired) / 4 * c.slide, give = fired * c.slide * 0.3, back = fired > 0.5 ? c.slide : 0;
   const top = { ...mount, around: pointAt(x - Math.cos(p.angle) * give, y - Math.sin(p.angle) * give) };
   const [tx, ty] = top.around(p.angle, 0, 0);
-  paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints);
+  paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints,
+    { key: look + "high" + back, paint: (angle) => paintUpper(c, colors, angle, back) });
   paintGlows(c, top, p.angle, "tops");
   paintGunHouses(p, c, top, upper);
   paintMasterTop(p, c, top);

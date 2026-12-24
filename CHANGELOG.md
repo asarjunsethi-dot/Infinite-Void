@@ -2,6 +2,13 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.58.1 (2026-12-24)
+
+- Other players and bots move evenly on uneven connections, such as mobile data: messages carry the clock of their sender, and a late one no longer pulls its sender back.
+- Crowded fights cost less: the flash of a hit, fire and cold on a tank are now stored pictures, not painted anew in every frame.
+- Fixed on phones: two fingers could zoom the whole page in the middle of a fight; the picture could keep its old size after turning an iPhone; the page could stay pushed up after typing a name.
+- Fixed: when the connection broke, the game sent 15 web requests per second and still said "Online". It now waits, says "Connecting again" and comes back by itself, sooner after a phone slept or changed its network.
+
 ## 0.58.0 (2026-12-24)
 
 - The four Ascendants of the Sniper pick one of two skills at level 165. One rebuilds the gun, the other the hull:

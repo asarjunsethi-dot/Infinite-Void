@@ -56,8 +56,9 @@ const view = { w: 1280, h: 720, scale: 1, dpr: 1 };
 const quality = { now: 1, least: 0.6, frames: 0, sum: 0, before: 0, wait: 0, patience: 900, fixed: { low: 0.6, medium: 0.8, high: 1 } };
 function resize() {
   view.dpr = Math.min(2, window.devicePixelRatio || 1) * quality.now;
-  canvas.width = Math.round(innerWidth * view.dpr);
-  canvas.height = Math.round(innerHeight * view.dpr);
+  const w = Math.round(innerWidth * view.dpr), h = Math.round(innerHeight * view.dpr);
+  // Setting even the same size empties the canvas, and phones report many sizes while their bars slide away
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   applyFrost();
 }
 // A device that needs fewer pixels, or was slow on the blurred title, gets panes without blur (style.css)
@@ -75,6 +76,8 @@ function watchFrost(ms) {
   if (frost.slow) applyFrost();
 }
 addEventListener("resize", resize);
+// An iPhone tells of a turn before it knows its new size
+addEventListener("orientationchange", () => { for (const ms of [100, 500]) setTimeout(resize, ms); });
 function applyQuality() {
   Object.assign(quality, { now: quality.fixed[prefs.quality] || 1, frames: 0, sum: 0, before: 0, wait: 0, patience: 900 });
   resize();
@@ -292,13 +295,15 @@ function drawFrontWall(dt) {
 // "#rrggbb" made darker (f below 1) or lighter (f above 1), returned in the same form
 const shades = new Map(); // answers already worked out, by color and step of f
 function shade(hex, f) {
-  const step = Math.round(f * 128), key = hex + step;
-  let answer = shades.get(key);
+  const step = Math.round(f * 128);
+  let steps = shades.get(hex);
+  if (!steps) shades.set(hex, steps = []); // no new text for every question: it is asked thousands of times a second
+  let answer = steps[step];
   if (!answer) {
     const n = parseInt(hex.slice(1), 16);
     const c = (v) => Math.min(255, Math.round(v * step / 128)).toString(16).padStart(2, "0");
     answer = "#" + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
-    shades.set(key, answer);
+    steps[step] = answer;
   }
   return answer;
 }

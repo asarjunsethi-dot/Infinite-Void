@@ -27,7 +27,7 @@ function updateBoard() {
   // One small sign for the connection: a dot and the number of players
   const people = net.count;
   setText("count", String(people));
-  set("mode", net.mode, (v) => { el("online").dataset.mode = v; });
+  set("mode", net.lost ? "starting" : net.mode, (v) => { el("online").dataset.mode = v; });
   set("onlineName", netStatus(), (v) => { el("online").title = v; el("online").setAttribute("aria-label", v); });
 
   if (frames < boardAt) return;

@@ -159,6 +159,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.58.1", "Smoother on phones, and other players move more evenly"],
   ["0.58", "Javelin, Harpoon, Spire and Arrow pick a skill at level 165"],
   ["0.57", "Citadel and Cyclone pick a dome of glass at level 165"],
   ["0.56", "Caldera and Dreadnought pick a dome of glass at level 165"],

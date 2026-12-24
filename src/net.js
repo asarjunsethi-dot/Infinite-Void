@@ -33,6 +33,7 @@ const net = {
   turret: 0,            // color of the turret, set with the body color in screens.js
   remotes: new Map(),   // id -> remote player
   mode: "starting",     // starting, online, local, error
+  lost: false,          // online, but the line is down for the moment
   count: 1,
   sendTimer: 0,
   out: () => {},        // hands a message to the server, or to the other tabs
@@ -53,6 +54,20 @@ const limited = (v, base, most) => (typeof v === "number" && v >= base ? Math.mi
 // A target in a message: the number of a shape, or the id of a player or bot
 const nameOfTarget = (e) => (e.kind ? e.slot : e.id);
 const targetOf = (t) => (t === net.id ? player : typeof t === "number" ? shapes[t] : foeById(t)) || null;
+
+// How many seconds longer than usual a message was on its way. Mobile connections hand messages over in bunches, and
+// without this a late one would pull its sender back. at: the clock of the sender in milliseconds, which only counts
+// against itself
+function lateBy(r, at) {
+  if (!Number.isFinite(at)) return 0;
+  const way = performance.now() - at;
+  // The quickest message so far is the measure. It rises slowly, because clocks and routes change
+  r.quickest = Math.min(way, (r.quickest ?? way) + 0.5);
+  const late = (way - r.quickest) / 1000;
+  if (late < 1) return Math.min(late, 0.25);
+  r.quickest = way; // their clock stood still for a while, as on a phone that slept
+  return 0;
+}
 
 function markDown(r) {
   if (r.dead === false) { // not for someone who was already down when we first heard of them
@@ -128,9 +143,9 @@ function take(type, d) {
     r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
     r.hp = within(d.hp, 0, r.maxHp, r.maxHp);
     r.body = limited(d.b, classOf(r).body, classOf(r).body + 3 * MAX_RANK);
+    r.heard = time - lateBy(r, d.at);
     receiveShapeNews(d);
     receiveBotNews(r, d);
-    r.heard = time;
     if (d.d) markDown(r);
     // A big jump is a respawn: appear there instead of sliding across the arena
     const back = r.dead && !d.d;
@@ -190,13 +205,24 @@ function startSupabase() {
   ch.subscribe((status) => {
     if (status === "SUBSCRIBED") {
       net.mode = "online";
-      net.out = (type, payload) => ch.send({ type: "broadcast", event: type, payload });
+      net.lost = false;
+      // While the line is down the library would send every message as a web request of its own, 15 each second
+      net.out = (type, payload) => { if (ch.state === "joined") ch.send({ type: "broadcast", event: type, payload }); };
       ch.track({ name: net.name });
     } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && net.mode !== "online") {
       client.removeChannel(ch);
       startLocalMode("server unreachable");
-    }
+    } else if (net.mode === "online") net.lost = true; // the library tries again by itself
   });
+  // A phone that slept or changed its network often has a dead line that looks alive for up to a minute. Ask at once: a
+  // question still open at the next one makes the library connect again
+  const check = () => {
+    if (document.hidden || net.mode !== "online" || !client.realtime.isConnected()) return;
+    client.realtime.sendHeartbeat();
+    setTimeout(() => { if (client.realtime.pendingHeartbeatRef) client.realtime.sendHeartbeat(); }, 4000);
+  };
+  document.addEventListener("visibilitychange", check);
+  addEventListener("online", check);
   // Give up on the server if it has not answered in 8 seconds
   setTimeout(() => {
     if (net.mode === "starting") { client.removeChannel(ch); startLocalMode("server unreachable"); }
@@ -233,7 +259,7 @@ function updateNet(dt) {
   if (net.sendTimer <= 0 && !player.away) {
     net.sendTimer = NET_RATE;
     net.send("state", {
-      id: net.id, n: net.name, c: net.color, ct: net.turret, cl: player.cls,
+      id: net.id, at: Math.round(performance.now()), n: net.name, c: net.color, ct: net.turret, cl: player.cls,
       x: Math.round(player.x), y: Math.round(player.y), a: +player.angle.toFixed(3),
       vx: Math.round(player.vx + (player.gustX || 0)), vy: Math.round(player.vy + (player.gustY || 0)), h: player.hidden ? 1 : 0,
       hp: Math.round(player.hp), d: player.dead ? 1 : 0,
@@ -260,7 +286,7 @@ function followNews(r, dt) {
   const k = 1 - Math.exp(-14 * dt);
   // Aim for where they are by now, not where they were when the message left:
   // carry their last speed forward, plus the lag that the smoothing itself adds
-  const lead = Math.min(time - r.heard, 0.2) + 1 / 14;
+  const lead = Math.min(time - r.heard, 0.3) + 1 / 14;
   const edge = HALF - (r.radius || combat.radius);
   const gx = Math.max(-edge, Math.min(edge, r.tx + r.vx * lead));
   const gy = Math.max(-edge, Math.min(edge, r.ty + r.vy * lead));
@@ -276,7 +302,7 @@ function canSee(r) {
 
 function netStatus() {
   const people = net.count === 1 ? "1 player" : net.count + " players";
-  if (net.mode === "online") return `Online, ${people}`;
+  if (net.mode === "online") return net.lost ? "Connecting again" : `Online, ${people}`;
   if (net.mode === "local") return `Offline (${net.reason})`;
   return "Connecting";
 }
