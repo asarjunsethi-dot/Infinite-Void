@@ -127,7 +127,7 @@ const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || (net.r
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
   amount *= stoneLeaves(player);
-  const left = ignore ? amount : glassTakes(absorb(amount), byId), through = graze ? 0 : iceCatches(stopOnIce(left));
+  const left = ignore ? amount : platesTake(glassTakes(absorb(amount), byId), dx, dy), through = graze ? 0 : iceCatches(stopOnIce(left));
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
@@ -299,7 +299,7 @@ function updateCrashes() {
       const back = shapeKinds[b.kind].bump;
       hurtShape(b, tune.body, true);
       hurtLocal(null, -nx, -ny, back * soft);
-    } else {
+    } else if (!ramCrash(b)) { // the bow of an Ice Ram takes the crash itself
       if (!b.shield) { b.flash = 1; kick(b, nx, ny, 3); }
       confirmHit(b, b.shield, tune.body);
       if (b.npc) hurtBot(b, tune.body);

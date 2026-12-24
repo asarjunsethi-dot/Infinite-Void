@@ -103,6 +103,33 @@ Object.assign(skillList, {
   jump: { name: "Jump Jets", line: "Every full Skylance makes you leap where you steer", cost: "Nothing while you stand still",
     jets: { leap: 50 } },
 });
+// The Shotguns (shotguns.js)
+Object.assign(skillList, {
+  // least: splinters in the same enemy that melt together. wait: seconds until they go off. gain: more damage than each by itself. around, size: what it does to everybody close by, and how near that is
+  fusion: { name: "Fusion", line: "Three or more splinters in one enemy melt together into one blast, 40 percent stronger", cost: "Fewer than three go off as before",
+    melt: { least: 3, wait: 0.25, gain: 0.4, around: 0.5, size: 75 } },
+  // from: the smallest hit that sets one off. less: the part of that hit it takes. back: seconds until a plate returns. reach, cone, damage, push: its blast
+  reactive: { name: "Reactive Plates", line: "Four plates. A hard hit sets off the one it lands on, which halves it and blasts outward", cost: "Each plate is back after 10 seconds",
+    plate: { from: 15, less: 0.5, back: 10, reach: 120, cone: 0.95, damage: 12, push: 60 } },
+  // pull: units. gap: it stops this far from you. frost: times as much as without it
+  undertow: { name: "Undertow", line: "The fangs lean toward you and drag everyone they strike closer. They chill half as much again", cost: "Whoever is dragged can hit you more easily too",
+    drag: { pull: 80, gap: 60, frost: 1.5 } },
+  // wait: seconds until the bow is ready again
+  plough: { name: "Ice Ram", line: "Drive into a chilled enemy: 30 damage, and they are thrown away. The crash does not hurt you", cost: "Ready again after 3 seconds",
+    ram: { damage: 30, push: 90, wait: 3 } },
+  // part: of the damage of one stone. pace: units per second
+  slug: { name: "Slug", line: "A full charge presses all stones into one block, which flies half as far again and throws whoever it hits", cost: "One target only. A small charge still scatters",
+    block: { kind: "slug", part: 6, reach: 330, pace: 820, wide: 13, throws: 100 } },
+  // most: blocks at once. takes: damage that one swallows. from: smaller hits break none. keep: seconds without a hit of yours until all are lost
+  rubble: { name: "Rubble Armor", line: "Every attack that hits an enemy adds a block, up to four. Each swallows 8 damage of one hit", cost: "Lost after 10 seconds without a hit",
+    blocks: { most: 4, takes: 8, from: 4, keep: 10 } },
+  // time: seconds it holds. beats: hits in that time. part: of the damage of one arc, each. reach: it snaps beyond this
+  wire: { name: "Live Wire", line: "The nearest enemy you strike stays on the wire for a second and takes 10 more damage", cost: "It snaps when they get far enough away",
+    hold: { time: 1, beats: 3, part: 0.4, reach: 260 } },
+  // gain: faster for each web that hit. most: how many count. keep: seconds without a hit until all is gone
+  tail: { name: "Tailwind", line: "Every web that hits an enemy makes you 12 percent faster, up to three times", cost: "Gone after 3 seconds without a hit",
+    wind: { gain: 0.12, most: 3, keep: 3 } },
+});
 const DOMES = ["magma", "forge", "iceglass", "tidal", "obsidian", "jade", "stormglass", "windglass"];
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
@@ -113,7 +140,7 @@ const shipList = [
     { name: "Javelin", attack: "Comet", line: "It flies through everyone and its trail burns",
       numbers: { damage: 70, rate: 1.05, range: 640, pellet: 1050 }, strike: { kind: "comet", wide: 16, burns: 1.6, trail: 0.12 }, skills: [["longburn", "backblast"]] },
     { name: "Scorcher", attack: "Cluster", line: "Seven splinters that stick, then go off one by one",
-      numbers: { damage: 32, rate: 0.72, range: 220, pellets: 7 }, strike: { kind: "cluster", full: 2, cone: 0.42, fly: 0.25, fuse: 0.35, apart: 0.05, size: 56 } },
+      numbers: { damage: 32, rate: 0.72, range: 220, pellets: 7 }, strike: { kind: "cluster", full: 2, cone: 0.42, fly: 0.25, fuse: 0.35, apart: 0.05, size: 56 }, skills: [["fusion", "reactive"]] },
   ] },
   { id: "water", element: "water", title: "Water", attacks: [
     { name: "Tide", attack: "Water pump", line: "A jet that pushes enemies away",
@@ -123,7 +150,7 @@ const shipList = [
     { name: "Harpoon", attack: "Ice lance", line: "A spear that breaks inside its target and chills",
       numbers: { damage: 66, rate: 1.2, range: 640, pellet: 1500 }, strike: { kind: "lance", wide: 9, splash: 85, part: 0.4, throws: 70, frost: 0.45 }, skills: [["arbalest", "rack"]] },
     { name: "Breaker", attack: "Ice fangs", line: "Five rows of ice burst out of the floor and chill enemies",
-      numbers: { damage: 64, rate: 0.77, range: 230 }, strike: { kind: "fangs", rows: 5, first: 62, wait: 0.08, apart: 0.06, cone: 0.36, deep: 28, stay: 0.55, frost: 0.4 } },
+      numbers: { damage: 64, rate: 0.77, range: 230 }, strike: { kind: "fangs", rows: 5, first: 62, wait: 0.08, apart: 0.06, cone: 0.36, deep: 28, stay: 0.55, frost: 0.4 }, skills: [["undertow", "plough"]] },
   ] },
   { id: "earth", element: "earth", title: "Earth", attacks: [
     { name: "Monolith", attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
@@ -133,7 +160,7 @@ const shipList = [
     { name: "Spire", attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
       numbers: { damage: 74, rate: 0.78, range: 620 }, strike: { kind: "obelisk", wait: 0.45, size: 68, stay: 0.8, throws: 60 }, skills: [["triple", "standing"]] },
     { name: "Crusher", attack: "Shrapnel", line: "A storm of sharp stones, close up",
-      numbers: { damage: 11.5, rate: 0.65, range: 220, pellets: 16 }, strike: { kind: "swarm", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 } },
+      numbers: { damage: 11.5, rate: 0.65, range: 220, pellets: 16 }, strike: { kind: "swarm", full: 5, cone: 0.42, near: 0.6, time: 0.4, size: 8, throws: 0 }, skills: [["slug", "rubble"]] },
   ] },
   { id: "air", element: "air", title: "Air", attacks: [
     { name: "Zephyr", attack: "Thunder", line: "Lightning that strikes at once and jumps to whoever stands close",
@@ -143,7 +170,7 @@ const shipList = [
     { name: "Arrow", attack: "Skylance", line: "A straight line of light through everyone",
       numbers: { damage: 70, rate: 1.3, range: 680 }, strike: { kind: "line", wide: 9 }, skills: [["afterglow", "jump"]] },
     { name: "Squall", attack: "Arc web", line: "Five arcs that jump from enemy to enemy",
-      numbers: { damage: 8.2, rate: 0.8, range: 200, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 140, part: 2 } },
+      numbers: { damage: 8.2, rate: 0.8, range: 200, pellets: 5 }, strike: { kind: "web", cone: 0.75, most: 6, jump: 140, part: 2 }, skills: [["wire", "tail"]] },
   ] },
 ];
 // Seconds to gather: 0.6 to 0.95, the Snipers a little longer. A beam (`held`) needs none: it flows while you hold
@@ -680,6 +707,109 @@ const shipArt = (() => {
     if (id === "jump") jumpParts(e, k, k2);
   }
 
+  // ---------- The Shotguns: one skill rebuilds the gun, the other the hull ----------
+  const gunOrder = () => (Math.sin(pose.a) > -0.1 ? 14.35 : pose.ring + 0.03);
+  const nearer = (m, d = 0.03) => (m * Math.cos(pose.a) > 0 ? d : 0);
+  // Fusion (gun): a crucible on top, from which hot metal runs into one wide mouth. k: the charge
+  function fusionParts(e, k) {
+    const b = pose.back, o = gunOrder(), hot = mix("#8a2f16", HOT, k);
+    slab(cut(17, 46, 4), 17 - b, 0, 0, 10, 21, 0.95, IRON, { z: o });
+    for (const v of [-13, 0, 13]) slab(box(17, 6), 27 - b, v, 0, 20, 22.5, 1, heated(e.dark, 0.15 + 0.85 * k, "#fff3cf", "#ff7a34"), { z: o + 0.02 });
+    slab(cut(12, 50, 4), 39 - b, 0, 0, 8.5, 23, 0.95, e.lit, { panel: 0.7, fill: hot, z: o + (Math.sin(pose.a) > -0.1 ? 0.04 : -0.01) });
+    slab(cut(17, 26, 5), 13 - b, 0, 0, 21, 31, 1.08, IRON, { panel: 0.72, fill: mix("#c2441c", "#fff3cf", k), z: o + 0.05 });
+  }
+  // Reactive Plates (hull): four thick plates that stand away from the hull. there: [front, right, back, left], 1 there, 0 gone
+  function reactiveParts(e, there) {
+    const plateOf = (n, u, v, along, z) => {
+      const side = along ? [44, 10] : [10, 40], at = (i) => (along ? [u + i * 13, v] : [u, v + i * 12]);
+      slab(cut(along ? 28 : 12, along ? 12 : 26, 2), along ? u : u - Math.sign(u) * 7, along ? v - Math.sign(v) * 7 : v, 0, 1, 7, 1, steel, { z: z - 0.03 });
+      if (n < 0.05) return;
+      slab(cut(...side, 3), u, v, 0, -3, -3 + 17 * n, 0.93, { top: "#8d5546", side: "#6b3d31" }, { panel: 0.72, fill: e.dark.top, z });
+      if (n > 0.6) for (const i of [-1, 0, 1]) slab(cut(along ? 10 : 7, along ? 7 : 9, 1.5), ...at(i), 0, 14, 18, 0.92, e.lit, { panel: 0.55, fill: HOT, z: z + 0.02 });
+    };
+    plateOf(there[0], 39, 0, false, ahead() + 0.5);
+    plateOf(there[2], -38, 0, false, aft());
+    for (const m of [1, -1]) plateOf(there[m > 0 ? 1 : 3], 0, m * 43, true, m * Math.cos(pose.a) > -0.05 ? 14.9 : 0.02);
+  }
+  // Undertow (gun): three blocks of ice on rails above the barrels slam back when it pulls. k: 0 in front, 1 at the back
+  function undertowParts(e, k) {
+    const b = pose.back, o = gunOrder();
+    slab(cut(38, 48, 5), 18 - b, 0, 0, 10, 20.5, 0.96, e.dark, { panel: 0.84, fill: "#1b3a5a", z: o });
+    for (const v of [-15, 0, 15]) {
+      slab(box(33, 3), 18 - b, v, 0, 20.5, 22, 1, steel, { z: o + 0.02 });
+      slab(cut(12, 12, 2.5), 29 - 22 * k - b, v, 0, 21, 31, 0.86, FROSTY, { panel: 0.6, fill: "#ffffff", z: o + 0.05 + (Math.cos(pose.a) > 0 ? 1 : -1) * v * 0.0005 });
+    }
+    slab(cut(7, 52, 3), 39 - b, 0, 0, 8.5, 23.5, 0.95, e.lit, { panel: 0.6, fill: "#ffffff", z: o + (Math.sin(pose.a) > -0.1 ? 0.07 : -0.01) });
+  }
+  // Ice Ram (hull): a heavy bow of ice on two pistons in front of the plough. k: 1 ready, 0 used
+  function ploughParts(e, k) {
+    const z = ahead() + 0.2, out = 4 * k, cap = { top: mix("#6f93b0", "#ffffff", k), side: mix("#3a5f80", "#a9dcff", k) };
+    both((m) => {
+      slab(box(40, 8), 20 + out / 2, m * 33, 0, 0, 7, 1, steel, { z: m * Math.cos(pose.a) > -0.05 ? 10.4 : z - 0.05 });
+      slab(cut(18, 13, 3), 0, m * 34, 0, -2, 12, 0.92, e.dark, { panel: 0.6, fill: cap.top });
+    });
+    slab([[22, -5], [22, 5], [2, 40], [-9, 42], [-4, 14], [-4, -14], [-9, -42], [2, -40]], 38 + out, 0, 0, -6, 13, 0.92, e.lit, { z: z + 0.1 });
+    slab([[17, -4], [17, 4], [0, 34], [-6, 35], [-2, 12], [-2, -12], [-6, -35], [0, -34]], 38 + out, 0, 0, 13, 18, 0.9, cap, { z: z + 0.12 });
+  }
+  // Slug (gun): one great barrel around all three, with a press on top that squeezes the stones together. k: the charge
+  function slugParts(e, k) {
+    const b = pose.back, o = gunOrder();
+    slab(cut(44, 36, 5), 24 - b, 0, 0, 8, 23, 0.95, e.lit, { panel: 0.82, fill: "#3a312c", z: o });
+    slab(cut(13, 21, 3), 11 + 13 * k - b, 0, 0, 21, 29, 0.92, e.dark, { panel: 0.6, fill: GOLD.top, z: o + 0.03 });
+    both((m) => slab(box(36, 5), 23 - b, m * 15, 0, 22, 25, 1, e.dark, { z: o + 0.02 + nearer(m) }));
+    slab(cut(12, 43, 5), 47 - b, 0, 0, 6.5, 25, 0.96, heated(GOLD, 0.6 * k, "#ffffff", "#e0a660"), { panel: 0.68, fill: "#3a312c", z: o + (Math.sin(pose.a) > -0.1 ? 0.07 : -0.02) });
+  }
+  // Rubble Armor (hull): trays around the back half which fill with blocks of stone. n: how many are there, 0 to 4
+  function rubbleParts(e, n) {
+    [[-13, 35], [-13, -35], [-38, 13], [-38, -13]].forEach(([u, v], i) => {
+      const k = Math.max(0, Math.min(1, n - i)), side = Math.abs(v) > 20, z = side ? (v * Math.cos(pose.a) > 0 ? 10.4 : 0.3) : aft(0.05 + (v * Math.cos(pose.a) > 0 ? 0.03 : 0));
+      slab(cut(25, 22, 4), u, v, 0, -3, 4, 0.96, e.dark, { panel: 0.78, fill: "#241d19", z });
+      if (k < 0.05) return;
+      slab(cut(21 * k, 19 * k, 5 * k), u, v, 0.12 * (i % 2 ? 1 : -1), 4, 4 + 10 * k, 0.9, e.lit, { panel: 0.62, z: z + 0.01 });
+      slab(cut(11 * k, 10 * k, 2), u, v, 0.12 * (i % 2 ? 1 : -1), 4 + 10 * k, 4 + 12.5 * k, 0.9, GOLD, { z: z + 0.02 });
+    });
+  }
+  // Live Wire (gun): two long prongs with a coil each. k: 1 while the wire holds
+  function wireParts(e, k) {
+    const b = pose.back, o = gunOrder(), lit = { top: mix("#8fc9bd", "#ffffff", k), side: mix("#4a8c80", "#9fe8d6", k) }, tips = [];
+    slab(cut(16, 58, 4), 12 - b, 0, 0, 10, 20, 0.95, e.dark, { z: o - 0.01 });
+    both((m) => {
+      const z = o + 0.01 + nearer(m, 0.06), v = m * 24;
+      slab(box(44, 7), 29 - b, v, 0, 11, 17, 1, steel, { z });
+      for (const u of [18, 28, 38]) slab(cut(6, 15, 3), u - b, v, 0, 8.5, 21, 0.96, u === 18 ? e.lit : lit, { z: z + 0.01 });
+      slab(cut(13, 13, 3), 54 - b, v, 0, 8, 22, 0.94, lit, { panel: 0.55, fill: "#ffffff", z: z + 0.02 });
+      tips.push([54 - b, m * 18]);
+    });
+    if (k < 0.05) return;
+    const c = Math.cos(pose.a), s = Math.sin(pose.a), at = ([u, v]) => [pose.x + (u * c - v * s) * SCALE, (pose.y + (u * s + v * c) * SCALE) * TILT - pose.up - 17 * SCALE];
+    bits.push({ z: o + 0.1, y: 0, draw: () => { const p = at(tips[0]), q = at(tips[1]); glow((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 24, "#7fe8d2", 0.7 * k); arc(p, q, 1.8, calmMotion.matches ? 1 : Math.floor(time * 14), k, 5); } });
+  }
+  // Tailwind (hull): a third great fan behind, between two upright rudders. n: how many of the three cells on each side are lit
+  function tailParts(e, n) {
+    const back = Math.sin(pose.a) < 0 ? 2.5 : 0.04, t = calmMotion.matches ? 0 : time;
+    slab(box(26, 14), -30, 0, 0, 0, 6, 1, e.dark, { z: back });
+    slab(eight(23), -50, 0, 0, -1, 6, 0.98, e.dark, { z: back + 0.01 });
+    slab(eight(21.5), -50, 0, 0, 6, 10, 0.96, e.lit, { panel: 0.8, fill: HOLE, z: back + 0.02 });
+    for (let i = 0; i < 3; i++) { const q = t * (5 + 4 * n) + i * TAU / 3; slab(box(16, 4), -50 + Math.cos(q) * 8, Math.sin(q) * 8, q, 10, 11.4, 1, e.bright, { z: back + 0.03 }); }
+    slab(eight(5), -50, 0, 0, 10, 13, 0.9, steel, { z: back + 0.04 });
+    both((m) => {
+      const z = back + (m * Math.cos(pose.a) > 0 ? 0.06 : 0.005);
+      slab(cut(34, 6, 2), -50, m * 24, 0, 0, 24, 0.9, e.lit, { z });
+      for (let i = 0; i < 3; i++) { const lit = i < n - 0.02; slab(box(8, 7), -39 - i * 11, m * 24, 0, 22, 27, 0.94, lit ? { top: "#ffffff", side: "#6fe8d2" } : { top: "#4f6e72", side: "#2c4448" }, { z: z + 0.002 }); }
+    });
+  }
+  function shotgunParts(e, tank) {
+    const id = skillOf(tank), n = tank.sway, k = n === undefined ? shotgunState(id, tank) : n;
+    if (id === "fusion") fusionParts(e, k);
+    if (id === "reactive") reactiveParts(e, n === undefined ? k : [n, 1, 1, 1 - n]);
+    if (id === "undertow") undertowParts(e, k);
+    if (id === "plough") ploughParts(e, k);
+    if (id === "slug") slugParts(e, k);
+    if (id === "rubble") rubbleParts(e, n === undefined ? k : 4 * k);
+    if (id === "wire") wireParts(e, k);
+    if (id === "tail") tailParts(e, n === undefined ? k : 3 * k);
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -776,11 +906,13 @@ const shipArt = (() => {
       if (el === 3) both((m) => { slab(box(10, 22), 0, m * 20, 0, 0, 6, 1, e.dark); slab(eight(21), 0, m * 30, 0, 0, 6, 0.98, e.dark); slab(eight(20), 0, m * 30, 0, 6, 10, 0.96, e.lit, { panel: 0.8, fill: HOLE, on: 0.1 }); fan(0, m * 30, 10.4, 15, t * 6 * m, e.bright); }); // Squall: two very large fans
       deck([[20, -17], [20, 17], [14, 20], [-20, 15], [-24, 10], [-24, -10], [-20, -15], [14, -20]], 12, 20, 28);
       turret(-3, 22, 34, 12, 11);
+      shotgunParts(e, pose.e);
       for (const k of [-1, 0, 1]) barrel(18 - Math.abs(k), 18, 8, 13, 7, tip, k * 11, k * 0.12, 2);
     },
   ];
   const TIPS = [[43, 18], [47, 20], [62, 16], [33, 16]].map((t) => t.map((v) => v * SCALE)); // of each class: how far its muzzle is from the middle, and how high
-  const tipOf = (e) => TIPS[e.cls][0];
+  const LONGER = { fusion: 45, undertow: 42, slug: 53, wire: 61 }; // skills that make the gun longer
+  const tipOf = (e) => (LONGER[skillOf(e)] * SCALE || TIPS[e.cls][0]);
 
   // act: 0 to 1, how much it is attacking: the muzzle glows
   function hull(e, x, y, a, up, act, colors) {
@@ -790,7 +922,7 @@ const shipArt = (() => {
     const lit = act > 0.05 ? { top: mix(own.lit.top, own.core, act * 0.8), side: mix(own.lit.side, own.glow, act * 0.8) } : own.lit;
     hulls[e.cls](e.ship, own, calmMotion.matches ? 0 : time, lit);
     for (const b of bits.sort((p, q) => p.z - q.z || p.y - q.y)) b.draw();
-    if (act > 0.05) { const [far, high] = TIPS[e.cls]; glow(x + Math.cos(a) * far, Y(y + Math.sin(a) * far, up + high), 14 + act * 18, own.glow, 0.7 * act); }
+    if (act > 0.05) { const far = tipOf(e), high = TIPS[e.cls][1]; glow(x + Math.cos(a) * far, Y(y + Math.sin(a) * far, up + high), 14 + act * 18, own.glow, 0.7 * act); }
   }
 
   function paint(e, colors) {

@@ -272,6 +272,7 @@ function updatePassives(dt) {
   updateStone(dt);
   updateGlass(dt);
   updateSniper();
+  updateShotguns(dt);
   if (player.rings && (player.dead || time - player.ringAt > skillList.coil.rings.keep)) player.rings = 0;
   const k = skillList.kiln.heat;
   if (!hasSkill(player, "kiln") || player.dead) player.kiln = 0;

@@ -15,6 +15,7 @@ for (const file of ["classes.js", "parts.js", "ships.js", "progress.js"]) {
 const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList, skillList } =
   vm.runInContext("({ classList, partList, statList, formOf, seekReach, masters, awakenedFit, EVOLVE_AT, shipList, skillList })", game);
 
+// BARE=1 adds the same Ascendant without a skill to its row, so what a skill is worth against the field can be read off
 // TRY='{"arbalest":{"draw":{"time":0.5}}}' tries other numbers of a skill without changing the game
 for (const [id, parts] of Object.entries(JSON.parse(process.env.TRY || "{}"))) for (const k in parts) Object.assign(skillList[id][k], parts[k]);
 const DUELS = Number(process.argv[2]) || 200;
@@ -43,12 +44,13 @@ function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, quick: false, spears: [0, 0], drawn: 0, willDraw: true, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, quick: false, spears: [0, 0], drawn: 0, willDraw: true, kiln: 0, kilnAt: -9, movedAt: 0, panelAt: 0, ramAt: 0, blocks: 0, tail: 0, foeHitAt: -9, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
 }
 
+const reachOf = (e) => (e.gift === "slug" ? skillList.slug.block.reach : e.c.range);
 const DAMP = 0.86; // as in chillOf (evolve.js)
 const stoneOf = (e, now) => { const k = skillList.bedrock.stone; return e.gift === "bedrock" && now - e.movedAt >= k.after + k.close; };
 const mendOf = (e, now) => (now < e.lockTill ? skillList.lock.bind.mend : 1);
@@ -98,6 +100,14 @@ function hurt(e, amount, now, foe, through) {
       if (e.gift === "windglass") { e.galeTill = now + gale.time; if (far < gale.reach + foe.c.radius) throwAway(foe, (foe.x - e.x) / far, (foe.y - e.y) / far, gale.push, now); }
     }
   }
+  // The Shotguns (shotguns.js). A foe is nearly always in front, so only that plate counts here
+  if (e.gift === "reactive" && amount >= skillList.reactive.plate.from && now >= e.panelAt) {
+    const k = skillList.reactive.plate, far = Math.hypot(foe.x - e.x, foe.y - e.y) || 1;
+    e.panelAt = now + k.back;
+    amount *= 1 - k.less;
+    if (far < k.reach + foe.c.radius) { hurt(foe, k.damage, now, e); throwAway(foe, (foe.x - e.x) / far, (foe.y - e.y) / far, k.push, now); }
+  }
+  if (e.gift === "rubble" && e.blocks && amount >= skillList.rubble.blocks.from) { e.blocks--; amount = Math.max(0, amount - skillList.rubble.blocks.takes); }
   if (stoneOf(e, now)) amount *= 1 - skillList.bedrock.stone.less;
   e.hp -= amount;
   e.hurtAt = now;
@@ -132,11 +142,20 @@ function cool(e, seconds, now) {
   if (now > e.coldTill) e.coldAt = now;
   e.coldTill = Math.max(e.coldTill, now + seconds);
 }
+// An attack of a Shotgun met its foe, once for each attack
+function struckFoe(e, met, now) {
+  if (!met || met.told) return;
+  met.told = true;
+  e.foeHitAt = now;
+  if (e.gift === "rubble") e.blocks = Math.min(skillList.rubble.blocks.most, e.blocks + 1);
+  if (e.gift === "tail") e.tail = Math.min(skillList.tail.wind.most, e.tail + 1);
+}
 // A pellet of the main gun or a part arrives
 const lessLater = (met) => met?.full && met.count++ >= met.full ? 0.25 : 1; // as landStrike in strikes.js
 function land(p, o, now, shots) {
   const e = p.from, main = p.main;
   let amount = p.damage * lessLater(p.met);
+  if (e.ship) struckFoe(e, p.met, now);
   if (o.has("truemirror") && !p.back && (now > o.mirrorAt || o.caught)) {
     if (!o.caught) { o.caught = { amount: 0, till: now + partList.truemirror.reflect.open }; o.mirrorAt = now + partList.truemirror.reflect.wait; }
     o.caught.amount += amount;
@@ -250,13 +269,14 @@ function shipAttack(e, o, d, angle, now, shoot) {
     for (let i = 0; i < count; i++) { const far = k.first + i * k.apart, part = i / (count - 1); const q = { at: now + 0.1 + far / e.c.pellet, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far, size: k.small + (k.large - k.small) * part, damage: e.t.damage * (k.near + (k.far - k.near) * part), done }; e.slabs.push(q);
       if (e.gift === "aftershock") { const g = skillList.aftershock.again; e.slabs.push({ ...q, at: q.at + g.wait, size: q.size * g.size, damage: q.damage * g.part, done: again }); } }
   }
-  if (s.strike && e.fire <= 0 && d < e.c.range * (s.strike.near ? 0.9 : 1) + o.c.radius) shipStrike(e, o, d, angle, now, shoot, s.strike);
+  if (s.strike && e.fire <= 0 && d < reachOf(e) * (s.strike.near ? 0.9 : 1) + o.c.radius) shipStrike(e, o, d, angle, now, shoot, s.strike);
   e.slabs = e.slabs.filter((q) => {
     if (now < q.at) return true;
     const away = Math.hypot(o.x - q.x, o.y - q.y) || 1;
     if (!q.done.hit && (q.stuck || (q.fits ? q.fits() : away < q.size + o.c.radius))) {
       q.done.hit = true;
       hurt(o, q.damage * lessLater(q.met), now, e);
+      struckFoe(e, q.met, now);
       if (e.gift === "tidal" && !e.gone) e.glass = Math.max(0, e.glass - skillList.tidal.glass.fill);
       if (q.frost) addFrost(o, q.damage * q.frost / (o.t.health * partList.water.freeze.need), now);
       if (q.throws) {
@@ -280,7 +300,8 @@ function shipAttack(e, o, d, angle, now, shoot) {
 }
 
 // How fast the attack of a ship reaches somebody, for leading the aim. Pieces start fast and slow down (easeOut in strikes.js)
-function strikePace({ c, ship: { strike: k } }) {
+function strikePace({ c, gift, ship: { strike: k } }) {
+  if (gift === "slug") return skillList.slug.block.pace;
   if (k?.kind === "wave") return (c.range - 40) / k.time;
   if (k?.kind === "boulder") return 1.5 * (c.range - 46) / k.time;
   if (k?.kind === "swarm") return 1.9 * c.range / k.time;
@@ -306,14 +327,20 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
   const met = { count: 0, full: k.full };
   const add = (after, q) => e.slabs.push({ at: now + after, x: x0, y: y0, damage, done: {}, met, ...q });
   if (k.kind === "comet" || k.kind === "lance") shoot(e, angle, { damage: damage * strong * (k.kind === "comet" ? 1 + k.trail : 1), speed: e.c.pellet, range, wide: k.wide, chills: k.frost, throws: k.throws, burn: e.gift === "longburn", spear: k.kind === "lance" }, 46);
-  if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: 1.9 * range / k.time, throws: k.throws, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
+  if (e.gift === "slug") { const b = skillList.slug.block; shoot(e, angle, { damage: damage * b.part, speed: b.pace, range: b.reach, wide: b.wide, throws: b.throws, met }, 46); }
+  else if (k.kind === "swarm") for (let i = 0; i < e.c.pellets; i++) shoot(e, angle + (random() * 2 - 1) * k.cone, { damage, speed: 1.9 * range / k.time, throws: k.throws, range: range * (k.near + (1 - k.near) * random()), wide: k.size * 0.6, met }, 40);
   if (k.kind === "fangs") {
     const done = {}, fan = inFan(k.cone);
-    for (let i = 0; i < k.rows; i++) { const far = k.first + (range - k.first) * i / (k.rows - 1); add(k.wait + i * k.apart, { done, frost: k.frost, fits: () => fan() && Math.abs(from().far - far) < k.deep + o.c.radius }); }
+    for (let i = 0; i < k.rows; i++) { const far = k.first + (range - k.first) * i / (k.rows - 1); add(k.wait + i * k.apart, { done, frost: k.frost * (e.gift === "undertow" ? skillList.undertow.drag.frost : 1), ...(e.gift === "undertow" && { throws: 1, way: () => { const { drag } = skillList.undertow, x = x0 - o.x, y = y0 - o.y, far = Math.hypot(x, y) || 1, u = clamp(far - drag.gap, 0, drag.pull); return [x / far * u, y / far * u]; } }), fits: () => fan() && Math.abs(from().far - far) < k.deep + o.c.radius }); }
   }
-  if (k.kind === "cluster") for (let i = 0; i < e.c.pellets; i++) {
-    const a = angle + (random() * 2 - 1) * k.cone, far = range * (0.5 + 0.5 * random()), x = o.x - x0, y = o.y - y0, along = x * Math.cos(a) + y * Math.sin(a);
-    add(k.fuse + i * k.apart, { x: x0 + Math.cos(a) * far, y: y0 + Math.sin(a) * far, size: k.size, stuck: along > 0 && along < far + o.c.radius && Math.abs(x * Math.sin(a) - y * Math.cos(a)) < o.c.radius + 5 });
+  if (k.kind === "cluster") {
+    const m = skillList.fusion.melt, bits = Array.from({ length: e.c.pellets }, (_, i) => {
+      const a = angle + (random() * 2 - 1) * k.cone, far = range * (0.5 + 0.5 * random()), x = o.x - x0, y = o.y - y0, along = x * Math.cos(a) + y * Math.sin(a);
+      return { after: k.fuse + i * k.apart, x: x0 + Math.cos(a) * far, y: y0 + Math.sin(a) * far, size: k.size, stuck: along > 0 && along < far + o.c.radius && Math.abs(x * Math.sin(a) - y * Math.cos(a)) < o.c.radius + 5 };
+    });
+    const n = bits.filter((b) => b.stuck).length, melts = e.gift === "fusion" && n >= m.least;
+    if (melts) { met.count = n; add(k.fuse + m.wait, { stuck: true, met: { told: false }, damage: damage * (Math.min(n, k.full) + 0.25 * Math.max(0, n - k.full)) * (1 + m.gain) }); }
+    for (const { after, ...b } of bits) if (!melts || !b.stuck) add(after, b);
   }
   if (k.kind === "wave" || k.kind === "boulder") {
     // The rock throws to its side, the water along its way
@@ -334,7 +361,11 @@ function shipStrike(e, o, d, angle, now, shoot, k) {
     const pace = Math.hypot(e.vx, e.vy);
     if (e.gift === "jump" && pace > 40) { const far = skillList.jump.jets.leap; e.leap = { x: e.vx / pace * far * 12, y: e.vy / pace * far * 12 }; }
   }
-  if (k.kind === "web") add(0, { damage: damage * e.c.pellets, fits: inFan(k.cone) });
+  if (k.kind === "web") {
+    const fits = inFan(k.cone), w = skillList.wire.hold;
+    add(0, { damage: damage * e.c.pellets, fits });
+    if (e.gift === "wire" && fits()) for (let i = 1; i <= w.beats; i++) add(i * w.time / w.beats, { met: { told: true }, damage: damage * w.part, fits: () => Math.hypot(o.x - e.x, o.y - e.y) < w.reach });
+  }
 }
 
 // Returns 1 when a wins, 0 when b wins, 0.5 for a draw
@@ -348,7 +379,9 @@ function duel(buildA, buildB, skill) {
       const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
       // Where to stand: a little over half of the range, a shotgun up close. People back away worse than they chase
       let want = e.t.range * 0.6;
-      if (e.c.pellets > 1 || (e.ship && e.c.range < 300)) want = 110;
+      if (e.c.pellets > 1 || (e.ship && e.c.range < 300)) want = e.gift === "slug" ? 200 : 110;
+      const rams = e.gift === "plough" && now >= e.ramAt && (frostOf(o, now) > 0.03 || now < o.heldTill);
+      if (rams && d < 220) want = 0;
       if (e.has("spikes") && d < 220) want = 0; // rams only when already close
       if (now > e.turnAt) { e.side = random() < 0.5 ? 1 : -1; e.turnAt = now + 0.35 + random() * 0.7; }
       const toward = clamp((d - want) / 80, -RETREAT, 1), across = want ? 1 - 0.55 * Math.abs(toward) : clamp(d / 300, 0, 0.6);
@@ -360,7 +393,7 @@ function duel(buildA, buildB, skill) {
       if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (e.drawn ? 1 - skillList.arbalest.draw.slow : 1) * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = e.t.speed * (1 + skillList.tail.wind.gain * e.tail) * (e.drawn ? 1 - skillList.arbalest.draw.slow : 1) * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
@@ -516,6 +549,8 @@ function duel(buildA, buildB, skill) {
         });
       }
       if (now - Math.max(e.hurtAt, e.shotAt) > (now < e.lockTill ? 3 + skillList.lock.bind.later : 3)) e.hp = Math.min(e.t.health, e.hp + e.t.regen * mendOf(e, now) * DT);
+      if (e.tail && now - e.foeHitAt > skillList.tail.wind.keep) e.tail = 0;
+      if (e.blocks && now - e.foeHitAt > skillList.rubble.blocks.keep) e.blocks = 0;
       if (e.glass && e.gift !== "forge") {
         const k = skillList[e.gift].glass;
         if (e.gone && k.wait ? now - e.brokeAt > k.wait : k.mend && now - e.hurtAt > k.mend) { e.glass = 0; e.gone = false; }
@@ -539,7 +574,13 @@ function duel(buildA, buildB, skill) {
     if (gap < min + 3 && now - a.bumpAt > 0.5) {
       a.bumpAt = now;
       const soft = (e) => (e.has("spikes") ? partList.spikes.crash : 1);
-      hurt(a, b.t.body * soft(a), now, b); hurt(b, a.t.body * soft(b), now, a);
+      for (const [e, o] of [[a, b], [b, a]]) {
+        const r = skillList.plough.ram, rams = e.gift === "plough" && now >= e.ramAt && (frostOf(o, now) > 0.03 || now < o.heldTill);
+        if (!rams) { hurt(e, o.t.body * soft(e), now, o); continue; }
+        e.ramAt = now + r.wait;
+        hurt(o, r.damage, now, e);
+        if (now >= o.heldTill) throwAway(o, (o.x - e.x) / gap, (o.y - e.y) / gap, r.push, now);
+      }
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const p = shots[i], o = p.from === a ? b : a, step = Math.min(p.speed * DT, p.range - p.dist);
@@ -632,7 +673,7 @@ for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6
   builds: classList.flatMap((_, cls) => shipList.map((s, ship) => ({ cls, ship, ranks, name: s.arms[cls].attack, plain: full }))) });
 // The passive skills of level 15. plain: the same Ascendant without one
 for (const [level, ranks] of [[15, { power: 2, tempo: 2, armor: 2, speed: 1 }], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) shipList.forEach((s, ship) => s.arms.forEach((arm, cls) => arm.skills[0] && groups.push({
-  title: `Skills of ${arm.name}, its level ${level}`, plain: [{ cls, ship, ranks }], rivals: level > 15 ? full : young, builds: arm.skills[0].map((skill) => ({ cls, ship, ranks, skill, name: skillList[skill].name })) })));
+  title: `Skills of ${arm.name}, its level ${level}`, plain: [{ cls, ship, ranks }], rivals: level > 15 ? full : young, builds: [...(process.env.BARE ? [undefined] : []), ...arm.skills[0]].map((skill) => ({ cls, ship, ranks, skill, name: skillList[skill]?.name || "No skill" })) })));
 if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));
 

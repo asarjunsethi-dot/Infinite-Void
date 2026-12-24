@@ -111,7 +111,7 @@ function updateThumbs() {
 // The nearest one you can see and hurt within reach. Tanks and drones come before shapes
 function nearestTarget() {
   const pick = (list, fits) => {
-    let best = null, nearest = tune.range;
+    let best = null, nearest = input.auto ? reachNow() : tune.range;
     for (const e of list) {
       const d = Math.hypot(e.x - player.x, e.y - player.y) - (e.radius || combat.radius);
       if (d < nearest && fits(e)) { nearest = d; best = e; }
@@ -129,7 +129,7 @@ function helpedAim(angle) {
   if (!prefs.aimHelp) return angle;
   let gap = null;
   for (const e of foes()) {
-    if (!openTo(e) || Math.hypot(e.x - player.x, e.y - player.y) > tune.range + combat.radius) continue;
+    if (!openTo(e) || Math.hypot(e.x - player.x, e.y - player.y) > reachNow() + combat.radius) continue;
     const g = angleGap(leadAngle(e, classOf(player).pellet), angle);
     if (Math.abs(g) < aimHelp.cone && (gap === null || Math.abs(g) < Math.abs(gap))) gap = g;
   }
@@ -154,7 +154,7 @@ function thumbLook(dt) {
   const dx = Math.cos(player.angle), dy = Math.sin(player.angle);
   if (!player.dead && tiltOf(sticks.aim) > 0.15) {
     const edge = Math.min(view.w / 2 / Math.max(0.001, Math.abs(dx)), view.h / 2 / TILT / Math.max(0.001, Math.abs(dy)));
-    far = Math.min(edge * 0.6, Math.max(0, tune.range - edge + 60) + classOf(player).look * 0.7 * aim.focus);
+    far = Math.min(edge * 0.6, Math.max(0, reachNow() - edge + 60) + classOf(player).look * 0.7 * aim.focus);
   }
   const ease = 1 - Math.exp(-5 * dt);
   thumbs.lookX += (dx * far - thumbs.lookX) * ease;

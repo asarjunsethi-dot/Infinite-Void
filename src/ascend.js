@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; freshSniper(e); }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; newGlass(e); e.drivenAt = time; freshSniper(e); freshShotgun(e); }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -167,7 +167,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...sniperNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...glassNews(), ...sniperNews(), ...shotgunNews(), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -408,5 +408,6 @@ function drawShipSky() {
   for (const b of thunders) if (nearCamera(b.x, b.y, 500)) shipArt.boltSky(b);
   drawStrikes("sky");
   drawAshes();
+  drawFlares();
   for (const a of ascents) if (nearCamera(a.e.x, a.e.y, 200)) shipArt.column(a.e.x, a.e.y, (time - a.at) / ASCENT_TIME);
 }
