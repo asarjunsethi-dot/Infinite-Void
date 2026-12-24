@@ -1,0 +1,113 @@
+--- src/ships.js	2026-12-24 01:02:21.026456167 +0000
++++ /tmp/claude-0/s/525379982634/scratchpad/design3/src/ships.js	2026-12-24 01:18:38.726731258 +0000
+@@ -407,6 +407,98 @@
+     if (n > 2) bits.push({ z: high + 0.2, y: 0, draw: () => { const p = top(-17), q = top(17); glow(...p, 13, "#7fe8d2", 0.8); glow(...q, 13, "#7fe8d2", 0.8); arc(p, q, 1.5, calmMotion.matches ? 1 : Math.floor(time * 14), 1, 5); } });
+   }
+ 
++  // ---------- Domes of glass (level 165 of the Tanks) ----------
++  // A cut dome: rows of flat panes between ribs, on a frame that is bolted to the hull. The far half is painted before the tank and the near
++  // half after it. o: r (radius), high (height), n (sides), rows (heights of the rows, 0 to 1 of a quarter turn), rib, frame, lamp (colors),
++  // pane(row, i, near) gives [color, alpha], crack (0 to 1), turn
++  function dome(o) {
++    const { x, y, a, up } = pose, n = o.n, rows = o.rows, foot = -2;
++    const at = (q, f, r = o.r) => { const w = Math.cos(f * Math.PI / 2) * r * SCALE, z = foot + Math.sin(f * Math.PI / 2) * o.high * r / o.r, t = a + (q + 0.5) * TAU / n; return [x + Math.cos(t) * w, (y + Math.sin(t) * w) * TILT - up - z * SCALE]; };
++    const near = [], far = [];
++    for (let j = 0; j < rows.length; j++) for (let i = 0; i < n; i++) {
++      const top = j === rows.length - 1;
++      if (top && i) break;
++      const pts = top ? Array.from({ length: n }, (_, q) => at(q, rows[j])) : [at(i, rows[j]), at(i + 1, rows[j]), at(i + 1, rows[j + 1]), at(i, rows[j + 1])];
++      let area = 0; pts.forEach((p, k) => { const q = pts[(k + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; });
++      const front = top || area > 0, t = a + (i + 1) * TAU / n, light = top ? 0.9 : 0.5 - 0.5 * Math.cos(t + 0.9) ; // light from the upper left
++      (front ? near : far).push({ pts, j, i, light, top });
++    }
++    const paintPanes = (list, front) => {
++      for (const p of list) {
++        const got = o.pane(p.j, p.i, front);
++        if (!got) continue;
++        const before = g.globalAlpha, [color, alpha] = got;
++        g.globalAlpha = before * alpha * (front ? 0.75 + 0.5 * p.light : 0.8);
++        poly(p.pts, dyed(color));
++        if (front) { // the sheen of a flat pane: one slanted stripe
++          const [A, B, C, D] = p.top ? [p.pts[0], p.pts[2], p.pts[4], p.pts[6 % n]] : p.pts, mid = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k];
++          g.globalAlpha = before * (p.light > 0.6 ? 0.4 : 0.05);
++          poly([mid(A, B, 0.18), mid(A, B, 0.42), mid(D, C, 0.62), mid(D, C, 0.38)], "#ffffff");
++        }
++        g.globalAlpha = before;
++        line([...p.pts, p.pts[0]], o.rib, front ? 1.1 : 0.8, front ? 0.6 : 0.25);
++        if (front && o.crack && !p.top && rnd(p.i * 7 + p.j * 31) < o.crack * 1.2) { // cracks: from the middle of a pane to its edges
++          const c = [0, 1].map((k) => p.pts.reduce((m, q) => m + q[k] / p.pts.length, 0));
++          for (let k = 0; k < 4; k++) { const e = p.pts[k], f = p.pts[(k + 1) % 4], m = rnd(p.i + k * 3 + p.j) * 0.6 + 0.2, q = [e[0] + (f[0] - e[0]) * m, e[1] + (f[1] - e[1]) * m], h = [(c[0] + q[0]) / 2 + rnd(k + p.i) * 3 - 1.5, (c[1] + q[1]) / 2 + rnd(k * 5 + p.i) * 3 - 1.5]; line([c, h, q], o.vein || "#ffffff", 1.3, 0.95); }
++        }
++      }
++    };
++    bits.push({ z: -3, y: 0, draw: () => paintPanes(far, false) }, { z: 90, y: 0, draw: () => { o.inside?.(); paintPanes(near, true); } });
++    // The frame: one beam of metal under every side, and a clamp at every corner
++    const R = o.ring || o.r, wide = 2 * Math.sin(Math.PI / n) * R;
++    if (o.frame) for (let i = 0; i < n; i++) {
++      const q = (i + 1) * TAU / n, inn = R * Math.cos(Math.PI / n), front = Math.sin(q + a) > 0, c = (i + 0.5) * TAU / n, fc = Math.sin(c + a) > 0;
++      slab(box(6, wide), Math.cos(q) * inn, Math.sin(q) * inn, q, -6, 0, 0.98, o.frame, { flat: true, z: front ? 91 : -2 });
++      slab(cut(9, 9, 2), Math.cos(c) * R, Math.sin(c) * R, c, -7, 3, 0.9, o.clamp || o.frame, { panel: 0.55, fill: o.lamp(i), z: fc ? 91.1 : -1.9 });
++    }
++    return at;
++  }
++  // Pieces of glass that fly apart. u: 0 to 1
++  function shards(o, u, colors) {
++    const { x, y, up } = pose;
++    bits.push({ z: 95, y: 0, draw: () => { for (let i = 0; i < o.count; i++) {
++      const t = i * 2.4 + rnd(i) * 0.6, far = (o.r + o.reach * u * (0.55 + 0.6 * rnd(i + 9))) * SCALE, z = Math.max(1, 8 + 34 * rnd(i + 4) * (1 + 1.2 * u) - 50 * u * u), px = x + Math.cos(t) * far, py = (y + Math.sin(t) * far) * TILT - up - z, r = (5 + 6 * rnd(i + 2)) * (1 - 0.4 * u), spin = i + u * 7;
++      const pts = [0, 2.2, 3.7].map((k, m) => [px + Math.cos(spin + k) * r * (m ? 0.8 : 1.3), py + Math.sin(spin + k) * r * 0.75]), before = g.globalAlpha;
++      if (o.glow) glow(px, py, r * 2.2, o.glow, 0.4);
++      g.globalAlpha = before * 0.9; poly(pts, colors[i % colors.length]); g.globalAlpha = before; line([...pts, pts[0]], "#ffffff", 0.9, 0.8);
++    } } });
++  }
++  const LEAD = { top: "#7a5a3a", side: "#3f2c1e" };
++  // Magma Glass: dark volcanic glass. k: how much it has taken; the cracks glow. Then it bursts (burst: 0 to 1)
++  function magmaGlass(e, k, burst) {
++    const own = { r: 55, high: 46, n: 8, rows: [0, 0.4, 0.74], rib: mix("#9a7468", "#7a3a24", k), frame: IRON, clamp: e.dark, lamp: () => mix("#5a1d10", HOT, burst == null ? k : 0), vein: "#ffd27a", crack: k,
++      pane: () => (burst == null ? [mix("#4a2a34", "#e0481c", k * 0.8), 0.34] : null) };
++    dome(own);
++    if (burst != null) shards({ ...own, count: 26, reach: 95, glow: "#ff7a3a" }, burst, ["#ff8a3a", "#ffcf7a", "#c23a18", "#4a2a34"]);
++  }
++  // Forge Glass: clear amber panes in a cage of brass. k: how much heat is stored; the rows fill with it from below
++  function forgeGlass(e, k) {
++    dome({ r: 55, high: 50, n: 6, rows: [0, 0.27, 0.52, 0.76], rib: "#ffd98a", frame: LEAD, clamp: { top: "#e0b060", side: "#8a5c24" }, lamp: (i) => (i < k * 6 ? "#fff3cf" : "#5a3a1c"),
++      pane: (j) => { const hot = Math.max(0, Math.min(1, k * 4 - j)); return [mix("#ffd9a0", "#ff7a1e", hot), 0.13 + 0.27 * hot]; } });
++  }
++  // Ice Glass: up to three layers. n: how many are left. chips: 0 to 1, the pieces of the one that just broke
++  function iceGlass(e, n, chips) {
++    const size = [49, 54, 59], hold = { frame: steel, clamp: FROSTY, lamp: (i) => (i % 3 < n ? "#ffffff" : "#33475c") };
++    if (!n) dome({ r: 59, high: 10, n: 8, rows: [0, 0.4], rib: "#fff", pane: () => null, ...hold });
++    for (let l = 0; l < n; l++) dome({ r: size[l], high: 38 + l * 6, n: 8, rows: [0, 0.42, 0.76], rib: l === n - 1 ? "#ffffff" : "#bfe6ff", ...(l === 0 && { ...hold, ring: 59 }),
++      pane: () => ["#bfe6ff", l === n - 1 ? 0.2 : 0.08] });
++    if (chips != null) shards({ r: size[n], count: 22, reach: 45 }, chips, ["#eaf8ff", "#bfe6ff", "#8fd3ff"]);
++  }
++  // Tidal Glass: a clear dome with water in it. k: how high it stands
++  function tidalGlass(e, k) {
++    const o = { r: 59, high: 52, n: 8, rows: [0, 0.42, 0.76], rib: "#d5f0ff", frame: steel, clamp: e.lit, lamp: (i) => (i < k * 8 ? "#eaf8ff" : "#1b3a5a"), pane: () => ["#cfeaf8", 0.1] };
++    const level = 0.78 * k; let at;
++    o.inside = () => { if (k < 0.02) return; // the water: its near side, then its surface, which moves a little
++      const wave = (q) => (calmMotion.matches ? 0 : Math.sin(time * 3 + q * 1.3) * 1.2), before = g.globalAlpha, ring = (f, w) => Array.from({ length: 8 }, (_, q) => { const p = at(q, f, 57); return [p[0], p[1] + (w ? wave(q) : 0)]; });
++      const low = ring(0), top = ring(level, 1), all = [...low, ...top], cx = pose.x, sorted = low.map((p, i) => [p, top[i], Math.sin(pose.a + (i + 0.5) * TAU / 8)]);
++      g.globalAlpha = before * 0.55;
++      for (let i = 0; i < 8; i++) { const p = sorted[i], q = sorted[(i + 1) % 8]; if (p[2] + q[2] > 0) poly([p[0], q[0], q[1], p[1]], i % 2 ? "#2f8fe0" : "#3a9cec"); }
++      g.globalAlpha = before * 0.34; poly(top, "#8fd3ff"); g.globalAlpha = before;
++      line([...top, top[0]], "#ffffff", 1.8, 0.9);
++    };
++    at = dome(o);
++  }
++
+   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
+   const hulls = [
+     (el, e, t, tip) => {
+@@ -462,6 +554,11 @@
+       deck(cut(52, el === 3 ? 44 : 42, 8), 14, 26, 28);
+       turret(-3, 34, 34, 14, 13);
+       barrel(28, 26, 17, 15, 11, tip, 0, 0, 5);
++      const w = pose.e;
++      if (w.draft === "magma") magmaGlass(e, w.k, w.burst);
++      if (w.draft === "forge") forgeGlass(e, w.k);
++      if (w.draft === "iceglass") iceGlass(e, w.k, w.chips);
++      if (w.draft === "tidal") tidalGlass(e, w.k);
+     },
+     (el, e, t, tip) => {
+       if (el === 0) { // Javelin: a large exhaust, two rings of heat on the barrel
