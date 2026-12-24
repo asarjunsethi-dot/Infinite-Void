@@ -189,6 +189,7 @@ Current version: see the top entry of `CHANGELOG.md`.
     **0.53.0, asked by the user**: levels of an Ascendant are shown as 150 and more (165, "and so on"), all skills stay visible in the tree, "ASCENDED" in bright white at its bottom, no arrows and no "Level 1 to 100". Only what is shown changed: `build.level`, `SKILL_AT` and the messages still count from 1.
     Every level that players read must go through `levelShown(level, ship)` (`ships.js`). My choices: the same numbers everywhere and not only in the tree; the two skills are stacked where the rows are narrower than 470 pixels (`slim` in `updateShipPage`), because eight names side by side do not fit there; "Ascension" stays as a plain word on the first page.
     **0.53.1, asked by the user** ("Make the skill tee like how the level 1-100 play out"): the second page has the same shape as the first: the class on top (`#shipRoot`), forks at 150 and 165, gold way, the rest dims while pointing. Any later level of the Ascendants must be a further fork of this kind, never a plain list.
+    **0.54.1, asked by the user**: Thermal Lock is shown by the enemy turning a little bluer (`LOCK_TINT`, `coldTints` in `tanks.js`), not on the health bar. Never put signs of a skill on health bars. Ordinary cold stays pale. A tank that is blue already changes less.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -528,6 +529,8 @@ Current version: see the top entry of `CHANGELOG.md`.
   The layout test had not seen the first page since 0.51.0 (at 150 the tree jumps to its end): set `treeJump = 0` before looking at the top.
 
 - 2026-12-24 (0.54.0): local mode, Chromium: as Arjun, with an older saved choice that had the tools off, all 104 names of the tree (four classes) picked by real clicks and by emulated taps; the switch turns the tools off; another name has none.
+
+- 2026-12-24 (0.54.1): the blue looked at on six colors, two Ascendants and full plain tanks, beside plain and chilled ones; both skill tests of Ember and Tide between two players again. Local mode, Chromium.
 
 ## Open items
 

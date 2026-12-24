@@ -133,8 +133,14 @@ function worthKeeping(key, tint) {
   return true;
 }
 
+const ICE_TINT = "#a0dcff", LOCK_TINT = "#2f86ff", HOT_TINT = "#ff5a1f", FLASH_TINT = "#ffffff";
+// Pale while slowed by cold (chill, or frost as far as it has come), and bluer as long as Thermal Lock halves the healing (passives.js)
+function coldTints(e, chill, frost) {
+  const lock = lockedNow(e) ? 0.4 * Math.min(1, (e.lockedUntil - time) * 2) : 0;
+  const cold = time < e.chillUntil || (!lock && time < e.dampUntil) ? chill : frost * frostOf(e);
+  return [[ICE_TINT, cold], [LOCK_TINT, lock]].filter(([, strength]) => strength > 0.02);
+}
 // Paints one half at (x, y), height z in the middle of it. paint(angle, shadow) does the work when there is no picture yet
-const ICE_TINT = "#a0dcff", HOT_TINT = "#ff5a1f", FLASH_TINT = "#ffffff";
 function paintHalf(key, x, y, z, angle, steps, far, up, paint, tints) {
   if (tankPictures.off) {
     ctx.save();
@@ -180,9 +186,7 @@ function paintBlock(p, colors) {
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012)), ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
   const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "|";
-  const tints = [];
-  const cold = time < p.chillUntil || time < p.dampUntil ? 0.4 : 0.35 * frostOf(p);
-  if (cold > 0.02) tints.push([ICE_TINT, cold]); // slowed by cold
+  const tints = coldTints(p, 0.4, 0.35);
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);
 

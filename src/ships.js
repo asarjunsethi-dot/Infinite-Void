@@ -455,9 +455,7 @@ const shipArt = (() => {
     if (e.halo) halo(e.ship, x, y);
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath(); ctx.ellipse(x + 6, Y(y) + 7, 31, 24 * TILT, 0, 0, TAU); ctx.fill();
-    tint = [];
-    const cold = time < e.chillUntil || time < e.dampUntil ? 0.45 : 0.4 * frostOf(e);
-    if (cold > 0.03) tint.push([ICE_TINT, cold]);
+    tint = coldTints(e, 0.45, 0.4);
     if (aflame(e)) tint.push([HOT_TINT, 0.25]);
     if (e.flash > 0.06) tint.push([FLASH_TINT, Math.min(1, e.flash) * 0.6]);
     paintShards(e, x, y - 6, 17, true);

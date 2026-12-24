@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.54.1 (2026-12-24)
+
+- **Thermal Lock**: whoever is locked turns bluer, for as long as their healing is halved. The clamps on the health bar are gone.
+
 ## 0.54.0 (2026-12-24)
 
 - **The name Arjun can pick everything in the skill tree at once**, whatever the level: every class, part, Ascendant and passive skill. The tester tools are now on by default for that name; the switch in the settings turns them off.

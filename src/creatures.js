@@ -54,8 +54,7 @@ function paintCreature(b) {
   if (!models.has(key)) models.set(key, creatures[b.model](paint, variant, loaded));
   const model = models.get(key);
   const winding = b.mood === 1 && b.model === "ram", lit = b.mood === 2 && b.model === "bomb";
-  const tints = [], cold = time < b.chillUntil || time < b.dampUntil ? 0.4 : 0.35 * frostOf(b);
-  if (cold > 0.02) tints.push([ICE_TINT, cold]);
+  const tints = coldTints(b, 0.4, 0.35);
   if (aflame(b)) tints.push([HOT_TINT, 0.2 * Math.min(1, (b.aflameUntil - time) * 2.5)]);
   // It shakes with a rising light while it winds up, and blinks while the fuse burns
   const since = time - (b.moodAt || 0), charge = winding ? Math.min(1, since / botKinds[b.k].wind) : 0;
