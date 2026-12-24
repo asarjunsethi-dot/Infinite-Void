@@ -104,7 +104,7 @@ function updateThumbs() {
       node.firstElementChild.style.transform = s ? `translate(${s.dx * STICK}px, ${s.dy * STICK}px)` : "";
     });
   }
-  set("flyPad", airReady(), (on) => { el("flyPad").hidden = !on; });
+  set("flyPad", airReady() && !input.help, (on) => { el("flyPad").hidden = !on; });
   setClass("aimStick", "fire", tiltOf(sticks.aim) > STICK_FIRE);
   for (const [id, on] of [["autoPad", input.auto], ["focusPad", input.steady]]) set(id, on, () => el(id).setAttribute("aria-pressed", on));
 }
@@ -122,8 +122,8 @@ function nearestTarget() {
   };
   return pick(foes(), openTo) || pick(shapes, standing);
 }
-// Long shields stop every shot between players, so those are no targets
-const openTo = (e) => !e.dead && canSee(e) && !(net.remotes.has(e.id) && (player.rookie || e.rookie));
+// Long shields stop every shot between players and nothing reaches a tank that flies, so those are no targets
+const openTo = (e) => !e.dead && canSee(e) && !aloft(e) && !(net.remotes.has(e.id) && (player.rookie || e.rookie));
 const toward = (e) => Math.atan2(e.y - player.y, e.x - player.x);
 const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 

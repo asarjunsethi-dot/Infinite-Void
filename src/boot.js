@@ -1,7 +1,7 @@
 // The loading screen. This file runs first, so the bar can follow the real work: each game file
 // that arrives, then the connection to the server.
 const boot = {
-  version: "0.60.2", // shown on the title screen; the same as the top entry of CHANGELOG.md
+  version: "0.60.3", // shown on the title screen; the same as the top entry of CHANGELOG.md
   files: 40, // script tags marked data-game in index.html
   arrived: 0,
   failed: false,
