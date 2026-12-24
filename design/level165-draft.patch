@@ -1,0 +1,104 @@
+--- src/ships.js
++++ src/ships.js
+@@ -343,6 +343,61 @@
+     for (const u of [19, 28]) { slab(cut(5, 20, 1.5), u - pose.back, 0, 0, 11.5, 25, 1, FROSTY, { panel: 0.62, fill: "#ffffff", z: guns(3) }); }
+   }
+ 
++  const GOLD = { top: "#ffd98a", side: "#c98a3c" };
++  // Bedrock: plates of stone on every side. k: 0 short and folded up while it moves, 1 let down to the floor and closed at the corners
++  function bedrockParts(e, k) {
++    const foot = 3 - 11 * k, head = 11 + 5 * k, out = 2 * k, seam = heated(GOLD, 0.6 * k, "#ffffff", "#e0a660"), behind = Math.sin(pose.a) < 0 ? 2.5 : 0.04;
++    both((m) => {
++      slab(cut(44 + 6 * k, 9, 3), 0, m * (37 + out), 0, foot, head, 0.94, e.lit, { panel: 0.7, fill: e.dark.top });
++      for (const u of [-14, 0, 14]) slab(cut(8, 11, 2), u, m * (37 + out), 0, head, head + 3, 0.9, seam, { on: 0.1 });
++      if (k > 0.05) for (const u of [33, -34]) { slab(cut(16, 16, 4), u, m * 34, 0, -8, 20 * k - 8, 0.88, e.dark); slab(cut(10, 10, 2), u, m * 34, 0, 20 * k - 8, 20 * k - 5, 0.86, seam, { on: 0.1 }); }
++    });
++    slab(cut(10, 38, 3), 36 + out, 0, 0, foot, 7 + 2 * k, 0.94, e.lit, { z: ahead() + 0.4 });
++    slab(cut(7, 22, 2), 36 + out, 0, 0, 7 + 2 * k, 9 + 2 * k, 0.9, seam, { z: ahead() + 0.45 });
++    slab(cut(10, 42, 3), -36 - out, 0, 0, foot, head, 0.94, e.lit, { panel: 0.7, fill: e.dark.top, z: behind });
++    for (const v of [-11, 11]) slab(cut(12, 8, 2), -36 - out, v, 0, head, head + 3, 0.9, seam, { z: behind + 0.03 });
++  }
++  // Aftershock: a drop hammer at the back: a block of stone between two rails. k: 0 lying on its anvil, 1 raised to strike again
++  function aftershockParts(e, k) {
++    const up = 15 * k, high = Math.sin(pose.a) < 0 ? 15 : 0.5, near = (v) => (v * Math.cos(pose.a) > 0 ? 0.05 : 0);
++    slab(cut(24, 54, 5), -38, 0, 0, -2, 7, 0.95, steel, { panel: 0.8, fill: e.dark.top, z: high - 0.1 });
++    for (const v of [-22, 22]) { slab(box(8, 7), -38, v, 0, 7, 40, 1, steel, { z: high + near(v) * 2 }); slab(box(10, 9), -38, v, 0, 40, 43, 1, GOLD, { z: high + near(v) * 2 + 0.01 }); }
++    slab(cut(21, 34, 4), -38, 0, 0, 7 + up, 23 + up, 0.94, e.lit, { z: high + 0.03 });
++    slab(cut(22, 35, 4), -38, 0, 0, 11 + up, 13.5 + up, 1, GOLD, { z: high + 0.035 });
++    slab(cut(15, 25, 3), -38, 0, 0, 23 + up, 26 + up, 0.9, e.bright, { z: high + 0.04 });
++    both((m) => { slab(cut(46, 8, 2), 0, m * 37, 0, 0, 7, 0.96, steel); for (const u of [14, 0, -14]) { slab(cut(9, 10, 2), u, m * 37, 0, 7, 11, 0.94, e.dark, { on: 0.1 }); slab(cut(7, 7, 2), u, m * 37, 0, 11, 13, 0.86, GOLD, { on: 0.2 }); } });
++    for (const u of [20, 28]) slab(cut(5, 18, 2), u - pose.back, 0, 0, 12, 24, 1, e.dark, { panel: 0.6, fill: GOLD.top, z: guns(3) });
++  }
++  // Slipstream: two turbines at the back and scoops that feed them. k: how fast it flies, 0 to 1
++  function slipParts(e, k, t) {
++    const high = Math.sin(pose.a) < 0 ? 15 : 0.5, lit = { top: mix("#3f6f72", "#c9fff2", k), side: mix("#24474a", "#5fd9c4", k) };
++    slab(cut(12, 46, 3), -31, 0, 0, 2, 9, 1, steel, { z: high - 0.1 });
++    both((m) => {
++      const z = high + (m * Math.cos(pose.a) > 0 ? 0.05 : 0);
++      slab(cut(30, 19, 5), -40, m * 15, 0, 5, 22, 0.96, e.lit, { z });
++      slab(cut(8, 21, 4), -33, m * 15, 0, 4, 24, 1, e.dark, { z: z + 0.01 });
++      slab(cut(17, 12, 3), -43, m * 15, 0, 22, 24, 0.95, lit, { z: z + 0.012 });
++      slab(cut(6, 15, 3), -56, m * 15, 0, 7, 19, 0.9, lit, { z: z + (Math.sin(pose.a) < 0 ? 0.02 : -0.01) });
++      slab(sided([[14, -6], [8, 7], [-13, 7], [-13, -6]], m), 0, m * 36, 0, 0, 13, 0.92, e.lit, { panel: 0.66, fill: HOLE });
++      slab(box(5, 13), 9, m * 36, 0, 13, 15, 1, lit, { on: 0.1 });
++    });
++  }
++  // Storm coil: two towers of three rings. n: how many of them are full. All three: arcs run between the towers
++  function coilParts(e, n, t) {
++    const high = Math.sin(pose.a) < 0 ? 15 : 0.5, full = { top: "#ffffff", side: "#6fe8d2" }, empty = { top: "#4f6e72", side: "#2c4448" };
++    slab(cut(17, 52, 4), -35, 0, 0, 0, 9, 0.96, steel, { panel: 0.8, fill: e.dark.top, z: high - 0.1 });
++    both((m) => {
++      const z = high + (m * Math.cos(pose.a) > 0 ? 0.05 : 0);
++      slab(eight(5), -35, m * 17, 0, 9, 41, 1, e.dark, { z });
++      for (let i = 0; i < 3; i++) slab(eight(10.5 - i), -35, m * 17, 0, 12 + i * 10, 18 + i * 10, 0.96, i < n ? full : empty, { panel: 0.6, fill: i < n ? "#c9fff2" : "#2c4448", z: z + 0.002 * (i + 1) });
++      slab(eight(4.5), -35, m * 17, 0, 41, 46, 0.7, n > 2 ? full : e.lit, { z: z + 0.01 });
++      slab(cut(32, 8, 2), 0, m * 37, 0, 1, 9, 1, steel);
++      for (let i = 0; i < 3; i++) slab(cut(8, 10, 2), 10 - i * 10, m * 37, 0, 9, 14, 0.92, i < n ? full : empty, { on: 0.1 });
++    });
++    const c = Math.cos(pose.a), s = Math.sin(pose.a), top = (v) => [pose.x + (-35 * c - v * s) * SCALE, (pose.y + (-35 * s + v * c) * SCALE) * TILT - pose.up - 45 * SCALE];
++    if (n > 2) bits.push({ z: high + 0.2, y: 0, draw: () => { const p = top(-17), q = top(17); glow(...p, 13, "#7fe8d2", 0.8); glow(...q, 13, "#7fe8d2", 0.8); arc(p, q, 1.5, Math.floor(t * 14), 1, 5); } });
++  }
++
+   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
+   const hulls = [
+     (el, e, t, tip) => {
+@@ -364,6 +419,11 @@
+       deck(cut(46, el === 2 ? 34 : 32, 6), 12, 23, 22);
+       turret(-2, 27, 27, 12, 12);
+       barrel(24, 26, 10, 14, 8, tip);
++      const w = pose.e;
++      if (w.draft === "bedrock") bedrockParts(e, w.k ?? 1);
++      if (w.draft === "aftershock") aftershockParts(e, w.k ?? 1);
++      if (w.draft === "slip") slipParts(e, w.k ?? 1, t);
++      if (w.draft === "coil") coilParts(e, w.k ?? 3, t);
+       if (hasSkill(pose.e, "cryo")) cryoParts(e, cryoFull(pose.e));
+       if (hasSkill(pose.e, "lock")) lockParts(e, 0.7 + 0.3 * (pose.e.jet || 0));
+       if (hasSkill(pose.e, "ashen")) ashenParts(e, Math.max(0, 1 - (time - (pose.e.ashAt ?? -9)) / 0.7));
+--- src/ascend.js
++++ src/ascend.js
+@@ -302,6 +302,7 @@
+ const riftSlabs = (s) => Math.floor((s.form.range - s.rift.first) / s.rift.apart) + 1;
+ function openRift(e, x, y, a, damage) {
+   rifts.push({ e, s: shipOf(e), x, y, dx: Math.cos(a), dy: Math.sin(a), at: time, damage, next: 0, done: new Set() });
++  if (e.draft === "aftershock") rifts.push({ e, s: shipOf(e), x, y, dx: Math.cos(a), dy: Math.sin(a), at: time + 0.75, damage: damage * 0.35, next: 0, done: new Set(), small: 0.62 });
+   e.castAt = time;
+   playSound("rift", ...(e === player ? [] : [x, y]));
+ }
+@@ -331,7 +332,7 @@
+     for (let i = 0; i < (f.shown || 0); i++) {
+       const u = time - slabTime(f, i), part = i / (count - 1), d = slabAt(f, i), side = i % 2 ? 1 : -1;
+       if (u < 0 || u > stay + 0.3) continue;
+-      const rise = Math.min(1, u * 10) * (1 + 0.18 * Math.max(0, 1 - u * 6)) * Math.min(1, (stay + 0.3 - u) * 4);
++      const rise = Math.min(1, u * 10) * (1 + 0.18 * Math.max(0, 1 - u * 6)) * Math.min(1, (stay + 0.3 - u) * 4) * (f.small || 1);
+       for (const [along, across, k] of [[0, side * -4, 0], [18, side * (15 + 8 * part), 1], [-17, side * -(16 + 9 * part), 2]]) {
+         const x = f.x + f.dx * (d + along) - f.dy * across, y = f.y + f.dy * (d + along) + f.dx * across;
+         if (nearCamera(x, y, 110)) items.push({ y, draw: () => shipArt.slab(x, y, i, part, k, rise, f.dx < 0) });
+@@ -347,7 +348,7 @@
+   const k = shipOf(e).bolt, dx = Math.cos(a), dy = Math.sin(a), far = target ? 0 : inTheWay(e, x, y, a, classOf(e).range, 0).far;
+   const tx = target ? target.x : x + dx * far, ty = target ? target.y : y + dy * far;
+   const tip = shipArt.tipOf(e);
+-  thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: q, seed: Math.random() * 7 });
++  thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: e.draft === "coil" ? q * 1.45 : q, seed: Math.random() * 7 });
+   e.castAt = time;
+   ring(tx, ty, "#d8fff6", 40 + 70 * q, 0.35);
+   sparks(tx, ty, 0, 0, "#b8fff0", 8);
