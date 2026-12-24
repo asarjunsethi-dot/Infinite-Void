@@ -1,96 +1,71 @@
 --- src/ships.js	2026-12-24 01:02:21.026456167 +0000
-+++ /tmp/claude-0/s/525379982634/scratchpad/design3/src/ships.js	2026-12-24 01:24:49.210697266 +0000
-@@ -407,6 +407,112 @@
++++ /tmp/claude-0/s/525379982634/scratchpad/design3/src/ships.js	2026-12-24 01:28:30.595699659 +0000
+@@ -407,6 +407,87 @@
      if (n > 2) bits.push({ z: high + 0.2, y: 0, draw: () => { const p = top(-17), q = top(17); glow(...p, 13, "#7fe8d2", 0.8); glow(...q, 13, "#7fe8d2", 0.8); arc(p, q, 1.5, calmMotion.matches ? 1 : Math.floor(time * 14), 1, 5); } });
    }
  
 +  // ---------- Domes of glass (level 165 of the Tanks) ----------
-+  // One round dome of glass on a ring that is bolted to the hull. The far half is painted before the tank and the near half after it.
-+  // o: r, high, color, edge, vein (the light in its cracks), k (0 new to 1 about to break), hit (where the cracks start: angle around the
-+  // tank, 0 is the front), burst (0 to 1 while its pieces fly), inside (painted within)
++  // One round dome of glass on a ring that is bolted to the hull. New glass is smooth. The more it has taken, the more of its thick plates
++  // have slid out of it and fallen off. Every other one (stays) float loose and light up: it is about to break, and then they fly away.
++  // o: r, high, color, edge, k (0 new to 1 about to break), burst (0 to 1 while its plates fly), inside (painted within)
 +  const clear = (h, alpha) => h + Math.round(255 * Math.min(1, alpha)).toString(16).padStart(2, "0");
 +  const DANGER = 0.7; // from here on it warns
++  const plates = []; // two rows of eight and a lid. from: how much the dome has taken when this plate slides out
++  for (let i = 0; i < 17; i++) { const row = i < 8 ? 0 : i < 16 ? 1 : 2; plates.push({ t: ((i % 8) + row * 0.5) * TAU / 8, w: TAU / 16, f0: [0.03, 0.62, 1.16][row], f1: [0.62, 1.16, Math.PI / 2][row], lid: row === 2, stays: row < 2 && i % 2 === row, from: row < 2 && i % 2 === row ? 0.6 : 0.05 + 0.05 * [1, 12, 5, 8, 3, 14, 7, 10, 16].indexOf(i) }); }
 +  function dome(o) {
-+    const { x, a, up } = pose, R = o.r * SCALE, H = o.high * SCALE, k = o.k, foot = -1 * SCALE, still = calmMotion.matches;
-+    const late = Math.max(0, (k - DANGER) / (1 - DANGER)), beat = late ? 0.5 + 0.5 * Math.sin((still ? 0 : time) * (9 + 13 * late)) : 0; // the pulse grows faster and faster
-+    const cx = x + (still ? 0 : late * 0.9 * Math.sin(time * 71)), cy = pose.y * TILT - up - foot, tall = Math.hypot(TILT * R, H), gone = o.burst != null;
-+    // A point of the glass: n is a direction from the middle of the dome
++    const { x, a, up } = pose, R = o.r * SCALE, H = o.high * SCALE, k = o.k, foot = -1 * SCALE, still = calmMotion.matches, u = o.burst ?? 0;
++    const late = Math.max(0, (k - DANGER) / (1 - DANGER)), beat = late && !still ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
++    const cx = x, cy = pose.y * TILT - up - foot, tall = Math.hypot(TILT * R, H), gone = o.burst != null;
 +    const at = (n, f = 1) => [cx + n[0] * R * f, cy + n[1] * R * TILT * f - n[2] * H * f], seen = (n) => H * n[1] + TILT * R * n[2] > 0;
-+    const shape = () => { g.beginPath(); g.ellipse(cx, cy, R, tall, 0, Math.PI, TAU); g.ellipse(cx, cy, R, R * TILT, 0, 0, Math.PI); g.closePath(); };
-+    const color = mix(o.color, "#ffffff", 0.3 * beat), edge = mix(o.edge, o.vein, 0.8 * beat);
++    const shape = () => { g.ellipse(cx, cy, R, tall, 0, Math.PI, TAU); g.ellipse(cx, cy, R, R * TILT, 0, 0, Math.PI); g.closePath(); };
 +    const ring = (from, to) => { // the ring of metal: its side, its top, a bright line
 +      for (const [dy, w, c] of [[5, 5, o.metal.side], [2.5, 5, o.metal.side], [0, 4.6, o.metal.top]]) { g.strokeStyle = dyed(c); g.lineWidth = w; g.lineCap = "butt"; g.beginPath(); g.ellipse(cx, cy + dy, R + 1, (R + 1) * TILT, 0, from, to); g.stroke(); }
 +      g.strokeStyle = mix(dyed(o.metal.top), "#ffffff", 0.55); g.lineWidth = 0.9; g.beginPath(); g.ellipse(cx, cy - 1.6, R + 1, (R + 1) * TILT, 0, from, to); g.stroke();
 +    };
-+    const lamps = (front) => { for (let i = 0; i < 6; i++) { // they blink red on every dome that is about to break
-+      const t = a + (i + 0.5) * TAU / 6; if (Math.sin(t) > 0 !== front) continue;
-+      const u = Math.cos(t) * (o.r + 1.5), v = Math.sin(t) * (o.r + 1.5), px = cx + u * SCALE, py = cy + v * SCALE * TILT, red = late > 0 && beat > 0.45;
-+      if (red) glow(px, py - 3, 9, "#ff3b3b", 0.9);
-+      solid(eight(4.4), px, py / TILT, t, -2.5, 3, 0.9, o.metal, { flat: true }); dot(px, py - 3, 2, red ? "#ff5a5a" : gone ? "#22252d" : o.vein);
-+    } };
++    const dir = (t, f) => [Math.cos(t) * Math.cos(f), Math.sin(t) * Math.cos(f), Math.sin(f)];
++    // The outline of a plate. gap: how much smaller than its place it is
++    const outline = (q, gap) => { const p = [], w = q.w * (1 - gap), m = (q.f1 - q.f0) * gap * 0.5, lo = q.f0 + m, hi = q.f1 - m, t = q.t + a;
++      if (q.lid) { for (let i = 0; i < 16; i++) p.push(dir(t + i * TAU / 16, lo)); return p; }
++      for (let i = 0; i <= 4; i++) p.push(dir(t - w + w * i / 2, lo)); for (let i = 4; i >= 0; i--) p.push(dir(t - w + w * i / 2, hi)); return p; };
++    const list = plates.map((q) => { const n = q.lid ? [0, 0, 1] : dir(q.t + a, (q.f0 + q.f1) / 2), v = Math.max(0, Math.min(1, (k - q.from) / 0.1)); return { q, n, front: seen(n), out: gone ? 1 : v * v * (3 - 2 * v), off: q.stays ? 0 : gone ? 1 : Math.max(0, Math.min(1, (k - q.from - 0.16) / 0.12)) }; });
++    const plate = ({ q, n, out, off }) => {
++      const u = Math.max(off, o.burst ?? 0); if (u >= 1) return; // falling off looks like flying away, only closer
++      const lift = 0.07 * out + 0.05 * late * out * (1 + beat) + u * (gone && q.stays ? o.reach / o.r : 0.45) * 0.9, before = g.globalAlpha, c = at(n), d = at(n, 1 + lift), fall = 34 * u * u;
++      const turn = u * 2.4 * (q.from > 0.36 ? 1 : -1), small = 1 - 0.35 * u, cos = Math.cos(turn) * small, sin = Math.sin(turn) * small;
++      const top = outline(q, 0.14).map((v) => { const e = at(v), X = e[0] - c[0], Y = e[1] - c[1]; return [d[0] + X * cos - Y * sin, d[1] + X * sin + Y * cos + fall]; });
++      // Light comes from the upper left, as on every block
++      const light = 0.5 - 0.42 * n[0] - 0.2 * n[1] + 0.25 * n[2], face = mix(mix(o.color, "#0d1018", 0.3 * Math.max(0, 0.6 - light)), "#ffffff", Math.max(0, light - 0.45) * 0.35 + 0.28 * late * beat);
++      g.globalAlpha = before * (1 - u * u) * out;
++      // Only the thickness below the plate, so that one can see through it
++      for (let i = 0; i < top.length; i++) { const A = top[i], B = top[(i + 1) % top.length]; if (B[0] < A[0]) poly([A, B, [B[0], B[1] + 3.2], [A[0], A[1] + 3.2]], mix(o.color, "#0d1018", 0.45)); }
++      g.globalAlpha *= 0.5 + 0.3 * late * beat; poly(top, face); g.globalAlpha = before * (1 - u * u) * out;
++      line([...top, top[0]], o.edge, 1.1, 0.95); g.globalAlpha = before;
++    };
 +    bits.push({ z: -3, y: 0, draw: () => {
-+      ring(Math.PI, TAU); lamps(false);
-+      if (gone) return;
-+      const before = g.globalAlpha; shape(); g.globalAlpha = before * 0.2 * (o.thin ?? 1); g.fillStyle = dyed(color); g.fill(); g.globalAlpha = before;
++      ring(Math.PI - 0.03, TAU + 0.03);
++      const before = g.globalAlpha;
++      if (!gone) { g.beginPath(); shape(); g.globalAlpha = before * 0.2 * (o.thin ?? 1) * (1 - late); g.fillStyle = dyed(o.color); g.fill(); g.globalAlpha = before; }
++      for (const p of list) if (!p.front && p.out > 0) plate(p);
 +    } });
 +    bits.push({ z: 90, y: 0, draw: () => {
-+      const before = g.globalAlpha, thin = o.thin ?? 1;
++      const before = g.globalAlpha, thin = o.thin ?? 1, whole = list.filter((p) => p.out === 0).length / list.length;
 +      if (!gone) {
 +        o.inside?.(cx, cy, R * 0.96, H * 0.96);
-+        // Clear in the middle and full of color at the edge, as thick glass is
++        // The smooth glass that is left: open where a plate has slid out
++        const open = list.filter((p) => p.front && p.out > 0).map((p) => outline(p.q, 0).map((v) => at(v)));
++        g.save(); g.beginPath(); g.rect(cx - 2 * R, cy - 3 * R, 4 * R, 5 * R); for (const h of open) { h.forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); } g.clip("evenodd");
 +        const l = g.createRadialGradient(cx - R * 0.14, cy - H * 0.42, R * 0.18, cx, cy - H * 0.18, R * 1.2);
-+        l.addColorStop(0, clear(color, 0.1 * thin + 0.18 * beat)); l.addColorStop(0.6, clear(color, 0.26 * thin + 0.14 * beat)); l.addColorStop(0.95, clear(color, 0.72 * thin)); l.addColorStop(1, clear(edge, 0.85));
-+        shape(); g.fillStyle = l; g.fill();
-+        g.strokeStyle = edge; g.lineWidth = 1.5 + beat; g.globalAlpha = before * 0.95; g.stroke();
-+        // The window that mirrors in it: a curved patch at the upper left, a small one beside it, and light that leaves at the lower right
-+        const patch = (t0, t1, f0, f1, alpha) => { const p = []; const q = (t, f) => p.push(at([Math.cos(t) * Math.cos(f), Math.sin(t) * Math.cos(f), Math.sin(f)], 0.97)); for (let i = 0; i <= 8; i++) q(t0 + (t1 - t0) * i / 8, f0); for (let i = 8; i >= 0; i--) q(t0 + (t1 - t0) * i / 8, f1); g.globalAlpha = before * alpha; poly(p, "#ffffff"); };
-+        patch(2.5, 3.55, 0.62, 1.02, 0.5); patch(2.05, 2.36, 0.66, 0.98, 0.42); patch(0.35, 1.25, 0.1, 0.2, 0.3);
-+        g.globalAlpha = before;
-+        if (k > 0.05) cracks(o, k, at, seen, late, beat, a);
++        l.addColorStop(0, clear(o.color, 0.1 * thin)); l.addColorStop(0.6, clear(o.color, 0.26 * thin)); l.addColorStop(0.95, clear(o.color, 0.72 * thin)); l.addColorStop(1, clear(o.edge, 0.85));
++        if (whole > 0) {
++          g.beginPath(); shape(); g.fillStyle = l; g.fill(); g.strokeStyle = o.edge; g.lineWidth = 1.5; g.globalAlpha = before * 0.95 * Math.min(1, whole * 1.6); g.stroke();
++          const patch = (t0, t1, f0, f1, alpha) => { const p = [], q = (t, f) => p.push(at(dir(t, f), 0.97)); for (let i = 0; i <= 8; i++) q(t0 + (t1 - t0) * i / 8, f0); for (let i = 8; i >= 0; i--) q(t0 + (t1 - t0) * i / 8, f1); g.globalAlpha = before * alpha; poly(p, "#ffffff"); };
++          patch(2.5, 3.55, 0.62, 1.02, 0.5); patch(2.05, 2.36, 0.66, 0.98, 0.42); patch(0.35, 1.25, 0.1, 0.2, 0.3);
++        }
++        g.restore(); g.globalAlpha = before;
 +      }
-+      ring(0, Math.PI); lamps(true);
-+      if (gone) pieces(o, o.burst, at, a);
++      ring(0, Math.PI);
++      for (const p of list.filter((p) => p.front && p.out > 0).sort((A, B) => at(A.n)[1] - at(B.n)[1])) plate(p);
 +    } });
-+  }
-+  // Cracks run over the glass from the place of the hit. The longer they are, the more branches they have and the more light leaks out
-+  function cracks(o, k, at, seen, late, beat, a) {
-+    const paths = [], start = (th, f, size, seed) => {
-+      const c = [Math.cos(th) * Math.cos(f), Math.sin(th) * Math.cos(f), Math.sin(f)], e = [-Math.sin(th), Math.cos(th), 0], n = [c[1] * e[2] - c[2] * e[1], c[2] * e[0] - c[0] * e[2], c[0] * e[1] - c[1] * e[0]];
-+      const on = (d, b) => c.map((v, i) => v * Math.cos(d) + (e[i] * Math.cos(b) + n[i] * Math.sin(b)) * Math.sin(d));
-+      // Straight rays with small kinks, joined by short pieces: a web, as in glass that was struck
-+      const N = 9, len = Array.from({ length: N }, (_, i) => size * (0.62 + 0.5 * rnd(seed + i * 5))), way = Array.from({ length: N }, (_, i) => (i + 0.6 * rnd(seed + i)) * TAU / N);
-+      const spot = (i, d) => on(d, way[i] + (rnd(seed + i * 9 + Math.round(d * 6)) - 0.5) * 0.3), shown = (v) => v[2] > 0.015 && seen(v);
-+      const put = (list, w) => { let q = []; for (const v of [...list, null]) { if (v && shown(v)) q.push(at(v)); else { if (q.length > 1) paths.push([q, w]); q = []; } } };
-+      for (let i = 0; i < N; i++) {
-+        const l = [on(0.02, way[i])]; for (let d = 0.17; d < len[i]; d += 0.17) l.push(spot(i, d)); l.push(spot(i, len[i])); put(l, 1.15);
-+        const m = (i + 1) % N; for (let r = 0; r < 6; r++) { const d = [0.13, 0.3, 0.5, 0.74, 1, 1.3][r]; if (d < len[i] * 0.94 && d < len[m] * 0.94 && rnd(seed + i * 11 + r * 23) < 0.72) put([spot(i, d), on(d * 0.95, (way[i] + (m ? way[m] : way[0] + TAU)) / 2), spot(m, d)], 0.7); }
-+      }
-+      return on;
-+    };
-+    const base = a + (o.hit ?? 0.5), first = start(base, 0.62, 0.12 + 1.1 * k, 3);
-+    if (k > 0.45) start(base + 1.5, 0.45, 1.2 * (k - 0.35), 41);
-+    if (k > 0.62) start(base - 1.7, 0.5, 1.3 * (k - 0.5), 77);
-+    const before = g.globalAlpha;
-+    if (late) { const p = at(first(0, 0)); glow(p[0], p[1], 24 + 14 * beat, o.vein, 0.35 + 0.4 * beat); }
-+    for (const [p, w] of paths) { line(p.map(([u, v]) => [u + 0.7, v + 0.9]), "#10121a", w * 1.5, 0.45); if (k > 0.4) line(p, o.vein, w * (1.8 + 1.2 * late + 1.8 * beat), 0.2 + 0.25 * late + 0.2 * beat); line(p, mix(o.vein, "#ffffff", 0.75), w * (0.8 + 0.25 * late), 0.95); }
-+    if (late) { // holes, where pieces have already fallen out, and those pieces beside them
-+      for (let i = 0; i < 2 + 4 * late; i++) {
-+        const d = 0.12 + 0.42 * rnd(i * 3 + 5), b = i * 2.3, n = first(d, b); if (!seen(n) || n[2] < 0.05) continue;
-+        const pts = [0, 1.3, 2.7, 4.4].map((q, m) => at(first(d + Math.cos(q) * 0.1 * (0.7 + 0.6 * rnd(i + m)), b + Math.sin(q) * 0.1 / Math.max(0.2, d))));
-+        g.globalAlpha = before * 0.6; poly(pts, "#15171e"); g.globalAlpha = before; line([...pts, pts[0]], mix(o.vein, "#ffffff", 0.6), 1, 1);
-+        const t = calmMotion.matches ? 0.4 : (time * 1.1 + rnd(i)) % 1, p = at(n, 1.03 + 0.35 * t), r = 2.6 * (1 - 0.5 * t); g.globalAlpha = before * (1 - t); poly([[p[0], p[1] - r + 14 * t * t], [p[0] + r, p[1] + r * 0.7 + 14 * t * t], [p[0] - r * 0.8, p[1] + r * 0.6 + 14 * t * t]], o.edge); g.globalAlpha = before;
-+      }
-+    }
-+  }
-+  // It breaks: curved pieces fly outward and fall
-+  function pieces(o, u, at, a) {
-+    const before = g.globalAlpha;
-+    for (let i = 0; i < 34; i++) {
-+      const t = i * 2.4 + rnd(i) * 0.5, f = 0.15 + 1.1 * rnd(i + 4), n = [Math.cos(t) * Math.cos(f), Math.sin(t) * Math.cos(f), Math.sin(f)], p = at(n, 1 + (o.reach / o.r) * u * (0.5 + 0.7 * rnd(i + 9))), r = (4 + 5.5 * rnd(i + 2)) * (1 - 0.45 * u), spin = i + u * 6, y = p[1] + 34 * u * u * n[2];
-+      const pts = [0, 1.7, 2.6, 4.3].map((q, m) => [p[0] + Math.cos(spin + q) * r * (m % 2 ? 0.7 : 1.25), y + Math.sin(spin + q) * r * 0.75]);
-+      if (o.hot) glow(p[0], y, r * 2, o.vein, 0.45 * (1 - u));
-+      g.globalAlpha = before * (1 - u * u); poly(pts, [o.color, o.edge, o.vein][i % 3]); line([...pts, pts[0]], "#ffffff", 0.9, 0.85); g.globalAlpha = before;
-+    }
 +  }
 +  const BRASS = { top: "#e0b060", side: "#7a5222" };
 +  // Every dome has a color of its own: dark red, gold, white and deep blue
@@ -113,7 +88,7 @@
    // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
    const hulls = [
      (el, e, t, tip) => {
-@@ -462,6 +568,11 @@
+@@ -462,6 +543,11 @@
        deck(cut(52, el === 3 ? 44 : 42, 8), 14, 26, 28);
        turret(-3, 34, 34, 14, 13);
        barrel(28, 26, 17, 15, 11, tip, 0, 0, 5);
