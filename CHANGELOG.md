@@ -2,6 +2,12 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.3 (2026-12-24)
+
+- Phones: a tap, Auto and the aim help no longer pick an enemy that flies, because nothing can hit it. They take the next one instead.
+- Two players exactly on top of each other, for example after a landing, are pushed apart. Before, both were pushed the same way and stayed stuck for a moment.
+- Space does not start a flight while the skill tree is open, and the Fly button is gone while it is.
+
 ## 0.60.2 (2026-12-24)
 
 - **Rolling Boulders** float around the tank, turning slowly. Only to attack they drop to the floor, land with dust and roll into the enemy; on the way back they rise again. Damage, reach and pace are the same.

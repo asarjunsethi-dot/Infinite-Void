@@ -89,7 +89,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
 | `design/ascension.html` | Designs of the planned Ascension, a page of its own. Not part of the game |
-| `design/gifts.png` | Pictures of the four gifts of level 180, taken in the game |
+| `design/gifts.png` | Pictures of the four gifts of level 180, taken in the game (0.60.0: the boulders still lie on the floor) |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -221,6 +221,7 @@ Current version: see the top entry of `CHANGELOG.md`.
     **0.60.1, asked by the user**: boulders "rotate around the tank", a longer flight, and "make sure the drones attack npcs and other players not help mine xp": never shapes. My reading: calm bots too (the only automatic parts that do), and only the drones of the Ascendants, because the user once asked that turret and drones
     of plain tanks work on shapes alone (0.28.0). My choices: 2.5 seconds (1 before), and that they rest after 30 seconds without a hand on the controls.
     **0.60.2, asked by the user**: boulders "float around, only coming down to attack" (`up` and `fall` of a boulder, `high` in `GIFT_LOOK`). Only the picture knows the height: when and whom they hit did not change.
+    0.60.3: anything that picks a target by itself must leave out who flies (`openTo` in `mobile.js` did not), and no key of a fight works while the tree is open.
     Rules: `evo` of a ship is [skill, 0]; `giftOf` gives the gift, `skillOf` only the skill of level 15. Ask `aloft(e)` in every new attack, collision or push. Flying is told by its owner (`fy`) and believed only every 13.5 seconds; `flewAt` is never reset on purpose, or a new life would be a way around it. Launches are told once ("drone"), the victim's game takes the damage.
     A Standing Stone stops stars and boulders on their way out, never on the way home.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
@@ -354,7 +355,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   blur the arena. All of it hangs on the variables at the top of `style.css` (`--pane`, `--rim`, `--frost`, `--veil`). Gold only marks what is chosen or on, never a button.
   Letters are heavier on phones. Seen and declined: Paper (white screens) and Edge (everything at the left).
 - Blur is expensive over the whole screen: `.noFrost` on the body replaces it with darker panes (`applyFrost`, `watchFrost` in `game.js`). Never blur something that is always on the screen in a fight.
-- The order of `actions` in `input.js` is the order in the controls: ten for a fight, then eight for growing.
+- The order of `actions` in `input.js` is the order in the controls: eleven for a fight, then eight for growing.
 
 - 0.42.0 (the user asked to find vulnerabilities and protect the website): every message goes through `receive` (checks who and how often) and then `take` in `net.js`.
   Rules for any new message or field: numbers through `within`, places in a list through `inList` (never `list[d.x] ? `, because "length" passes that), attacks through `allowed`
@@ -600,6 +601,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-24 (0.60.1): stars and boulders next to shapes only: no launch in 10 seconds; a calm bot between shapes: every hit on the bot, the same at 20, 60 and 240 frames; none when left alone; circles of 47 and 50 units; a flight of 2.5 seconds and 1260 units at all three rates, the next after 15.0. Two players in local mode and the real server (test channel, two browsers, with the headers): all four gifts.
   0.60.2: one attack looked at frame by frame (on the floor after 0.14 seconds), the same hits as before at three rates, two players in local mode, the tree at 320x568 by touch.
   Three players fighting for 48 seconds, all 64 names of the second page by mouse and emulated touch. Chromium only, no real phone or Safari.
+
+- 2026-12-24 (0.60.3): the three fixes shown broken before and right after, two players in local mode. All 32 skills with their gifts hurt a second player and both agree on health; 50 seconds of random keys and clicks and of random taps (33 random builds each): no errors, no broken numbers.
+  Three players fighting for 48 seconds with bots. Not repeated on the real server, because no message changed. Chromium only, no real phone or Safari.
 
 ## Open items
 

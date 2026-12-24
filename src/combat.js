@@ -36,12 +36,12 @@ function resolveCollisions() {
   touching.clear();
   if (player.dead || aloft(player)) return; // flying over everybody
   for (const b of solidBodies()) {
-    const min = player.radius + (b.radius || combat.radius);
+    let min = player.radius + (b.radius || combat.radius);
     let dx = player.x - b.x, dy = player.y - b.y;
     let d = Math.hypot(dx, dy);
     if (d < min + 3) touching.add(b);
     if (d >= min) continue;
-    if (d < 0.001) { dx = 1; dy = 0; d = 1; }
+    if (d < 0.001) { dx = net.id < b.id ? -1 : 1; dy = 0; d = 1; min += 1; } // exactly on top of each other: each of two players takes another side
     const nx = dx / d, ny = dy / d;
     player.x += nx * (min - d);
     player.y += ny * (min - d);

@@ -151,7 +151,7 @@ function updateAir() {
   if (player.air === 1 && before < 1) { playSound("dock"); sendStateNow(); }
 }
 function flyNow() {
-  if (!airReady() || heldNow(player)) return;
+  if (!airReady() || heldNow(player) || input.help) return; // nor by accident behind the open skill tree
   const steer = Math.hypot(input.x, input.y), a = steer ? Math.atan2(input.y, input.x) : player.angle;
   player.flyX = Math.cos(a); player.flyY = Math.sin(a);
   if (time < player.shieldUntil) player.shieldUntil = 0;
