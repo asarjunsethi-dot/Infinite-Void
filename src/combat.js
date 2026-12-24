@@ -384,7 +384,6 @@ function drawHealthBar(e, drop = BAR_DROP) {
   if (a < 0.02) return;
   ctx.globalAlpha = a;
   paintBar(e.x - 20, Y(e.y + drop), 40, textSize(4, 3), e, "#ff6b6b");
-  if (lockedNow(e)) for (const u of [-24, 19]) { ctx.fillStyle = "#8fcdf5"; ctx.fillRect(e.x + u, Y(e.y + drop) - 3, 5, 10); ctx.fillStyle = "#ffffff"; ctx.fillRect(e.x + u, Y(e.y + drop) - 3, 5, 3); }
   ctx.globalAlpha = 1;
 }
 
