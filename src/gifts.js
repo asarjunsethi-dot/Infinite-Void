@@ -2,7 +2,7 @@
 // themselves (growUp in evolve.js). Their numbers are in skillList (ships.js); here is what they do, their messages and how they look.
 //   stars (Fire Stars)            two throwing stars circle the tank, fly at the nearest enemy, burn it and come back
 //   orb (Healing Orb)             a ball of water above the tank pours itself out over it and heals, then fills again
-//   rollers (Rolling Boulders)    two rocks roll beside the tank, roll into the nearest enemy and come back
+//   rollers (Rolling Boulders)    two rocks roll around the tank, roll into the nearest enemy and come back
 //   wings (Flight Tank)           attacks fill a floating tank of glass; full, it hangs on to the back, and one press lets you fly
 //
 // Stars and boulders work like drones (evolve.js): the owner says when one leaves ("drone" message: which one, at whom, how strong), every game moves
@@ -16,23 +16,25 @@ const giftOf = (e) => (e.ship == null || !e.evo || e.evo.length < 2 ? null : shi
 function freshGift(e) { e.minions = null; e.orb = e.orbShown = 1; e.pour = false; e.air = e.dock = e.flyUntil = e.stock = 0; }
 freshGift(player);
 
-const GIFT_LOOK = { stars: { r: 13, z: 17 }, rollers: { r: 16.5, z: 9 } };
+const GIFT_LOOK = { stars: { r: 13, z: 17, turn: 1.7, away: 47 }, rollers: { r: 16.5, z: 9, turn: -1.25, away: 50 } }; // turn: radians per second around the tank, away: units from its middle
 
 // ---------- Stars and boulders ----------
-// Where one of them is while it has nothing to do. Stars circle, boulders lie to both sides
-function minionHome(e, id, i, angle = e.angle || 0) {
-  if (id === "stars") { const a = (calmMotion.matches ? 0.5 : time * 1.7) + i * Math.PI; return [e.x + Math.cos(a) * 47, e.y + Math.sin(a) * 47]; }
-  const m = i ? -1 : 1, c = Math.cos(angle), s = Math.sin(angle);
-  return [e.x - c * 10 - s * 49 * m, e.y - s * 10 + c * 49 * m];
+// Where one of them is while it has nothing to do: both circle the tank, the heavy boulders slower and the other way round
+function minionHome(e, id, i) {
+  const { turn, away } = GIFT_LOOK[id], a = (calmMotion.matches ? 0.5 : time * turn) + i * Math.PI;
+  return [e.x + Math.cos(a) * away, e.y + Math.sin(a) * away];
 }
-// The nearest enemy, as the user asked for: not the one you aim at first, as other automatic parts do. Then the nearest shape, unless you are away
+// The nearest player or bot, as the user asked for: not the one you aim at first, as other automatic parts do, calm bots too, and never a shape.
+// They rest while nobody has a hand on the controls, or a tank left alone would hunt bots for levels
 function nearestPrey(range) {
-  const pick = (list, fits) => list.reduce((best, t) => {
-    if (!fits(t)) return best;
+  if (time - own.awakeAt > IDLE) return null;
+  let prey = null;
+  for (const t of foes()) {
+    if (!(fairGame(t) || (t.npc && !t.dead && !t.hidden && !t.shield)) || aloft(t)) continue;
     const d = Math.hypot(t.x - player.x, t.y - player.y) - (t.radius || combat.radius);
-    return d < range && d < (best?.d ?? Infinity) && inSight(player.x, player.y, t) ? { t, d } : best;
-  }, null)?.t;
-  return pick(foes(), (r) => (fairGame(r) || provoked(r)) && !aloft(r)) || (time - own.awakeAt > IDLE ? null : pick(shapes, standing));
+    if (d < range && inSight(player.x, player.y, t)) { range = d; prey = t; }
+  }
+  return prey;
 }
 function sendMinion(e, d, target, damage) {
   Object.assign(d, { target, damage, age: 0, back: false });
@@ -43,7 +45,7 @@ function receiveMinion(r, m) {
   const id = giftOf(r), k = skillList[id]?.minion, d = k && inList(r.minions || [], m.i) && r.minions[m.i];
   if (!d || !allowed(r.id, "gift", ...inBunches(2 / k.wait))) return;
   const target = targetOf(m.t);
-  if (target && Math.hypot(target.x - r.x, target.y - r.y) < k.range + 250) sendMinion(r, d, target, limited(m.m, k.damage, k.damage * mostGain("damage")));
+  if (target && !target.kind && Math.hypot(target.x - r.x, target.y - r.y) < k.range + 250) sendMinion(r, d, target, limited(m.m, k.damage, k.damage * mostGain("damage")));
 }
 function minionHits(e, id, d, dx, dy) {
   const k = skillList[id].minion, t = d.target;
@@ -67,7 +69,7 @@ function updateMinions(e, id, dt) {
     const t = d.target;
     if (t) {
       d.age += dt;
-      if (t.dead || (t.kind && !standing(t)) || aloft(t) || d.age > k.life) { d.target = null; d.back = true; }
+      if (t.dead || aloft(t) || d.age > k.life) { d.target = null; d.back = true; }
       else {
         const dx = t.x - d.x, dy = t.y - d.y, far = Math.hypot(dx, dy) || 1, step = Math.min(far, k.speed * dt), reach = (t.radius || combat.radius) + GIFT_LOOK[id].r * 0.8;
         // A Standing Stone stops them; on the way home they pass, as blades do
@@ -162,7 +164,7 @@ function flightWay() {
 // How high above its usual place a tank is: quickly up, and down again at the end
 function giftLift(e) {
   if (!aloft(e)) return 0;
-  const { time: long, high } = skillList.wings.flight, u = within((time - e.flewAt) / long, 0, 1), rise = Math.min(1, u / 0.25, (1 - u) / 0.25);
+  const { time: long, high } = skillList.wings.flight, t = within(time - e.flewAt, 0, long), rise = Math.min(1, t / 0.25, (long - t) / 0.25);
   return high * rise * (2 - rise);
 }
 
@@ -273,7 +275,7 @@ const giftArt = (() => {
     if (!id) return list;
     const beat = model ? time % 6 : 0;
     if (id === "stars" || id === "rollers") {
-      const all = model ? [0, 1].map((i) => { const [hx, hy] = minionHome(e, id, i); return { i, x: hx, y: hy, dx: Math.cos(e.angle || 0), dy: Math.sin(e.angle || 0), roll: calmMotion.matches ? 0.4 : time * 1.6 }; }) : e.minions || [];
+      const all = model ? [0, 1].map((i) => { const [hx, hy] = minionHome(e, id, i); return { i, x: hx, y: hy, dx: (hy - e.y) / GIFT_LOOK[id].away, dy: (e.x - hx) / GIFT_LOOK[id].away, roll: calmMotion.matches ? 0.4 : time * 3.8 }; }) : e.minions || [];
       for (const d of all) if (model || nearCamera(d.x, d.y, 50)) list.push({ y: d.y, draw: () => (id === "stars" ? star(d.x, d.y, (calmMotion.matches ? 0 : time * (d.target ? 22 : d.back ? 14 : 5)) + d.i, d.target || d.back) : boulder(d, d.x, d.y)) });
     }
     if (id === "orb") {

@@ -159,6 +159,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.60.1", "Boulders circle the tank, flights last 2.5 seconds, stars and boulders hunt only players and bots"],
   ["0.60", "Fire Stars, Healing Orb, Rolling Boulders and Flight Tank at level 180"],
   ["0.59", "Scorcher, Breaker, Crusher and Squall pick a skill at level 165"],
   ["0.58.1", "Smoother on phones, and other players move more evenly"],

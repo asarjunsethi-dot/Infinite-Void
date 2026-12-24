@@ -2,6 +2,12 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.1 (2026-12-24)
+
+- **Rolling Boulders** circle the tank and roll as they go, instead of lying to both sides of it.
+- **Flight Tank**: a flight lasts 2.5 seconds instead of 1, about 1260 units, a whole screen. Still 15 seconds from one flight to the next.
+- **Fire Stars** and **Rolling Boulders** attack only other players and bots, also bots that are still calm. They never touch shapes, so they no longer gather experience from them.
+
 ## 0.60.0 (2026-12-24)
 
 - The next stage of the Ascendants, at level 180. Every element gives one gift to all four of its tanks. It arrives by itself, like the elements of the plain tanks grow:

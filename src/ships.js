@@ -140,11 +140,11 @@ Object.assign(skillList, {
   orb: { name: "Healing Orb", line: "A ball of water pours out over you when you are hurt and heals a fifth of your health", cost: "Fills again in 10 seconds",
     ball: { holds: 0.2, pours: 3, fills: 10 } },
   // push: units it throws
-  rollers: { name: "Rolling Boulders", line: "Two boulders roll into the nearest enemy and knock it back", cost: "They wait while you hide",
+  rollers: { name: "Rolling Boulders", line: "Two boulders circle you, roll into the nearest enemy and knock it back", cost: "They wait while you hide",
     minion: { damage: 17, push: 45, wait: 4.4, range: 280, speed: 460, life: 1.3 } },
   // attacks: full ones until it is full. time: seconds in the air. pace: how many times as fast as you drive. high: units above the floor. wait: seconds from one flight to the next
-  wings: { name: "Flight Tank", line: "Attacks fill a glass tank. Full, it lets you fly over everything for a second", cost: "Every 15 seconds, no attacks in the air",
-    flight: { attacks: 5, time: 1, pace: 1.6, high: 40, wait: 15 } },
+  wings: { name: "Flight Tank", line: "Attacks fill a glass tank. Full, it lets you fly over everything for 2.5 seconds", cost: "Every 15 seconds, no attacks in the air",
+    flight: { attacks: 5, time: 2.5, pace: 1.6, high: 40, wait: 15 } },
 });
 const GIFTS = ["stars", "orb", "rollers", "wings"]; // in the order of shipList
 const DOMES = ["magma", "forge", "iceglass", "tidal", "obsidian", "jade", "stormglass", "windglass"];

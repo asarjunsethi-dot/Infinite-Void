@@ -217,7 +217,9 @@ Current version: see the top entry of `CHANGELOG.md`.
     All sixteen Ascendants have the skills of level 15 (shown as 165). The next stages are 75 and 100, only when the user asks.
     **Level 30 (shown as 180) is built (0.60.0)**, asked by the user with one gift for each element: "two fire ninjastars, that attack the nearest enemy", "a singular ball of water that floats above the tank and heals it. Show physical signs", "two large boulders that roll and hit the nearest enemy",
     "a floating glass tank that fills up overtime with attacks, attaches to the back and allows it fly for a short distance and duration. Cooldown 15 seconds". My choices: no choice and the same gift for all four classes, the level, names and all numbers; burning and pushing; that nothing hits a flying tank and it cannot attack;
-    Space and a Fly button (skills had no keys before); the orb heals in portions, not all the time. Stars and boulders take the nearest enemy, as asked, not the one aimed at like other automatic parts; shapes only without an enemy near.
+    Space and a Fly button (skills had no keys before); the orb heals in portions, not all the time. Stars and boulders take the nearest enemy, as asked, not the one aimed at like other automatic parts.
+    **0.60.1, asked by the user**: boulders "rotate around the tank", a longer flight, and "make sure the drones attack npcs and other players not help mine xp": never shapes. My reading: calm bots too (the only automatic parts that do), and only the drones of the Ascendants, because the user once asked that turret and drones
+    of plain tanks work on shapes alone (0.28.0). My choices: 2.5 seconds (1 before), and that they rest after 30 seconds without a hand on the controls.
     Rules: `evo` of a ship is [skill, 0]; `giftOf` gives the gift, `skillOf` only the skill of level 15. Ask `aloft(e)` in every new attack, collision or push. Flying is told by its owner (`fy`) and believed only every 13.5 seconds; `flewAt` is never reset on purpose, or a new life would be a way around it. Launches are told once ("drone"), the victim's game takes the damage.
     A Standing Stone stops stars and boulders on their way out, never on the way home.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
@@ -318,7 +320,7 @@ Current version: see the top entry of `CHANGELOG.md`.
   chosen by the user from ten looks; no flame pictures. Every cube is worked out once and kept on its point (`hotCubes`), or it would flicker.
 - 0.37.0 (asked by the user): Mark is for enemies only, never shapes, and forgives far misses (`seekReach` in `parts.js`: 60 plus 0.16 per unit still to fly).
   Its turning speed stayed, so close shots gain nothing. The healing (`drawHealingFloor`, `drawHealingSigns` in `evolve.js`) is worked out from the clock, without particles.
-- Automatic guns spare calm bots, or they would start fights the player did not want.
+- Automatic guns spare calm bots, or they would start fights the player did not want (not so Fire Stars and Rolling Boulders, 0.60.1).
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed (until 0.45.0) and
   the tester tools, which skip them, became a switch (off by default until 0.54.0).
@@ -594,9 +596,12 @@ Current version: see the top entry of `CHANGELOG.md`.
   All 64 names of the second page as Arjun, by mouse at 1280x720 and 900x560 and by emulated touch at 844x390, 390x844 and 320x568. The Fly button at four phone sizes, for both hands. Real server (test channel, two browsers, with the headers): all four. A gift costs 0.04 to 0.5 ms to paint without a graphics card (noisy), a whole Ascendant 0.6 to 1.6 in the same runs.
   The older skills were not measured again one by one. Chromium only, no real phone or Safari. Sound not listened to. A test that clicks names of the tree must wait until its scrolling has ended (900 ms).
 
+- 2026-12-24 (0.60.1): stars and boulders next to shapes only: no launch in 10 seconds; a calm bot between shapes: every hit on the bot, the same at 20, 60 and 240 frames; none when left alone; circles of 47 and 50 units; a flight of 2.5 seconds and 1260 units at all three rates, the next after 15.0. Two players in local mode and the real server (test channel, two browsers, with the headers): all four gifts.
+  Three players fighting for 48 seconds, all 64 names of the second page by mouse and emulated touch. Chromium only, no real phone or Safari.
+
 ## Open items
 
-- Gifts by simulation (0.60.0, 60 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 30 and 100: Fire Stars 4 to 13 and 3 to 11; Healing Orb 5 to 9 and 5 to 11; Rolling Boulders 3 to 8 and 4 to 11; Flight Tank minus 1 to 1 and minus 2 to 1. The simulation flies as soon as it is hurt and knows
+- Gifts by simulation (0.60.0, 60 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 30 and 100: Fire Stars 4 to 13 and 3 to 11; Healing Orb 5 to 9 and 5 to 11; Rolling Boulders 3 to 8 and 4 to 11; Flight Tank minus 1 to 1 and minus 2 to 1 (0.60.1, with 2.5 seconds: about the same, 46 to 52 against others). The simulation flies as soon as it is hurt and knows
   neither running away nor diving, which is what the Flight Tank is for, so its worth to people is not known. If it feels weak, this is the first to look at. Against their own tank without a gift, stars win 99 and 88 for Caldera, as every help does there.
 
 - Skills of the Shotguns by simulation (0.59.0, 80 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 15, 40 and 100: Fusion 4, 3, 4; Reactive Plates 3, 5, 5; Undertow 7, 7, 6; Ice Ram 4, 3, 7; Slug 18, 2, 1; Rubble Armor 4, 1, 3; Live Wire 11, 6, 6; Tailwind 7, 2, 2.
