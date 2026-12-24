@@ -40,6 +40,18 @@ const skillList = {
   // chill, hold: seconds that a hit slows and locks. mend: what is left of all healing. later: seconds more until health comes back by itself
   lock: { name: "Thermal Lock", line: "Your water chills and halves healing", cost: "",
     bind: { chill: 1, hold: 6, mend: 0.5, later: 2 } },
+  // after, close: seconds without driving until it begins to close, and that this takes. less: the part of all damage it keeps away once closed
+  bedrock: { name: "Bedrock", line: "Stand still for a second, and stone takes 30 percent of all damage", cost: "Opens when you drive",
+    stone: { after: 0.75, close: 0.25, less: 0.3 } },
+  // wait: seconds until Rift strikes again. part: of its damage. size: of its rocks
+  aftershock: { name: "Aftershock", line: "Rift strikes a second time, with half the damage", cost: "",
+    again: { wait: 0.5, part: 0.5, size: 0.5 } },
+  // gain: how much faster it gathers at full speed
+  slip: { name: "Slipstream", line: "The faster you fly, the faster Thunder charges", cost: "Nothing while you stand still",
+    wind: { gain: 0.15 } },
+  // full: hits that fill it. gain: more damage of the strike after them. keep: seconds without a hit until it is empty
+  coil: { name: "Storm coil", line: "After three hits on enemies, the next does double damage", cost: "Empty after 6 seconds without a hit",
+    rings: { full: 3, gain: 1, keep: 6 } },
 };
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
@@ -64,7 +76,7 @@ const shipList = [
   ] },
   { id: "earth", element: "earth", title: "Earth", attacks: [
     { name: "Monolith", attack: "Rift", line: "Rock bursts out of the floor, larger and larger",
-      numbers: { damage: 62, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 } },
+      numbers: { damage: 62, rate: 0.85, range: 440, pellet: 1300 }, rift: { first: 76, apart: 52, small: 32, large: 56, near: 0.75, far: 1.25, stay: 0.6 }, skills: [["bedrock", "aftershock"]] },
     { name: "Citadel", attack: "Boulder", line: "A great rock that rolls over everyone in its way",
       numbers: { damage: 67, rate: 0.85, range: 420 }, strike: { kind: "boulder", wide: 38, time: 0.8, throws: 60 } },
     { name: "Spire", attack: "Obelisk", line: "Marks the spot you point at, then a needle of stone shoots up",
@@ -74,7 +86,7 @@ const shipList = [
   ] },
   { id: "air", element: "air", title: "Air", attacks: [
     { name: "Zephyr", attack: "Thunder", line: "Lightning that strikes at once and jumps to whoever stands close",
-      numbers: { damage: 45, rate: 1.05, range: 450 }, bolt: { wide: 24, splash: 75, part: 0.4 } },
+      numbers: { damage: 45, rate: 1.05, range: 450 }, bolt: { wide: 24, splash: 75, part: 0.4 }, skills: [["slip", "coil"]] },
     { name: "Cyclone", attack: "Thunderclap", line: "A wall of pressure that throws everyone back",
       numbers: { damage: 62, rate: 0.95, range: 270 }, strike: { kind: "clap", wait: 0.12, cone: 0.8, time: 0.28, throws: 95 } },
     { name: "Arrow", attack: "Skylance", line: "A straight line of light through everyone",
@@ -343,6 +355,58 @@ const shipArt = (() => {
     for (const u of [19, 28]) { slab(cut(5, 20, 1.5), u - pose.back, 0, 0, 11.5, 25, 1, FROSTY, { panel: 0.62, fill: "#ffffff", z: guns(3) }); }
   }
 
+  const GOLD = { top: "#ffd98a", side: "#c98a3c" };
+  // Bedrock: plates of stone on every side. k: 0 short and folded up while it moves, 1 let down to the floor and closed at the corners
+  function bedrockParts(e, k) {
+    const foot = 3 - 11 * k, head = 11 + 5 * k, out = 2 * k, seam = heated(GOLD, 0.6 * k, "#ffffff", "#e0a660"), behind = Math.sin(pose.a) < 0 ? 2.5 : 0.04;
+    both((m) => {
+      slab(cut(44 + 6 * k, 9, 3), 0, m * (37 + out), 0, foot, head, 0.94, e.lit, { panel: 0.7, fill: e.dark.top });
+      for (const u of [-14, 0, 14]) slab(cut(8, 11, 2), u, m * (37 + out), 0, head, head + 3, 0.9, seam, { on: 0.1 });
+      if (k > 0.05) for (const u of [33, -34]) { slab(cut(16, 16, 4), u, m * 34, 0, -8, 20 * k - 8, 0.88, e.dark); slab(cut(10, 10, 2), u, m * 34, 0, 20 * k - 8, 20 * k - 5, 0.86, seam, { on: 0.1 }); }
+    });
+    slab(cut(10, 38, 3), 36 + out, 0, 0, foot, 7 + 2 * k, 0.94, e.lit, { z: ahead() + 0.4 });
+    slab(cut(7, 22, 2), 36 + out, 0, 0, 7 + 2 * k, 9 + 2 * k, 0.9, seam, { z: ahead() + 0.45 });
+    slab(cut(10, 42, 3), -36 - out, 0, 0, foot, head, 0.94, e.lit, { panel: 0.7, fill: e.dark.top, z: behind });
+    for (const v of [-11, 11]) slab(cut(12, 8, 2), -36 - out, v, 0, head, head + 3, 0.9, seam, { z: behind + 0.03 });
+  }
+  // Aftershock: a low block of stone at the back, no higher than the hull, that lifts and drops for the second strike. k: 0 down, 1 lifted
+  function aftershockParts(e, k) {
+    const up = 7 * k, back = astern();
+    slab(cut(15, 36, 4), -32, 0, 0, -2, 5, 0.96, steel, { z: back });
+    slab(cut(12, 29, 3), -32, 0, 0, 5 + up, 13 + up, 0.94, e.lit, { z: back + 0.01 });
+    slab(cut(8, 20, 2), -32, 0, 0, 13 + up, 15 + up, 0.9, heated(GOLD, 0.6 * k, "#ffffff", "#e0a660"), { z: back + 0.02 });
+    slab(cut(5, 16, 2), 24 - pose.back, 0, 0, 12.5, 23.5, 1, e.dark, { panel: 0.6, fill: GOLD.top, z: guns(3) });
+  }
+  // Slipstream: two turbines at the back and scoops that feed them. k: how fast it flies, 0 to 1
+  function slipParts(e, k) {
+    const high = Math.sin(pose.a) < 0 ? 15 : 0.5, lit = { top: mix("#3f6f72", "#c9fff2", k), side: mix("#24474a", "#5fd9c4", k) };
+    slab(cut(12, 46, 3), -31, 0, 0, 2, 9, 1, steel, { z: high - 0.1 });
+    both((m) => {
+      const z = high + (m * Math.cos(pose.a) > 0 ? 0.05 : 0);
+      slab(cut(30, 19, 5), -40, m * 15, 0, 5, 22, 0.96, e.lit, { z });
+      slab(cut(8, 21, 4), -33, m * 15, 0, 4, 24, 1, e.dark, { z: z + 0.01 });
+      slab(cut(17, 12, 3), -43, m * 15, 0, 22, 24, 0.95, lit, { z: z + 0.012 });
+      slab(cut(6, 15, 3), -56, m * 15, 0, 7, 19, 0.9, lit, { z: z + (Math.sin(pose.a) < 0 ? 0.02 : -0.01) });
+      slab(sided([[14, -6], [8, 7], [-13, 7], [-13, -6]], m), 0, m * 36, 0, 0, 13, 0.92, e.lit, { panel: 0.66, fill: HOLE });
+      slab(box(5, 13), 9, m * 36, 0, 13, 15, 1, lit, { on: 0.1 });
+    });
+  }
+  // Storm coil: two towers of three rings. n: how many of them are full. All three: arcs run between the towers
+  function coilParts(e, n) {
+    const high = Math.sin(pose.a) < 0 ? 15 : 0.5, full = { top: "#ffffff", side: "#6fe8d2" }, empty = { top: "#4f6e72", side: "#2c4448" };
+    slab(cut(17, 52, 4), -35, 0, 0, 0, 9, 0.96, steel, { panel: 0.8, fill: e.dark.top, z: high - 0.1 });
+    both((m) => {
+      const z = high + (m * Math.cos(pose.a) > 0 ? 0.05 : 0);
+      slab(eight(5), -35, m * 17, 0, 9, 41, 1, e.dark, { z });
+      for (let i = 0; i < 3; i++) slab(eight(10.5 - i), -35, m * 17, 0, 12 + i * 10, 18 + i * 10, 0.96, i < n ? full : empty, { panel: 0.6, fill: i < n ? "#c9fff2" : "#2c4448", z: z + 0.002 * (i + 1) });
+      slab(eight(4.5), -35, m * 17, 0, 41, 46, 0.7, n > 2 ? full : e.lit, { z: z + 0.01 });
+      slab(cut(32, 8, 2), 0, m * 37, 0, 1, 9, 1, steel);
+      for (let i = 0; i < 3; i++) slab(cut(8, 10, 2), 10 - i * 10, m * 37, 0, 9, 14, 0.92, i < n ? full : empty, { on: 0.1 });
+    });
+    const c = Math.cos(pose.a), s = Math.sin(pose.a), top = (v) => [pose.x + (-35 * c - v * s) * SCALE, (pose.y + (-35 * s + v * c) * SCALE) * TILT - pose.up - 45 * SCALE];
+    if (n > 2) bits.push({ z: high + 0.2, y: 0, draw: () => { const p = top(-17), q = top(17); glow(...p, 13, "#7fe8d2", 0.8); glow(...q, 13, "#7fe8d2", 0.8); arc(p, q, 1.5, calmMotion.matches ? 1 : Math.floor(time * 14), 1, 5); } });
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -364,6 +428,10 @@ const shipArt = (() => {
       deck(cut(46, el === 2 ? 34 : 32, 6), 12, 23, 22);
       turret(-2, 27, 27, 12, 12);
       barrel(24, 26, 10, 14, 8, tip);
+      if (hasSkill(pose.e, "bedrock")) bedrockParts(e, pose.e.rock || 0);
+      if (hasSkill(pose.e, "aftershock")) aftershockParts(e, hammerOf(pose.e));
+      if (hasSkill(pose.e, "slip")) slipParts(e, pose.e.gust || 0);
+      if (hasSkill(pose.e, "coil")) coilParts(e, pose.e.rings || 0);
       if (hasSkill(pose.e, "cryo")) cryoParts(e, cryoFull(pose.e));
       if (hasSkill(pose.e, "lock")) lockParts(e, 0.7 + 0.3 * (pose.e.jet || 0));
       if (hasSkill(pose.e, "ashen")) ashenParts(e, Math.max(0, 1 - (time - (pose.e.ashAt ?? -9)) / 0.7));

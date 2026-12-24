@@ -223,7 +223,7 @@ function skillState(ship, i) {
 }
 // The second page: names, as on the first one. The picture above shows whatever is pointed at
 function updateShipPage() {
-  const mine = player.ship ?? player.evo[2], slim = el("treeRows").clientWidth < 470; // eight names side by side do not fit there: the two of an Ascendant stand one above the other
+  const mine = player.ship ?? player.evo[2], slim = el("treeRows").clientWidth < 600; // eight names side by side do not fit there: the two of an Ascendant stand one above the other
   // As on the first page, pointing at a name lights its way and dims the rest
   const lit = shipPreview ?? (skillPreview !== null ? shipShown : null);
   set("shipPage", [mine, player.cls, player.ship, player.evo, isTester(), profile.ships, reachedTop(), !!pendingEvolution(), shipShown, shipPreview, skillPreview, slim].join("/"), () => {

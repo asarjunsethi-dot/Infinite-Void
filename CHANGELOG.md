@@ -2,6 +2,17 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.55.0 (2026-12-24)
+
+- Monolith picks one of two passive skills at level 165:
+  - **Bedrock**: stand still for a second and stone plates close around you. They take 30 percent of all damage, and you can still attack. They open as soon as you drive.
+  - **Aftershock**: Rift strikes a second time half a second later, with smaller rocks and half the damage. A low block of stone at the back lifts and drops with it.
+- Zephyr picks one of two at level 165:
+  - **Slipstream**: the faster you fly, the faster Thunder charges, up to 15 percent. Two turbines at the back.
+  - **Storm coil**: every hit on an enemy lights a ring on two coils. With three rings lit, the next hit does double damage. The rings go out after 6 seconds without a hit; misses and shapes never use them up.
+- The numbers of three of them were changed after simulated duels: Slipstream had 30 percent, Storm coil 75 percent more damage, Aftershock 35 percent after 0.75 seconds.
+- On tablets and phones held sideways the two skills of an Ascendant stand one above the other, because their names touched.
+
 ## 0.54.1 (2026-12-24)
 
 - **Thermal Lock**: whoever is locked turns bluer, for as long as their healing is halved. The clamps on the health bar are gone.

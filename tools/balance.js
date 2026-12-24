@@ -18,6 +18,7 @@ const { classList, partList, statList, formOf, seekReach, masters, awakenedFit, 
 const DUELS = Number(process.argv[2]) || 200;
 const ONLY = process.argv[3] || "";
 const DT = 1 / 60, ARENA = 1100, PELLET = 5, LIMIT = 45, START = 260;
+const HOLD = +(process.env.HOLD ?? 0.6);
 let RETREAT = 0.5; // how fast people back away, as a part of full speed
 // error: radians the aim wanders, delay: seconds behind the target
 const skills = { poor: { error: 0.13, delay: 0.25 }, average: { error: 0.075, delay: 0.17 }, good: { error: 0.04, delay: 0.1 } };
@@ -39,13 +40,14 @@ function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, kiln: 0, kilnAt: -9, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, gift, kiln: 0, kilnAt: -9, movedAt: 0, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
 }
 
 const DAMP = 0.86; // as in chillOf (evolve.js)
+const stoneOf = (e, now) => { const k = skillList.bedrock.stone; return e.gift === "bedrock" && now - e.movedAt >= k.after + k.close; };
 const mendOf = (e, now) => (now < e.lockTill ? skillList.lock.bind.mend : 1);
 function hurt(e, amount, now, foe, through) {
   if (now < e.casedTill) return;
@@ -79,6 +81,7 @@ function hurt(e, amount, now, foe, through) {
     e.iceReady = e.casedTill + skillList.cryo.ice.cool;
     e.vx = e.vy = e.sx = e.sy = 0;
   }
+  if (stoneOf(e, now)) amount *= 1 - skillList.bedrock.stone.less;
   e.hp -= amount;
   e.hurtAt = now;
 }
@@ -216,12 +219,14 @@ function shipAttack(e, o, d, angle, now, shoot) {
     if (e.gift === "kiln") { e.kilnAt = now; if ((e.kiln += 0.12 / skillList.kiln.heat.fill) >= 1) { e.kiln = 0; e.hp = Math.max(1, e.hp - skillList.kiln.heat.burst); } }
     return;
   }
-  e.fire -= DT / (now < e.numbTill ? 1.25 : 1);
+  const load = e.t.rate * s.charge.load; // the first part of `fire` is the rest after an attack, the last part the charge
+  e.fire -= DT / (now < e.numbTill ? 1.25 : 1) * (e.gift === "slip" && e.fire < load ? 1 + skillList.slip.wind.gain * Math.min(1, Math.hypot(e.vx, e.vy) / e.c.speed) : 1);
   if (s.rift && e.fire <= 0 && d < e.c.range + o.c.radius) {
-    const k = s.rift, count = Math.floor((e.c.range - k.first) / k.apart) + 1, done = {};
+    const k = s.rift, count = Math.floor((e.c.range - k.first) / k.apart) + 1, done = {}, again = {};
     e.fire = e.t.rate;
     e.shotAt = now;
-    for (let i = 0; i < count; i++) { const far = k.first + i * k.apart, part = i / (count - 1); e.slabs.push({ at: now + 0.1 + far / e.c.pellet, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far, size: k.small + (k.large - k.small) * part, damage: e.t.damage * (k.near + (k.far - k.near) * part), done }); }
+    for (let i = 0; i < count; i++) { const far = k.first + i * k.apart, part = i / (count - 1); const q = { at: now + 0.1 + far / e.c.pellet, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far, size: k.small + (k.large - k.small) * part, damage: e.t.damage * (k.near + (k.far - k.near) * part), done }; e.slabs.push(q);
+      if (e.gift === "aftershock") { const g = skillList.aftershock.again; e.slabs.push({ ...q, at: q.at + g.wait, size: q.size * g.size, damage: q.damage * g.part, done: again }); } }
   }
   if (s.strike && e.fire <= 0 && d < e.c.range * (s.strike.near ? 0.9 : 1) + o.c.radius) shipStrike(e, o, d, angle, now, shoot, s.strike);
   e.slabs = e.slabs.filter((q) => {
@@ -242,7 +247,12 @@ function shipAttack(e, o, d, angle, now, shoot) {
     e.fire = e.t.rate;
     e.shotAt = now;
     const { along, aside } = line(angle);
-    if (along > 0 && aside < o.c.radius + s.bolt.wide) hurt(o, e.t.damage, now, e);
+    if (along > 0 && aside < o.c.radius + s.bolt.wide) {
+      const k = skillList.coil.rings, strong = e.gift === "coil" && e.rings >= k.full && now - e.ringAt < k.keep;
+      hurt(o, e.t.damage * (strong ? 1 + k.gain : 1), now, e);
+      e.rings = strong ? 0 : now - e.ringAt < k.keep ? e.rings + 1 : 1;
+      e.ringAt = now;
+    }
   }
 }
 
@@ -310,6 +320,8 @@ function duel(buildA, buildB, skill) {
       let mx = dx / d * toward - dy / d * across * e.side, my = dy / d * toward + dx / d * across * e.side;
       const len = Math.max(1, Math.hypot(mx, my));
       mx /= len; my /= len;
+      if (e.gift === "bedrock" && d < e.t.range * 0.9 && now % 5 < HOLD * 5) mx = my = 0; // how much of a fight it stands is a guess
+      if (mx || my) e.movedAt = now;
       if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);

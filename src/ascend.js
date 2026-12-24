@@ -13,7 +13,7 @@ const JET_BEAT = 0.12; // seconds between two hits of a stream, for everyone
 const reachedTop = () => phase === "play" && !player.dead && player.ship === null && build.level >= LAST_LEVEL && player.evo.length === EVOLVE_AT.length;
 const canAscend = () => reachedTop() && build.points === 0 && !isTester();
 // For the pictures on the page
-const shipModel = (ship, turn = 0, evo = []) => ({ ship, cls: player.cls, evo, halo: true, angle: 0.55 + turn, kiln: 0.5 + 0.5 * Math.sin(time * 1.5), ashAt: time - time % 2.4 });
+const shipModel = (ship, turn = 0, evo = []) => ({ ship, cls: player.cls, evo, halo: true, angle: 0.55 + turn, kiln: 0.5 + 0.5 * Math.sin(time * 1.5), ashAt: time - time % 2.4, rock: Math.max(0, Math.min(1, 0.5 + 2 * Math.sin(time * 1.5))), hammer: Math.max(0, Math.sin(time * 2.5)), gust: 0.5 + 0.5 * Math.sin(time * 1.5), rings: Math.floor(time % 4) });
 const ascent = { sureUntil: 0, asked: null, told: false };
 const surely = () => time < ascent.sureUntil;
 
@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; e.rock = e.gust = e.rings = e.casts = 0; e.drivenAt = time; }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -94,7 +94,7 @@ function updateShipFire(dt) {
   const each = cycleOf(s), wants = input.fire || mouse.clicked;
   if (wants) {
     if (!player.load) sendStateNow();
-    player.load = Math.min(1, player.load + dt / (each * k.load));
+    player.load = Math.min(1, player.load + dt * slipGain(player) / (each * k.load));
     player.lastActive = time; // the light gives you away
     if (player.load < 1 && (input.fire || player.load < k.least)) return;
     if (input.fire && !input.auto && !input.touch) return; // full, and held
@@ -134,14 +134,15 @@ function castNow(q) {
   shotNow();
   const struck = s.bolt ? [boltTarget(player, d.x, d.y, d.a)].filter(Boolean) : s.strike && strikeKinds[s.strike.kind].choose?.(player, s, d) || [];
   if (struck.length) d.t = struck.map(nameOfTarget);
+  if (coilStrikes(player, struck[0])) d.c = 1;
   if (s.strike?.kind === "obelisk") d.r = Math.round(spotAhead());
   net.send("cast", { id: net.id, ...d });
   beginCast(player, d, d.m, q, struck);
 }
 function beginCast(e, d, m, q, struck) {
-  const s = shipOf(e), damage = m * chargeGain(q);
+  const s = shipOf(e), damage = m * chargeGain(q) * (d.c === 1 ? 1 + skillList.coil.rings.gain : 1);
   if (s.rift) openRift(e, d.x, d.y, d.a, damage);
-  else if (s.bolt) strikeThunder(e, d.x, d.y, d.a, damage, q, struck[0] || null);
+  else if (s.bolt) strikeThunder(e, d.x, d.y, d.a, damage, q, struck[0] || null, d.c === 1);
   else beginStrike(e, d, damage, q, struck);
 }
 const chargeGain = (q) => q * (0.3 + 0.7 * q); // a full charge is worth more than several small ones
@@ -162,7 +163,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(player.rock > 0.01 && { bk: +player.rock.toFixed(2) }), ...(player.rings > 0 && { ri: player.rings }), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;
@@ -180,14 +181,14 @@ function receiveShip(r, d) {
 function receiveCast(r, d) {
   const s = shipOf(r), c = classOf(r);
   if (!s || s.jet || r.dead || ![d.x, d.y, d.a].every(Number.isFinite) || Math.abs(d.a) > 100 || Math.hypot(d.x - r.tx, d.y - r.ty) > SHOT_REACH) return;
-  const each = fastest() / c.rate, damage = limited(d.m, c.damage, c.damage * mostGain("damage"));
+  const each = fastest() / c.rate * slipPace(r, s), damage = limited(d.m, c.damage, c.damage * mostGain("damage"));
   r.hidden = false;
   const q = within(d.q, s.charge.least, 1, s.charge.least);
   if (!allowed(r.id, "cast", ...inBunches(each), q)) return; // a small charge takes a small part of the allowance
   // The shooter says who was struck when nothing flies that could be seen coming. Only what is possible is believed
   const names = s.bolt || strikeKinds[s.strike?.kind]?.choose ? [...new Set(Array.isArray(d.t) ? d.t.slice(0, 12) : [])] : [];
   const struck = names.map((name) => targetOf(name)).filter((t) => t && couldStrike(r, s, d, t)).slice(0, s.strike?.most || (s.bolt ? 1 : 12));
-  beginCast(r, d, damage, q, struck);
+  beginCast(r, { ...d, c: coilBelieved(r, d, struck[0]) ? 1 : 0 }, damage, q, struck);
 }
 function couldStrike(r, s, d, t) {
   if (t === r || t.dead) return false;
@@ -301,7 +302,11 @@ function shoveAlong(k, t, dx, dy, dt) {
 const rifts = []; // { e, x, y, dx, dy, at, damage, next, done }
 const riftSlabs = (s) => Math.floor((s.form.range - s.rift.first) / s.rift.apart) + 1;
 function openRift(e, x, y, a, damage) {
-  rifts.push({ e, s: shipOf(e), x, y, dx: Math.cos(a), dy: Math.sin(a), at: time, damage, next: 0, done: new Set() });
+  rifts.push({ e, s: shipOf(e), x, y, dx: Math.cos(a), dy: Math.sin(a), at: time, damage, next: 0, done: new Set(), size: 1 });
+  if (hasSkill(e, "aftershock")) {
+    const k = skillList.aftershock.again;
+    rifts.push({ ...rifts.at(-1), at: time + k.wait, damage: damage * k.part, done: new Set(), size: k.size, again: true });
+  }
   e.castAt = time;
   playSound("rift", ...(e === player ? [] : [x, y]));
 }
@@ -310,8 +315,9 @@ const slabTime = (f, i) => f.at + 0.1 + slabAt(f, i) / f.s.form.pellet;
 function updateRifts() {
   for (let n = rifts.length - 1; n >= 0; n--) {
     const f = rifts[n], k = f.s.rift, count = riftSlabs(f.s);
+    if (f.again && time >= f.at) { f.again = false; playSound("rift", f.x, f.y); }
     while (f.next < count && time >= slabTime(f, f.next)) {
-      const d = slabAt(f, f.next), x = f.x + f.dx * d, y = f.y + f.dy * d, part = f.next / (count - 1), size = k.small + (k.large - k.small) * part;
+      const d = slabAt(f, f.next), x = f.x + f.dx * d, y = f.y + f.dy * d, part = f.next / (count - 1), size = f.size * (k.small + (k.large - k.small) * part);
       if (Math.max(Math.abs(x), Math.abs(y)) > HALF - 8) { f.next = count; f.cut = true; break; }
       const amount = f.damage * (k.near + (k.far - k.near) * part);
       const meets = (t) => !f.done.has(t) && Math.hypot(t.x - x, t.y - y) < size + (t.radius || combat.radius);
@@ -331,7 +337,7 @@ function riftItems(items) {
     for (let i = 0; i < (f.shown || 0); i++) {
       const u = time - slabTime(f, i), part = i / (count - 1), d = slabAt(f, i), side = i % 2 ? 1 : -1;
       if (u < 0 || u > stay + 0.3) continue;
-      const rise = Math.min(1, u * 10) * (1 + 0.18 * Math.max(0, 1 - u * 6)) * Math.min(1, (stay + 0.3 - u) * 4);
+      const rise = Math.min(1, u * 10) * (1 + 0.18 * Math.max(0, 1 - u * 6)) * Math.min(1, (stay + 0.3 - u) * 4) * f.size;
       for (const [along, across, k] of [[0, side * -4, 0], [18, side * (15 + 8 * part), 1], [-17, side * -(16 + 9 * part), 2]]) {
         const x = f.x + f.dx * (d + along) - f.dy * across, y = f.y + f.dy * (d + along) + f.dx * across;
         if (nearCamera(x, y, 110)) items.push({ y, draw: () => shipArt.slab(x, y, i, part, k, rise, f.dx < 0) });
@@ -343,15 +349,16 @@ function riftItems(items) {
 // ---------- Thunder ----------
 const thunders = []; // see boltFloor in ships.js
 function boltTarget(e, x, y, angle) { return inTheWay(e, x, y, angle, classOf(e).range, shipOf(e).bolt.wide).hit; }
-function strikeThunder(e, x, y, a, damage, q, target) {
+function strikeThunder(e, x, y, a, damage, q, target, strong) {
   const k = shipOf(e).bolt, dx = Math.cos(a), dy = Math.sin(a), far = target ? 0 : inTheWay(e, x, y, a, classOf(e).range, 0).far;
   const tx = target ? target.x : x + dx * far, ty = target ? target.y : y + dy * far;
   const tip = shipArt.tipOf(e);
-  thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: q, seed: Math.random() * 7 });
+  thunders.push({ x: x + dx * tip, y: y + dy * tip, z: 29, tx, ty, at: time, power: strong ? q * 1.45 : q, seed: Math.random() * 7 });
   e.castAt = time;
   ring(tx, ty, "#d8fff6", 40 + 70 * q, 0.35);
   sparks(tx, ty, 0, 0, "#b8fff0", 8);
   playSound(q > 0.7 ? "thunder" : "zap", ...(e === player ? [] : [tx, ty]));
+  if (e === player) coilHit(target, strong);
   if (target) shipHit(e, target, damage, dx, dy);
   // It jumps on to whoever stands close by
   const near = (t) => t !== target && Math.hypot(t.x - tx, t.y - ty) < k.splash * q + (t.radius || combat.radius);
