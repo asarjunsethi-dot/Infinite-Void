@@ -33,7 +33,7 @@ const aflame = (e) => time < e.aflameUntil;
 // Players decide this for themselves and tell the others (net.js); bots are worked out by every game.
 const frostOf = (e) => (e.frost ? Math.max(0, e.frost - Math.max(0, time - e.frostAt - partList.water.freeze.keep) * partList.water.freeze.melt) : 0);
 const icedNow = (e) => time < e.heldUntil;
-const heldNow = (e) => icedNow(e) || time < e.stunUntil; // in ice, or in the stone of a Stun quake (masters.js)
+const heldNow = (e) => icedNow(e) || casedNow(e) || time < e.stunUntil; // in ice, or in the stone of a Stun quake (masters.js)
 function addFrost(e, amount) {
   const k = partList.water.freeze;
   if (e.kind || (e !== player && !e.npc) || icedNow(e) || time < e.thawUntil) return;

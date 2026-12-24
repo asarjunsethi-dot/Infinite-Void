@@ -181,7 +181,7 @@ function paintBlock(p, colors) {
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
   const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "|";
   const tints = [];
-  const cold = time < p.chillUntil ? 0.4 : 0.35 * frostOf(p);
+  const cold = time < p.chillUntil || time < p.dampUntil ? 0.4 : 0.35 * frostOf(p);
   if (cold > 0.02) tints.push([ICE_TINT, cold]); // slowed by cold
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);

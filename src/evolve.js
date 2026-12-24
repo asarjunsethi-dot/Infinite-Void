@@ -585,7 +585,7 @@ function landed(p, e, amount) {
   }
   if (p.parts.includes("leech") && p.owner === net.id && !player.dead) {
     // With Fang what the bite drains later counts too
-    const gain = Math.min(fang ? amount * (1 + fang.drain.part) * fang.drink : amount * partList.leech.drink, tune.health - player.hp);
+    const gain = Math.min((fang ? amount * (1 + fang.drain.part) * fang.drink : amount * partList.leech.drink) * mendOf(player), tune.health - player.hp);
     if (gain > 0) { player.hp += gain; popup(player, gain, HEAL); }
   }
 }
@@ -614,7 +614,7 @@ function chill(e, seconds, gun) {
   e.chillUntil = Math.max(e.chillUntil || 0, time + seconds);
   if (gun) e.numbUntil = time + seconds;
 }
-const chillOf = (e) => (time < e.deepUntil ? partList.blizzard.deep.slow : time < e.chillUntil ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e)) * (time < e.dragUntil ? partList.gravity.pull.drag : 1);
+const chillOf = (e) => (time < e.deepUntil ? partList.blizzard.deep.slow : time < e.chillUntil ? 0.72 : time < e.dampUntil ? 0.86 : 1 - partList.water.freeze.slow * frostOf(e)) * (time < e.dragUntil ? partList.gravity.pull.drag : 1);
 const numbOf = (e) => (time < e.numbUntil ? 1.25 : 1);
 
 // Venom and burns: the rest of the damage follows in small steps
@@ -769,7 +769,7 @@ function updateParts(dt) {
   updateFlurry();
   updateEcho();
   if (hasPart(player, "repair")) {
-    const gain = partList.repair.mend * tune.health * dt, room = Math.max(0, tune.health - player.hp);
+    const gain = partList.repair.mend * tune.health * mendOf(player) * dt, room = Math.max(0, tune.health - player.hp);
     player.hp += Math.min(gain, room);
     if (gain > room) storeHealing(gain - room); // with an Energy core nothing is lost
   }

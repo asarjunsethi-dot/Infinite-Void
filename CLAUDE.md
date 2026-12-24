@@ -49,7 +49,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
-| `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), `receiveHeat`, the ring of heat. Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts` and `kilnParts` there |
+| `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), the block of ice (`cryo`), halved healing (`lock`), `receiveHeat`, `receiveIce`, the ring of heat. Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts`, `kilnParts`, `cryoParts`, `lockParts` there |
 | `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
@@ -181,8 +181,9 @@ Current version: see the top entry of `CHANGELOG.md`.
     Block tools for any new attack are in `shipArt.kit`: `block`, `cube`, `chunk` (rolls), `scatter`, `tile`, `rim`, `bolt`, `arc`. `o.on` in `slab` says that a piece lies on another, or the order of painting goes wrong; `o.flat` skips the costly gradient.
   - **Level 15 has begun (0.51.0)**: passive skills with parts on the body, two for each Ascendant, named by the user one tank at a time. `skills` of an attack in `shipList` is a list for each level; what was picked is in `evo`, as with plain tanks. A tank without `skills` shows no row.
     **Ember is built** (Ashen Recovery, Furnace). My choices: the numbers, that the ash also returns 6 health, that only enemies give it (never shapes), that a Furnace cannot knock you out. "Furnace" is also the name of the attack of Caldera; the user chose it, and was told.
-    **Tide is designed, not built ("Design don't implement yet")**: Cryostasis (below 20 percent health 2 seconds in ice, nothing hurts, no moving) and Thermal Lock (healing slower on chilled enemies you damaged). The painting code is kept in `design/tide15.patch` (`draft`, `full`, `shell`, `locked` stand for the real state).
-    My proposals, not answered yet: the ice catches the hit that crosses the line, bursts outward and needs 30 seconds; the pump chills, the lock lasts 6 seconds, halves healing and delays regeneration by 2 seconds.
+    **Tide is built (0.52.0)**: Cryostasis and Thermal Lock; the user approved my additions ("The ice shatters outward and pushes everyone near you away. Merge everything and build it"): the ice catches the hit that crosses the line, 30 seconds wait, the pump chills, the lock lasts 6 seconds.
+    My choices while building: no attacks in the ice (with them it won 99 percent in simulation), the beam refills in the ice and the burst slows for 2 seconds (without both it lost against the same Tide without a skill), and a slow of its own (`dampUntil`, 14 percent), because the usual chill of 28 made Thermal Lock win 72.
+    The ice is told by its owner (`ci`), the throw is worked out by the game of whoever is near. All healing goes through `mendOf` and `mendWait` (`passives.js`): use them for any new way to heal. `r.warded` is the shield that is drawn, `r.shield` also counts the ice.
     Pictures of both: https://claude.ai/artifact/AZTstGo1abUKQRXyJkHWEk
     Asked in the same message: no pictures of the Ascendants inside the tree, only the one at the top, like every other evolution.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
@@ -340,7 +341,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-23`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-24`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -516,7 +517,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 - 2026-12-23 (0.51.0): local mode, two players: cards, Q and R, ash and heat seen by both, both agree on health, overheating once, cooling, strange fields and levels refused, a knock out at 15; the same damage at 20, 60 and 240 frames (4 percent more at 20); by mouse, emulated touch and with the tester tools; the tree at 8 mouse and 8 touch sizes; the climb to 150; three players changing tanks.
   Real server (test channel, two browsers): both skills. Chromium only, no real phone or Safari. Sound not listened to.
 
+- 2026-12-24 (0.52.0): local mode, two players: cards, no ice at 25 percent, ice at the line and on a hit of 500, no damage, moving or attacking in it, seen by the other, thrown 150 units, at the wall too, 30 seconds wait, forged endless ice ends once, a knock out after it; the lock seen by both, regeneration after 5 seconds and at half pace. The throw is the same at 20, 60 and 240 frames.
+  Ember's skills, the climb, three players changing tanks, forged messages, cards and tree by mouse and emulated touch, the tree at 8 mouse and 8 touch sizes again. Real server (test channel, two browsers): both skills. Painting without a graphics card, noisy: Tide 0.38 ms, with Cryostasis 0.8, in the ice 1.1, Thermal Lock 0.62, a full plain tank 0.68. Chromium only. Throwing bots was not tried by itself.
+
 ## Open items
+
+- Skills of Tide by simulation (0.52.0), against Tide without one at levels 15, 40 and 100: Cryostasis 59, 52, 44; Thermal Lock 58, 66, 63 (60 to 100 duels per pair, a few points of noise). Against the other classes Cryostasis adds 4 to 7 points. Simulated players never run away after the ice breaks, so it may be worth more to people. Healing in the ice was tried and is far too strong (85).
 
 - Skills of Ember by simulation (0.51.0), against Ember without one at levels 15, 40 and 100: Ashen Recovery 57, 64, 63; Furnace 63, 63, 57. Against each other 42 to 51. With 60 duels per pair, so a few points of noise. The simulation never lets a Furnace cool on purpose.
 

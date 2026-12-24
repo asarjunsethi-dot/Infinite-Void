@@ -121,12 +121,12 @@ function moveWithRecoil(dt) {
 }
 
 // True when nothing this player or bot does can reach you
-const safeFrom = (id) => time < player.shieldUntil || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
+const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
 // quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield. graze: only touched the
 // wide dome, so the tank itself takes nothing
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
-  const left = ignore ? amount : absorb(amount), through = graze ? 0 : stopOnIce(left);
+  const left = ignore ? amount : absorb(amount), through = graze ? 0 : iceCatches(stopOnIce(left));
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
@@ -198,7 +198,7 @@ function respawn(fresh) {
   player.rookie = time < player.rookieUntil;
   player.shieldUntil = time + combat.shield;
   player.lastHurt = -10;
-  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = player.stunUntil = player.stunSafe = player.deepUntil = player.dragUntil = 0;
+  player.frost = player.heldUntil = player.thawUntil = player.aflameUntil = player.chillUntil = player.stunUntil = player.lockedUntil = player.dampUntil = player.stunSafe = player.deepUntil = player.dragUntil = 0;
   player.pushX = player.pushY = player.thrown = player.soak = 0;
   freshShip(player);
   releaseInput(); // a button still held must not break the new shield
@@ -325,8 +325,8 @@ function updateCombat(dt) {
   updateCrashes();
   // Regeneration after a quiet spell, like Brawl Stars
   const quiet = Math.min(time - player.lastHurt, time - player.lastShot);
-  if (!player.dead && quiet > combat.regenDelay && player.hp < tune.health) {
-    player.hp = Math.min(tune.health, player.hp + tune.regen * dt);
+  if (!player.dead && quiet > combat.regenDelay + mendWait(player) && player.hp < tune.health) {
+    player.hp = Math.min(tune.health, player.hp + tune.regen * mendOf(player) * dt);
   }
 
   const fade = Math.exp(-8 * dt);
@@ -384,6 +384,7 @@ function drawHealthBar(e, drop = BAR_DROP) {
   if (a < 0.02) return;
   ctx.globalAlpha = a;
   paintBar(e.x - 20, Y(e.y + drop), 40, textSize(4, 3), e, "#ff6b6b");
+  if (lockedNow(e)) for (const u of [-24, 19]) { ctx.fillStyle = "#8fcdf5"; ctx.fillRect(e.x + u, Y(e.y + drop) - 3, 5, 10); ctx.fillStyle = "#ffffff"; ctx.fillRect(e.x + u, Y(e.y + drop) - 3, 5, 3); }
   ctx.globalAlpha = 1;
 }
 
@@ -410,7 +411,7 @@ function drawNames(list) {
   for (const e of [...list].sort((p, q) => q.y - p.y || (p.id < q.id ? -1 : 1))) {
     const text = (e.name || "Player") + (e.level ? ` · ${e.level}` : ""), half = widthOf(text, size) / 2;
     const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT + (e.ship == null ? 0 : 20)); // Ascendants float, and some have towers
-    const signs = marks.has(e.id) || icedNow(e) || frostOf(e) > 0.03 ? 24 : 0; // room for what stands above a name
+    const signs = marks.has(e.id) || icedNow(e) || casedNow(e) || frostOf(e) > 0.03 ? 24 : 0; // room for what stands above a name
     const box = { x0: x - half - 3, x1: x + half + 3, y0: y - size - signs, y1: y + size * 0.25 };
     for (let i = 0, other; i < 12 && (other = nameBoxes.find((b) => overlaps(box, b))); i++) {
       const up = box.y1 - other.y0 + 0.5;
@@ -455,7 +456,7 @@ function namePicture(text, size, half) {
 // How close someone is to freezing: a ring above the name that fills with every icicle, empties again when no
 // more arrive (frostOf), and runs down while they are frozen
 function drawFrostSign(e, y) {
-  const held = icedNow(e), part = held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
+  const held = icedNow(e) || casedNow(e), part = casedNow(e) ? (e.casedUntil - time) / skillList.cryo.ice.hold : held ? Math.min(1, (e.heldUntil - time) / partList.water.freeze.hold) : frostOf(e);
   if (part < 0.03) return;
   drawSign(e.x, y, part, held ? "#ffffff" : "#6fc3ff");
 }

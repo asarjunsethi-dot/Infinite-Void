@@ -32,6 +32,12 @@ const skillList = {
   // fill: seconds of hits until it is too hot. keep, cool: it stays this long after a hit, then cools within `cool`. gain: more damage at full heat. burst: health lost
   kiln: { name: "Furnace", line: "Hits heat you up, and heat makes the beam stronger", cost: "Too hot, and you burn yourself",
     heat: { fill: 4, keep: 0.8, cool: 3, gain: 0.4, burst: 12 } },
+  // below: the part of your health at which the ice comes. hold, cool: seconds in it, and until it can come again. chill, push: seconds it slows, and how far it throws whoever is within reach when it breaks
+  cryo: { name: "Cryostasis", line: "Below 20 percent health, ice shields you for 2 seconds, then bursts", cost: "You cannot move or attack in it",
+    ice: { below: 0.2, hold: 2, cool: 30, reach: 130, push: 150, chill: 2 } },
+  // chill, hold: seconds that a hit slows and locks. mend: what is left of all healing. later: seconds more until health comes back by itself
+  lock: { name: "Thermal Lock", line: "Your water chills and halves healing", cost: "",
+    bind: { chill: 1, hold: 6, mend: 0.5, later: 2 } },
 };
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
@@ -46,7 +52,7 @@ const shipList = [
   ] },
   { id: "water", element: "water", title: "Water", attacks: [
     { name: "Tide", attack: "Water pump", line: "A jet that pushes enemies away",
-      numbers: { damage: 8.3, rate: 0.12, range: 400 }, jet: { held: true, on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 } },
+      numbers: { damage: 8.3, rate: 0.12, range: 400 }, jet: { held: true, on: 2.1, rest: 0.8, grow: 0.22, wide: 14, push: 210, tired: 1.2, least: 0.3 }, skills: [["cryo", "lock"]] },
     { name: "Dreadnought", attack: "Tidal wave", line: "A wall of water that carries everyone along",
       numbers: { damage: 68, rate: 0.95, range: 380 }, strike: { kind: "wave", half: 84, time: 0.75, push: 330, tired: 1.4, least: 0.3 } },
     { name: "Harpoon", attack: "Ice lance", line: "A spear that breaks inside its target and chills",
@@ -307,6 +313,34 @@ const shipArt = (() => {
     for (const u of [21, 28]) slab(box(4, 15), u - pose.back, 0, 0, 12.5, 23.5, 1, hot, { z: guns(3) });
   }
 
+  // Cryostasis: two bottles of cold at the back, and a folded shutter of ice at every corner. part: how full they are (0 to 1)
+  const RIM = { top: "#f4fbff", side: "#8fc4e8" }, FROSTY = { top: "#cfeaf8", side: "#5f9cc8" };
+  function cryoParts(e, full) {
+    const back = Math.sin(pose.a) < 0 ? 2.5 : 0.04, bottle = { top: mix("#33475c", "#d5f0ff", full), side: mix("#1d2a3a", "#6fb4e6", full) };
+    slab(cut(12, 40, 4), -31, 0, 0, 0, 11, 0.95, steel, { z: back });
+    both((m) => {
+      const z = Math.sin(pose.a) < 0 ? 15 : 0.5, n = m * Math.cos(pose.a) > 0 ? 0.04 : 0;
+      slab(eight(9.5), -33, m * 11, 0, 9, 13, 1, steel, { z: z + n });
+      slab(eight(8.5), -33, m * 11, 0, 13, 27, 0.96, bottle, { z: z + n + 0.005 });
+      slab(eight(9.5), -33, m * 11, 0, 27, 30, 0.9, RIM, { panel: 0.55, fill: mix("#33475c", "#ffffff", full), z: z + n + 0.01 });
+      for (const u of [19, -11]) {
+        slab(cut(24, 7, 2), u, m * 36, 0, 0, 15, 0.94, FROSTY, { panel: 0.7, fill: "#ffffff" });
+        slab(box(5, 9), u, m * 36, 0, 15, 18, 1, steel, { on: 0.1 });
+      }
+    });
+  }
+  // Thermal Lock: a cooler with ribs at the back, cold plates on the floats, and two clamps of ice around the barrel
+  function lockParts(e, cold) {
+    const back = Math.sin(pose.a) < 0 ? 2.5 : 0.04, rib = { top: mix("#5d7f9c", "#eaf8ff", cold), side: mix("#2f4c66", "#6fb4e6", cold) };
+    slab(cut(20, 50, 4), -35, 0, 0, 0, 8, 1, steel, { z: back });
+    for (let i = 0; i < 6; i++) slab(box(18, 4.5), -35, (i - 2.5) * 8.4 * (Math.cos(pose.a) < 0 ? -1 : 1), 0, 8, 20, 0.96, rib, { z: back + 0.01 + i * 0.001 });
+    both((m) => {
+      slab(box(40, 4), -2, m * 36, 0, 3, 8, 1, steel);
+      for (const u of [18, 2, -14]) slab(cut(11, 8, 2), u, m * 37, 0, 0, 12, 0.9, rib, { panel: 0.6, fill: "#ffffff", on: 0.1 });
+    });
+    for (const u of [19, 28]) { slab(cut(5, 20, 1.5), u - pose.back, 0, 0, 11.5, 25, 1, FROSTY, { panel: 0.62, fill: "#ffffff", z: guns(3) }); }
+  }
+
   // One hull for each class in each element. e: its colors, t: the time, for what turns by itself, tip: the color of the muzzle
   const hulls = [
     (el, e, t, tip) => {
@@ -328,6 +362,8 @@ const shipArt = (() => {
       deck(cut(46, el === 2 ? 34 : 32, 6), 12, 23, 22);
       turret(-2, 27, 27, 12, 12);
       barrel(24, 26, 10, 14, 8, tip);
+      if (hasSkill(pose.e, "cryo")) cryoParts(e, cryoFull(pose.e));
+      if (hasSkill(pose.e, "lock")) lockParts(e, 0.7 + 0.3 * (pose.e.jet || 0));
       if (hasSkill(pose.e, "ashen")) ashenParts(e, Math.max(0, 1 - (time - (pose.e.ashAt ?? -9)) / 0.7));
       if (hasSkill(pose.e, "kiln")) kilnParts(e, pose.e.kiln || 0);
     },
@@ -418,7 +454,7 @@ const shipArt = (() => {
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath(); ctx.ellipse(x + 6, Y(y) + 7, 31, 24 * TILT, 0, 0, TAU); ctx.fill();
     tint = [];
-    const cold = time < e.chillUntil ? 0.45 : 0.4 * frostOf(e);
+    const cold = time < e.chillUntil || time < e.dampUntil ? 0.45 : 0.4 * frostOf(e);
     if (cold > 0.03) tint.push([ICE_TINT, cold]);
     if (aflame(e)) tint.push([HOT_TINT, 0.25]);
     if (e.flash > 0.06) tint.push([FLASH_TINT, Math.min(1, e.flash) * 0.6]);
@@ -428,6 +464,21 @@ const shipArt = (() => {
     paintShards(e, x, y - 6, 17, false);
     paintBurning(e, x, y, 21);
     paintFrost(e, x, y, false);
+    if (casedNow(e)) shell(x, y, a, Math.min(1, (time - e.casedAt) * 8));
+  }
+  // Encased: one clear block of ice around the whole tank, with lumps at its corners. k: 0 to 1, how far it has grown
+  function shell(x, y, a, k) {
+    const before = g.globalAlpha, c = Math.cos(a), s = Math.sin(a), at = [[30, 28, 12], [30, -28, 9], [-34, 28, 8], [-34, -28, 13], [0, 32, 7], [-4, -32, 9]].map(([u, v, h]) => [x + u * c - v * s, y + u * s + v * c, h]);
+    const lumps = (front) => { for (const [px, py, h] of at) if (py > y === front) solid(cut(16, 14, 4), px, py, a + 0.3, 0, h * k, 0.78, { top: "#ffffff", side: "#8fcdf5" }, { panel: 0.6, fill: "#d5f0ff", flat: true }); };
+    tint = [];
+    glow(x, Y(y, 10), 66, "#4fb4ff", 0.5 * k);
+    lumps(false);
+    g.globalAlpha = before * 0.42;
+    solid(cut(74, 64, 9), x, y, a, 0, 36 * k, 0.95, { top: "#d5f0ff", side: "#4c97d9" }, { panel: 0.78, fill: "#8fd3ff", flat: true });
+    g.globalAlpha = before;
+    const pts = cut(74 * 0.95, 64 * 0.95, 9 * 0.95).map(([u, v]) => [x + u * c - v * s, Y(y + u * s + v * c, 36 * k)]);
+    line([...pts, pts[0]], "#ffffff", 1.6, 0.9);
+    lumps(true);
   }
   // Where the front of the gun is on the floor, and how high
   const mouth = (e, far = tipOf(e)) => [e.x + Math.cos(e.angle) * far, e.y + Math.sin(e.angle) * far, UP + TIPS[e.cls][1]];

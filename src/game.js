@@ -460,7 +460,7 @@ function drawPlayer(dt) {
 }
 
 function drawRemote(r) {
-  if (r.shield) drawShield(r);
+  if (r.warded) drawShield(r);
   drawStanding(r, paintOf(r), r.hidden ? 0.6 : 1);
 }
 

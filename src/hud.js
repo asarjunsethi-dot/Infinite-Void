@@ -173,7 +173,7 @@ function updateHud() {
   });
 
   // One line of state above the dock
-  setText("state", player.dead ? "" : input.auto && !input.touch ? "Auto fire" : player.hidden ? "Hidden" : stunnedNow(player) ? "Stunned" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : chillOf(player) < 0.98 ? "Slowed" : player.inBush ? "Stay still to hide" : "");
+  setText("state", player.dead ? "" : casedNow(player) ? "Safe in the ice" : input.auto && !input.touch ? "Auto fire" : player.hidden ? "Hidden" : stunnedNow(player) ? "Stunned" : heldNow(player) ? "Frozen" : aflame(player) ? "Burning" : chillOf(player) < 0.98 ? (lockedNow(player) ? "Slowed, healing halved" : "Slowed") : lockedNow(player) ? "Healing halved" : player.inBush ? "Stay still to hide" : "");
 
   set("banner", !player.dead && time < banner.until ? banner.text : "", (v) => {
     el("banner").textContent = v;
