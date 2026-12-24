@@ -225,7 +225,7 @@ const nearLake = (e) => Math.max(0, Math.min(1, 1 - (Math.hypot(e.x, e.y) - lake
 const quietFor = (e) => time - (e.stirredAt ?? -9);
 const noticed = (e, far, after) => !hasPart(e, "stealth") && (quietFor(e) < (after ? senses.lose : senses.still) || far < senses.close);
 // Someone who has just come back is left alone for the moment the short shield lasts
-const people = () => [player, ...net.remotes.values()].filter((e) => !e.dead && !(e === player ? time < player.shieldUntil : e.shield && !e.rookie));
+const people = () => [player, ...net.remotes.values()].filter((e) => !e.dead && !(e === player ? time < player.shieldUntil : e.warded && !e.rookie));
 function watchPeople() {
   for (const e of [player, ...net.remotes.values()]) if (Math.hypot(e.vx || 0, e.vy || 0) > 25 || heldNow(e)) e.stirredAt = time;
 }
@@ -346,7 +346,7 @@ function wander(b, kind, dt) {
   b.step = null;
   if (kind.needles) b.fire = 0.4; // the first answer comes soon
   face(b, Math.atan2(b.vy, b.vx), 3, dt);
-  if (!angry(b)) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.08 * dt);
+  if (!angry(b)) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.08 * mendOf(b) * dt);
   const dx = b.goal.x - b.x, dy = b.goal.y - b.y, d = Math.hypot(dx, dy) || 1;
   return [dx / d, dy / d, 0.5];
 }

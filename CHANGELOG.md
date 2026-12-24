@@ -2,6 +2,12 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.52.0 (2026-12-24)
+
+- **Passive skills of Tide** (Normal, Water) at level 15, worn as parts on its body:
+  - **Cryostasis**: the hit that would leave less than 20 percent health puts the tank in a block of ice for 2 seconds instead, with at least 1 health left. Nothing hurts it there; it cannot move or attack, and its beam refills. Then the ice shatters, throws everyone near away (150 units) and slows them for 2 seconds. Ready again after 30 seconds: the two bottles at the back fill up. A ring above the tank shows how long the ice still holds.
+  - **Thermal Lock**: the pump slows whoever it hits by 14 percent. For 6 seconds after the last hit all healing is halved and health comes back by itself 2 seconds later. Clamps of ice on the health bar show it.
+
 ## 0.51.0 (2026-12-23)
 
 - **First passive skills of the Ascendants**: Ember (Normal, Fire) picks one of two at level 15, on the cards (Q and R) or in the skill tree, and wears it as parts on its body.

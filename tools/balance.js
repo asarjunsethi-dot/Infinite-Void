@@ -39,13 +39,16 @@ function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, kiln: 0, kilnAt: -9, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { c, t, has, skill, gift, kiln: 0, kilnAt: -9, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
 }
 
+const DAMP = 0.86; // as in chillOf (evolve.js)
+const mendOf = (e, now) => (now < e.lockTill ? skillList.lock.bind.mend : 1);
 function hurt(e, amount, now, foe, through) {
+  if (now < e.casedTill) return;
   if (e.guard > 0 && e.has("shield") && !through) {
     const full = e.c.guard * e.t.health, taken = Math.min(amount, e.guard * full);
     e.guard -= taken / full;
@@ -69,6 +72,12 @@ function hurt(e, amount, now, foe, through) {
       if (before === k.count) e.plateAt = now + k.wait;
       if (Math.hypot(foe.x - e.x, foe.y - e.y) - foe.c.radius < k.size) addFrost(foe, k.frost, now);
     }
+  }
+  if (e.gift === "cryo" && now >= e.iceReady && e.hp - amount < skillList.cryo.ice.below * e.t.health) { // Cryostasis, as iceCatches in passives.js
+    amount = Math.min(amount, e.hp - 1);
+    e.casedTill = now + skillList.cryo.ice.hold;
+    e.iceReady = e.casedTill + skillList.cryo.ice.cool;
+    e.vx = e.vy = e.sx = e.sy = 0;
   }
   e.hp -= amount;
   e.hurtAt = now;
@@ -157,7 +166,7 @@ function land(p, o, now, shots) {
     const { drink, drain } = partList.fang;
     burn(o, amount * drain.part, drain.time, now);
     e.hp = Math.min(e.t.health, e.hp + amount * (1 + drain.part) * drink);
-  } else if (e.has("leech")) e.hp = Math.min(e.t.health, e.hp + amount * partList.leech.drink);
+  } else if (e.has("leech")) e.hp = Math.min(e.t.health, e.hp + amount * partList.leech.drink * mendOf(e, now));
   if (e.has("venom")) {
     const k = partList.venom.poison;
     for (let i = 1; i <= k.time / k.every; i++) o.venom.push({ at: now + i * k.every, damage: amount * k.part * k.every / k.time });
@@ -166,12 +175,13 @@ function land(p, o, now, shots) {
 
 // The attack of a ship (ascend.js) for one step. angle: where its player aims now
 function shipAttack(e, o, d, angle, now, shoot) {
+  if (now < e.casedTill) { e.fuel = 1; return; } // it gathers in the ice
   const s = e.ship, gain = e.c.rate / e.t.rate / (now < e.numbTill ? 1.25 : 1);
   const line = (a) => { const x = o.x - e.x, y = o.y - e.y; return { along: x * Math.cos(a) + y * Math.sin(a), aside: Math.abs(x * Math.sin(a) - y * Math.cos(a)) }; };
   if (s.jet) {
     const k = s.jet;
     // Passive skills of an Ascendant (passives.js). The Furnace is never left to cool on purpose, so careful players do better than this
-    if (e.ashTill && now >= e.ashTill) { const b = skillList.ashen.back; e.ashTill = 0; e.fuel = Math.min(1, e.fuel + b.fuel); e.hp = Math.min(e.t.health, e.hp + b.health); if (!e.on && d < e.c.range) e.on = true; }
+    if (e.ashTill && now >= e.ashTill) { const b = skillList.ashen.back; e.ashTill = 0; e.fuel = Math.min(1, e.fuel + b.fuel); e.hp = Math.min(e.t.health, e.hp + b.health * mendOf(e, now)); if (!e.on && d < e.c.range) e.on = true; }
     if (e.gift === "kiln") {
       const h = skillList.kiln.heat;
       if (now - e.kilnAt > h.keep) e.kiln = Math.max(0, e.kiln - DT / h.cool);
@@ -201,6 +211,7 @@ function shipAttack(e, o, d, angle, now, shoot) {
     e.beatAt = now + 0.12;
     const amount = e.t.damage * gain * (k.heat ? k.heat[0] + (k.heat[1] - k.heat[0]) * e.heat : 1) * (1 + skillList.kiln.heat.gain * e.kiln);
     hurt(o, amount, now, e);
+    if (e.gift === "lock") { o.dampTill = now + skillList.lock.bind.chill; o.lockTill = now + skillList.lock.bind.hold; }
     if (e.gift === "ashen") { burn(o, amount * skillList.ashen.burn.part, skillList.ashen.burn.time, now); e.ashTill = now + skillList.ashen.burn.time; }
     if (e.gift === "kiln") { e.kilnAt = now; if ((e.kiln += 0.12 / skillList.kiln.heat.fill) >= 1) { e.kiln = 0; e.hp = Math.max(1, e.hp - skillList.kiln.heat.burst); } }
     return;
@@ -299,10 +310,10 @@ function duel(buildA, buildB, skill) {
       let mx = dx / d * toward - dy / d * across * e.side, my = dy / d * toward + dx / d * across * e.side;
       const len = Math.max(1, Math.hypot(mx, my));
       mx /= len; my /= len;
-      if (now < e.heldTill || now < e.stunTill) { mx = my = 0; e.vx = e.vy = 0; }
+      if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = e.t.speed * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
@@ -376,7 +387,7 @@ function duel(buildA, buildB, skill) {
       if (e.has("coldfield") && d < numberOf(e, "coldfield", "field")) { cool(o, 0.25, now); o.numbTill = now + 0.25; if (e.has("blizzard") && d < partList.blizzard.deep.reach) o.deepTill = now + 0.25; }
       if (e.has("repair")) {
         if (e.hp >= e.t.health) e.charge += partList.repair.mend * DT / partList.core.store.part;
-        e.hp = Math.min(e.t.health, e.hp + partList.repair.mend * e.t.health * DT);
+        e.hp = Math.min(e.t.health, e.hp + partList.repair.mend * e.t.health * mendOf(e, now) * DT);
       }
       // Bolts always arrive; only the way takes time
       const send = (damage, speed) => e.bolts.push({ at: now + d / speed, damage });
@@ -456,7 +467,13 @@ function duel(buildA, buildB, skill) {
           return f.age < k.life;
         });
       }
-      if (now - Math.max(e.hurtAt, e.shotAt) > 3) e.hp = Math.min(e.t.health, e.hp + e.t.regen * DT);
+      if (now - Math.max(e.hurtAt, e.shotAt) > (now < e.lockTill ? 3 + skillList.lock.bind.later : 3)) e.hp = Math.min(e.t.health, e.hp + e.t.regen * mendOf(e, now) * DT);
+      if (e.casedTill && now >= e.casedTill) { // the ice breaks and throws whoever is near
+        const k = skillList.cryo.ice;
+        e.casedTill = 0;
+        if (d < k.reach + o.c.radius) throwAway(o, (o.x - e.x) / d, (o.y - e.y) / d, k.push, now);
+        if (d < k.reach + o.c.radius) o.dampTill = now + k.chill;
+      }
       if (now - e.hurtAt > partList.shield.guardWait) e.guard = Math.min(1, e.guard + DT / partList.shield.fill);
     }
     // Crashing into each other

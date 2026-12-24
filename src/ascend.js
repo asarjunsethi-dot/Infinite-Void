@@ -38,7 +38,7 @@ function ascend(i) {
   showBanner(shipList[i].name, 4);
   sendStateNow();
 }
-function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; }
+function freshShip(e) { e.firing = false; e.fuel = 1; e.load = e.act = e.jet = e.heat = e.kiln = 0; e.heatOn = e.fires = null; e.casedUntil = 0; e.cased = false; e.casedAt = undefined; }
 
 const ascents = []; // { e, at }: columns of light
 const ASCENT_TIME = 1.6;
@@ -72,7 +72,12 @@ const attackSpeed = () => classOf(player).rate / tune.rate / numbOf(player);
 const cycleOf = (s) => (s.jet ? s.jet.rest / attackSpeed() : tune.rate * numbOf(player));
 function updateShipFire(dt) {
   const s = shipOf(player), k = s.charge;
-  if (player.dead) { player.firing = false; player.load = 0; mouse.clicked = false; return; }
+  if (player.dead || casedNow(player)) { // it gathers in the ice, but cannot attack
+    if (!player.dead) { player.fuel = 1; player.spent = false; }
+    player.firing = mouse.clicked = false;
+    player.load = 0;
+    return;
+  }
   if (s.jet?.held) return holdBeam(s, dt);
   if (player.firing) {
     player.fuel -= dt / s.jet.on;
@@ -157,7 +162,7 @@ function shipReload() {
 const shipNews = () => {
   if (player.ship === null) return {};
   const s = shipOf(player);
-  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }) };
+  return { o: player.ship + 1, ...(player.firing && { pm: +jetPower().toFixed(2) }), ...(player.load > 0 && { p: +player.load.toFixed(2) }), ...(player.kiln > 0.01 && { ht: +player.kiln.toFixed(2) }), ...(casedNow(player) && { ci: +(player.casedUntil - time).toFixed(2) }) };
 };
 function receiveShip(r, d) {
   const before = r.ship, way = r.arm;

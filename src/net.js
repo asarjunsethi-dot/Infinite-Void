@@ -102,6 +102,7 @@ function take(type, d) {
     const grown = r.evo && evo.length > r.evo.length;
     r.evo = evo.every((v, i) => isCount(v) && v < picks[i]) ? evo : [];
     receiveHeat(r, d);
+    receiveIce(r, d);
     r.guard = within(d.g, 0, 1, 1);
     r.rush = within(d.j, 0, 1);
     r.frost = within(d.f, 0, 1);
@@ -117,7 +118,8 @@ function take(type, d) {
     r.tx = within(d.x, -HALF, HALF); r.ty = within(d.y, -HALF, HALF); r.ta = d.a;
     r.vx = within(d.vx, -FASTEST, FASTEST); r.vy = within(d.vy, -FASTEST, FASTEST);
     r.hidden = !!d.h;
-    r.shield = !!d.s;
+    r.warded = !!d.s; // the shield that is drawn
+    r.shield = r.warded || casedNow(r);
     r.rookie = d.s === 2; // still under the long shield of a new player: cannot hurt players either
     r.score = isCount(d.sc) ? d.sc : 0;
     r.maxHp = limited(d.mh, classOf(r).health, Math.ceil(classOf(r).health * mostGain("health")));
@@ -175,7 +177,7 @@ function startLocalMode(reason) {
 
 function startSupabase() {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ch = client.channel("infinite-void-arena-23", {
+  const ch = client.channel("infinite-void-arena-24", {
     config: { broadcast: { self: false }, presence: { key: net.id } },
   });
   for (const ev of ["state", "shot", "bye", "down", "field", "drone", "burst", "mine", "cast", "hello"]) {
