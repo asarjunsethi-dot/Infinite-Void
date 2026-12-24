@@ -159,8 +159,9 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
-  ["0.52", "Tide picks a passive skill at level 15: Cryostasis or Thermal Lock"],
-  ["0.51", "Ember picks a passive skill at level 15: Ashen Recovery or Furnace"],
+  ["0.53", "Ascendants count on from level 150, and the tree shows all their skills"],
+  ["0.52", "Tide picks a passive skill at level 165: Cryostasis or Thermal Lock"],
+  ["0.51", "Ember picks a passive skill at level 165: Ashen Recovery or Furnace"],
   ["0.50", "Ascendants: attacks that charge, new pictures of all tanks and attacks"],
   ["0.49", "Sixteen new tanks for Ascendants, one for every class and element"],
   ["0.48", "Sixteen attacks for Ascendants"],
@@ -275,7 +276,7 @@ function showKnockOut(killer, crashed, bot) {
   if (bot) killer = { name: botKinds[bot.k].name };
   el("downBy").textContent = killer ? "Knocked out by" : "";
   el("downTitle").textContent = killer ? killer.name[0].toUpperCase() + killer.name.slice(1) : crashed ? "You crashed" : "Knocked out";
-  el("respawnLevel").textContent = `Level ${build.level}`;
+  el("respawnLevel").textContent = `Level ${levelShown(build.level, player.ship)}`;
   showScreen("down");
 }
 

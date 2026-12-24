@@ -2,6 +2,12 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.53.0 (2026-12-24)
+
+- **Ascendants count on from level 150**: level 1 is shown as 151, the first skill comes at 165, the highest level is 250. The same in the skill tree, beside your health, on names and after a knock out. Nothing else about their levels changed.
+- **Skill tree**: the passive skills of all four Ascendants are always listed below their names, instead of only those of the one pointed at.
+- **ASCENDED** stands in bright white at the bottom of that page. The arrows and the words "Level 1 to 100" are gone.
+
 ## 0.52.0 (2026-12-24)
 
 - **Passive skills of Tide** (Normal, Water) at level 15, worn as parts on its body:

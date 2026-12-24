@@ -25,6 +25,8 @@ const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { 
 // Passive skills (passives.js), each with a part of its own on the tank. SKILL_AT: the levels of an Ascendant at which it picks one
 // (`skills` of its attack: a list for each level, still missing where the tank has none yet). What was picked is in `evo`, as with a plain tank
 const SKILL_AT = [15];
+// Levels as they are shown: an Ascendant goes on counting from 150, though its own levels begin at 1
+const levelShown = (level, ship) => (ship == null ? level : LAST_LEVEL + level);
 const skillList = {
   // burn: a part of the damage follows over `time` seconds. back: what one fire that goes out returns, fuel as a part of the whole beam
   ashen: { name: "Ashen Recovery", line: "Your beam leaves a fire. When it goes out, its ash refills your beam and heals you a little", cost: "",
