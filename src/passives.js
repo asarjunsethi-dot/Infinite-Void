@@ -4,10 +4,15 @@
 //   kiln (Furnace)          every hit heats the tank, heat makes the beam stronger, and at full heat it burns its owner
 //   cryo (Cryostasis)       a hit that would leave little health puts the tank in ice, which breaks and throws everyone near away
 //   lock (Thermal Lock)     the pump chills, and whoever it hits heals slower and later
+//   bedrock (Bedrock)       whoever does not drive is closed in by stone, which takes a part of all damage
+//   aftershock (Aftershock) Rift strikes a second time (openRift in ascend.js)
+//   slip (Slipstream)       Thunder gathers faster, the faster the tank flies
+//   coil (Storm coil)       three hits on enemies fill three rings, and the next hit is stronger
 //
 // Fires are followed by every game for every player, so the ash is seen by all without a message. Only your own game gives you
 // something back. Heat is worked out by its owner and told to the others (`ht` in the state), and so is
 // the time left in the ice (`ci`). Whoever is near when the ice breaks is thrown by their own game. A lock is worked out by every game.
+// Stone (`bk`) and rings (`ri`) are told by their owner too. The stronger strike of the coil is marked in its message (`c`) and believed only after enough others.
 
 const ashes = []; // { e, x, y, at, seed }: ash on its way from a burnt out enemy to e
 const ASH_TIME = 0.5;
@@ -100,11 +105,62 @@ function receiveHeat(r, d) {
   r.kiln = heat;
 }
 
+// ---------- Bedrock and Aftershock ----------
+// What is left of a hit. It counts only once the plates are closed
+const stoneLeaves = (e) => (e.rock === 1 && hasSkill(e, "bedrock") ? 1 - skillList.bedrock.stone.less : 1);
+function updateStone(dt) {
+  const k = skillList.bedrock.stone;
+  if (!hasSkill(player, "bedrock") || player.dead) { player.rock = 0; player.drivenAt = time; return; }
+  if (input.x || input.y) player.drivenAt = time; // being pushed does not open it
+  const before = player.rock || 0, closing = time - player.drivenAt > k.after;
+  player.rock = closing ? Math.min(1, before + dt / k.close) : Math.max(0, before - dt / 0.15);
+  if (player.rock === 1 && before < 1) stoneShuts(player);
+  if ((player.rock === 1) !== (before === 1)) sendStateNow();
+}
+function stoneShuts(e) {
+  playSound("plate", ...(e === player ? [] : [e.x, e.y]));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; addParticle({ x: e.x + Math.cos(a) * 32, y: e.y + Math.sin(a) * 32, z: 3, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 60, color: i % 2 ? "#9c8a7c" : "#6e5d52", size: 5, life: 0.4 }); }
+}
+function receiveStone(r, d) {
+  const before = r.rock || 0;
+  r.rock = hasSkill(r, "bedrock") && !d.d ? within(d.bk, 0, 1) : 0;
+  if (r.rock === 1 && before < 1 && !r.hidden) stoneShuts(r);
+  r.rings = hasSkill(r, "coil") && !d.d ? Math.floor(within(d.ri, 0, skillList.coil.rings.full)) : 0;
+}
+// How far the block of the Aftershock is lifted: up after a Rift, down as it strikes again
+function hammerOf(e) {
+  const u = time - (e.castAt ?? -9), { wait } = skillList.aftershock.again;
+  return e.hammer ?? (u < 0.3 ? u / 0.3 : u < wait - 0.08 ? 1 : Math.max(0, (wait - u) / 0.08));
+}
+
+// ---------- Slipstream and Storm coil ----------
+const slipGain = (e) => (hasSkill(e, "slip") ? 1 + skillList.slip.wind.gain * (e.gust || 0) : 1);
+// How much more often somebody with it can attack at most (receiveCast in ascend.js)
+const slipPace = (r, s) => (hasSkill(r, "slip") ? 1 / (1 - s.charge.load + s.charge.load / (1 + skillList.slip.wind.gain)) : 1);
+const isFoe = (t) => !!t && !t.kind;
+const coilStrikes = (e, t) => hasSkill(e, "coil") && (e.rings || 0) >= skillList.coil.rings.full && isFoe(t) && canReach(e, t);
+// Your own Thunder struck t. A full coil waits for an enemy, so shapes and misses never waste it
+function coilHit(t, strong) {
+  if (!hasSkill(player, "coil") || !isFoe(t) || !canReach(player, t)) return;
+  player.rings = strong ? 0 : Math.min(skillList.coil.rings.full, (player.rings || 0) + 1);
+  player.ringAt = time;
+}
+// Others: at least three strikes must have come since the last strong one
+function coilBelieved(r, d, t) {
+  if (!hasSkill(r, "coil")) return false;
+  if (d.c === 1 && isFoe(t) && r.casts >= skillList.coil.rings.full) { r.casts = 0; return true; }
+  if (isFoe(t)) r.casts = (r.casts || 0) + 1;
+  return false;
+}
+
 function updatePassives(dt) {
+  updateStone(dt);
+  if (player.rings && (player.dead || time - player.ringAt > skillList.coil.rings.keep)) player.rings = 0;
   const k = skillList.kiln.heat;
   if (!hasSkill(player, "kiln") || player.dead) player.kiln = 0;
   else if (player.kiln && time - player.kilnAt > k.keep) player.kiln = Math.max(0, player.kiln - dt / k.cool);
   for (const e of everyone()) {
+    if (hasSkill(e, "slip")) e.gust = (e.gust || 0) + ((e.dead ? 0 : Math.min(1, Math.hypot(e.vx || 0, e.vy || 0) / classOf(e).speed)) - (e.gust || 0)) * (1 - Math.exp(-8 * dt));
     if (e.dead) { e.cased = false; e.casedAt = undefined; e.casedUntil = e.lockedUntil = 0; }
     if (e.cased && !casedNow(e)) { e.cased = false; breakIce(e); if (e === player) sendStateNow(); }
     if (!e.fires?.size) continue;

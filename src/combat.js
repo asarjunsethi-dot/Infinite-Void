@@ -79,7 +79,7 @@ function confirmHit(target, blocked, amount) {
   target.struckAt = time; // a knock out only pays for someone you hurt (net.js)
   effects.hitMarker = 1;
   playSound("hit");
-  popup(target, Math.round(amount), "#ffffff");
+  popup(target, Math.round(amount * stoneLeaves(target)), "#ffffff");
 }
 
 // Recoil: push a block's drawn position a few pixels along (dx, dy); it springs back on its own
@@ -126,6 +126,7 @@ const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || (net.r
 // wide dome, so the tank itself takes nothing
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
+  amount *= stoneLeaves(player);
   const left = ignore ? amount : absorb(amount), through = graze ? 0 : iceCatches(stopOnIce(left));
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;

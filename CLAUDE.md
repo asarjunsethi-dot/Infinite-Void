@@ -49,7 +49,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/awaken.js` | Awakened elements at level 100: Phoenix (`updateFeathers`, `flingWings`; `featherOf` is where each spine sits, on the tank and as it leaves), Glacier (`stopOnIce`), Colossus (`updateBoulders`, `hurl`), Tempest (`bendShot`), their messages and how they look (`paintAwakened`, painted once behind and once before the tank) |
 | `src/ships.js` | The sixteen Ascendant tanks (called ships in the code): `shipList` (`arms`: name and numbers of each class), `shipBodies` (health and speed of each class), `shipOf(e)`, `jetOf`, `strengthOf`, and everything painted (`shipArt`, wrapped, because all files share their names). `hulls[class](element)` builds each tank from `slab`, `tracks`, `turret`, `barrel`, `fan`; `TIPS` says where each muzzle ends |
 | `src/ascend.js` | Ascending (`canAscend`, `mayAscend`, `askAscend`), the four attacks (`updateShipFire`, `updateStream`, `openRift`, `strikeThunder`), their messages (`shipNews`, `receiveShip`, `receiveCast`) |
-| `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), the block of ice (`cryo`), halved healing (`lock`), `receiveHeat`, `receiveIce`, the ring of heat. Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts`, `kilnParts`, `cryoParts`, `lockParts` there |
+| `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), the block of ice (`cryo`), halved healing (`lock`), plates of stone (`bedrock`), the second Rift (`aftershock`), faster charge (`slip`), rings (`coil`), `receiveHeat`, `receiveIce`, `receiveStone`, the ring of heat. Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts`, `kilnParts`, `cryoParts`, `lockParts`, `bedrockParts`, `aftershockParts`, `slipParts`, `coilParts` there |
 | `src/strikes.js` | The eleven kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
@@ -187,11 +187,13 @@ Current version: see the top entry of `CHANGELOG.md`.
     Pictures of both: https://claude.ai/artifact/AZTstGo1abUKQRXyJkHWEk
     Asked in the same message: no pictures of the Ascendants inside the tree, only the one at the top, like every other evolution.
     **0.53.0, asked by the user**: levels of an Ascendant are shown as 150 and more (165, "and so on"), all skills stay visible in the tree, "ASCENDED" in bright white at its bottom, no arrows and no "Level 1 to 100". Only what is shown changed: `build.level`, `SKILL_AT` and the messages still count from 1.
-    Every level that players read must go through `levelShown(level, ship)` (`ships.js`). My choices: the same numbers everywhere and not only in the tree; the two skills are stacked where the rows are narrower than 470 pixels (`slim` in `updateShipPage`), because eight names side by side do not fit there; "Ascension" stays as a plain word on the first page.
+    Every level that players read must go through `levelShown(level, ship)` (`ships.js`). My choices: the same numbers everywhere and not only in the tree; the two skills are stacked where the rows are narrower than 600 pixels (470 until 0.55.0) (`slim` in `updateShipPage`), because eight names side by side do not fit there; "Ascension" stays as a plain word on the first page.
     **0.53.1, asked by the user** ("Make the skill tee like how the level 1-100 play out"): the second page has the same shape as the first: the class on top (`#shipRoot`), forks at 150 and 165, gold way, the rest dims while pointing. Any later level of the Ascendants must be a further fork of this kind, never a plain list.
     **0.54.1, asked by the user**: Thermal Lock is shown by the enemy turning a little bluer (`LOCK_TINT`, `coldTints` in `tanks.js`), not on the health bar. Never put signs of a skill on health bars. Ordinary cold stays pale. A tank that is blue already changes less.
-    **Monolith and Zephyr: drawn on 2026-12-24, waiting for the user's word. Do not build before that.** All four are my proposals, numbers not simulated. Monolith: Bedrock (stand still 1 second, 30 percent less damage, plates close), Aftershock (Rift again after 0.75 seconds with 35 percent).
-    Zephyr: Slipstream (charges up to 30 percent faster at full speed), Storm coil (three hits on players or bots, then one Thunder with 75 percent more, empty after 6 seconds without a hit). Pictures are on the page of Ember and Tide (link above). The drawing code is `design/level165-draft.patch` (`patch -p0`): `e.draft` and `e.k` in it stand for `hasSkill` and the state. Delete the file once they are built.
+    **Monolith and Zephyr are built (0.55.0)**, approved with "Redesign aftershock to be less large, and then merge all the skills". The names, effects and numbers are my proposals. My reading of "less large": the tall drop hammer became a low block at the back, no higher than the hull, and the rocks of the second strike are half as large.
+    So all four Ascendants of the Normal class have their skills; the other twelve have none yet, and the user has not described any. The proposals had Slipstream 30 percent, Storm coil 75, Aftershock 35 percent after 0.75 seconds; simulation changed them (open items).
+    Rules: only the own steering opens Bedrock, being pushed does not; damage numbers shown to an attacker go through `stoneLeaves` in `confirmHit`. Rings fill on players and bots only. The strong Thunder is marked in its message (`c`) and believed only after three other hits (`coilBelieved`). Slipstream widens the allowance of casts (`slipPace`).
+    `node tools/balance.js 40 "Skills of"` runs all skills; `HOLD` (0.6) says how much of a fight somebody with Bedrock stands still, a guess.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -348,7 +350,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-24`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-25`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -534,7 +536,12 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-24 (0.54.1): the blue looked at on six colors, two Ascendants and full plain tanks, beside plain and chilled ones; both skill tests of Ember and Tide between two players again. Local mode, Chromium.
 
+- 2026-12-24 (0.55.0): local mode, two players: all four skills seen by both, both agree on health; Bedrock closes after a second, stays when pushed, opens when driving, 40 becomes 28 for both; the second Rift can be avoided; coil 45, 45, 45, 90; a miss, a shape and 6 seconds; a cheat that marks every Thunder as strong gets one in four. The same at 20, 60 and 240 frames; Thunder every 0.95 seconds in full flight instead of 1.05.
+  Ember's and Tide's tests, all 108 names of the tree as Arjun by mouse and emulated touch, the tree at 8 mouse and 8 touch sizes, the climb. Real server (test channel, two browsers): all four. Painting without a graphics card: closed Bedrock and Slipstream 0.46 ms, Storm coil 0.42, a full plain tank 0.24. Chromium only, no real phone or Safari.
+
 ## Open items
+
+- Skills of Monolith and Zephyr by simulation (0.55.0), points gained against full tanks and young ones at levels 15, 40 and 100 (160 duels per pair, 2 to 3 points of noise): Bedrock 3, 2, 9; Aftershock 4, 1, 4; Slipstream 7, 8, 9; Storm coil 8, 6, 5. For comparison Ember's and Tide's gain 4 to 10. Aftershock is the weakest: simulated players walk out of the second strike. Bedrock lost duels against the same Monolith without it, because it must stand still in front of a Rift.
 
 - Skills of Tide by simulation (0.52.0), against Tide without one at levels 15, 40 and 100: Cryostasis 59, 52, 44; Thermal Lock 58, 66, 63 (60 to 100 duels per pair, a few points of noise). Against the other classes Cryostasis adds 4 to 7 points. Simulated players never run away after the ice breaks, so it may be worth more to people. Healing in the ice was tried and is far too strong (85).
 
