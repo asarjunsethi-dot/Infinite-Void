@@ -41,7 +41,7 @@ const net = {
 // The player with this name may try every build in the game (test.js)
 const TESTER = "arjun";
 const testerName = () => net.name.toLowerCase() === TESTER;
-const isTester = () => prefs.tester && testerName(); // off until switched on in the settings, so the stages count as for everyone
+const isTester = () => prefs.tools && testerName(); // a switch in the settings turns them off, and the levels then count as for everyone
 const NET_RATE = 1 / 15;     // state messages per second: 15
 const NET_TIMEOUT = 4;       // seconds without a message before a player is removed
 const SNAP_RANGE = 300;      // a remote player further than this from their new position jumps there

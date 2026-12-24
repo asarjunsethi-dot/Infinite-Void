@@ -2,6 +2,21 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.54.0 (2026-12-24)
+
+- **The name Arjun can pick everything in the skill tree at once**, whatever the level: every class, part, Ascendant and passive skill. The tester tools are now on by default for that name; the switch in the settings turns them off.
+
+## 0.53.1 (2026-12-24)
+
+- **The page of the Ascendants grows like levels 1 to 100**: your class on top, from it the lines part to its four Ascendants at 150, and from each of those to its two skills at 165. Your way is gold, and pointing at a name lights its way and dims the rest.
+- Where eight names do not fit side by side (phones, narrow windows) the two skills of an Ascendant stand one above the other.
+
+## 0.53.0 (2026-12-24)
+
+- **Ascendants count on from level 150**: level 1 is shown as 151, the first skill comes at 165, the highest level is 250. The same in the skill tree, beside your health, on names and after a knock out. Nothing else about their levels changed.
+- **Skill tree**: the passive skills of all four Ascendants are always listed below their names, instead of only those of the one pointed at.
+- **ASCENDED** stands in bright white at the bottom of that page. The arrows and the words "Level 1 to 100" are gone.
+
 ## 0.52.0 (2026-12-24)
 
 - **Passive skills of Tide** (Normal, Water) at level 15, worn as parts on its body:

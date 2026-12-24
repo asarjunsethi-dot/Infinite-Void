@@ -1,6 +1,6 @@
 // Testing inside the real game, for whoever plays under the name in TESTER (net.js): the skill tree then picks
 // any class and any part at once, whatever the level, and the stat tiles never run out.
-// Off by default: a switch in the settings, which only this name sees, turns it on.
+// On by default (asked by the user). A switch in the settings, which only this name sees, turns it off to play like everyone else.
 // Everything else is the normal game: other players see you, and you can be knocked out.
 // This is no lock. Anyone who types the name gets it, and a real lock needs checks on a server.
 

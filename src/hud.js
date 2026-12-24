@@ -140,7 +140,7 @@ function countFrames(now) {
 function updateHud() {
   // Health, level and experience
   const full = build.level >= topLevel(player);
-  set("level", build.level, (v) => {
+  set("level", levelShown(build.level, player.ship), (v) => {
     if (v > (el("level").textContent || v)) pop(el("level"), 1.7);
     el("level").textContent = v;
   });

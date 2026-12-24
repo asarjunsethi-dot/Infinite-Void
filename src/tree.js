@@ -2,15 +2,15 @@
 // by thin lines, under one picture of your tank. Your path is gold, what you can pick now is white, the rest is dim.
 // Pointing at any part shows it on the tank and says what it does in the one line below the tree.
 // It is longer than the window: the wheel, a thumb or the word below it move it, and what leaves fades away. The first page
-// is the tank, the second one Ascension (ascend.js): the Ascendant of each element, and the passive skills of the one you point at.
+// is the tank, the second one Ascension (ascend.js): the Ascendant of each element with its passive skills below it.
 // The fight goes on behind it, and you can still move and shoot.
 
 const treeNodes = []; // { path, button } or { path, wire }
 const shipNodes = []; // { ship, button }
-const skillNodes = []; // { skill, button, wire }
+const skillNodes = []; // { ship, skill, button, wire }
 let shipPreview = null, skillPreview = null; // the ship and the skill pointed at
 let treeJump = 0; // frames left in which a tree that opens at its end is held there, because its lines are only filled in now
-let shipShown = 0; // the ship whose skills are in the row below: the one pointed at last, or your own
+let shipShown = 0; // the ship of the skill pointed at
 let treePicture = null, treePreview = null; // the picture on top, and the path pointed at
 {
   const frame = el("tree").firstElementChild, tree = document.createElement("div"), peakPage = document.createElement("div"), rows = document.createElement("div");
@@ -88,15 +88,23 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   peak.innerHTML = `<b aria-label="Level ${EVOLVE_AT[5]}">${EVOLVE_AT[5]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10M10 5H70"/><path id="awakenWire"/></svg>`;
   tree.append(peak);
   row(elementIds.map((_, i) => ["awaken", i]), 1);
-  // Level 150: the Ascendant of each element, for your class
+  // The second page grows like the first: your class on top, and from it the lines part to its four Ascendants
+  const root = document.createElement("button");
+  root.type = "button";
+  root.tabIndex = -1;
+  root.id = "shipRoot";
+  root.className = "on";
+  peakPage.append(root);
+  // Level 150: the Ascendant of each element
   const sky = document.createElement("div");
   sky.className = "wires";
-  sky.innerHTML = `<b aria-label="Level ${LAST_LEVEL}">${LAST_LEVEL}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0V10M30 0V10M50 0V10M70 0V10"/><path id="shipWire"/></svg>`;
+  sky.innerHTML = `<b aria-label="Level ${LAST_LEVEL}">${LAST_LEVEL}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path d="M40 0V5M10 10V5H70V10M30 5V10M50 5V10"/><path id="shipWire"/></svg>`;
   peakPage.append(sky);
   shipList.forEach((s, ship) => {
     const button = document.createElement("button");
     button.type = "button";
     button.tabIndex = -1;
+    button.style.gridColumn = "span 2";
     button.addEventListener("click", () => {
       button.blur();
       if (isTester()) testShip(ship);
@@ -105,23 +113,22 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     peakPage.append(button);
     shipNodes.push({ ship, button });
   });
-  // The passive skills of the Ascendant pointed at
-  const gifts = document.createElement("div");
+  // The passive skills: from each Ascendant the lines part to its two. Levels go on counting from 150 (levelShown)
+  const gifts = document.createElement("div"), giftLevel = levelShown(SKILL_AT[0], 0);
   gifts.className = "wires skills";
-  gifts.innerHTML = `<b aria-label="Level ${SKILL_AT[0]}">${SKILL_AT[0]}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg>`;
+  gifts.innerHTML = `<b aria-label="Level ${giftLevel}">${giftLevel}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true">${"<path/>".repeat(shipList.length * 2)}</svg>`;
   peakPage.append(gifts);
-  [0, 1].forEach((skill) => {
+  for (const skill of [0, 1]) shipList.forEach((_, ship) => {
     const button = document.createElement("button");
     button.type = "button";
     button.tabIndex = -1;
-    button.style.gridColumn = "span 2";
     button.addEventListener("click", () => {
       button.blur();
-      if (isTester()) testSkill(shipShown, skill);
-      else if (skillState(skill) === "now" && !input.touch) evolve(skill);
+      if (isTester()) testSkill(ship, skill);
+      else if (skillState(ship, skill) === "now" && !input.touch) evolve(skill);
     });
     peakPage.append(button);
-    skillNodes.push({ skill, button, wire: gifts.querySelectorAll("path")[skill] });
+    skillNodes.push({ ship, skill, button, wire: gifts.querySelectorAll("path")[ship * 2 + skill] });
   });
   const note = document.createElement("p");
   note.id = "treeNote";
@@ -131,7 +138,7 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
   pick.id = "treePick";
   pick.type = "button";
   pick.className = "go idle";
-  pick.addEventListener("click", () => { if (skillPreview !== null) { if (skillState(skillPreview) === "now") evolve(skillPreview); } else if (shipPreview !== null) askAscend(shipPreview); else if (treePreview && nodeState(treePreview) === "now") evolve(treePreview.at(-1)); });
+  pick.addEventListener("click", () => { if (skillPreview !== null) { if (skillState(shipShown, skillPreview) === "now") evolve(skillPreview); } else if (shipPreview !== null) askAscend(shipPreview); else if (treePreview && nodeState(treePreview) === "now") evolve(treePreview.at(-1)); });
   info.append(note, pick);
 }
 // An element stands below whatever was chosen before it, a final form below its first part, a master form below its
@@ -152,9 +159,9 @@ for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) =>
   const over = inside(el("treeRows").getBoundingClientRect()) && [...treeNodes, ...shipNodes, ...skillNodes].find(({ button }) => button && inside(button.getBoundingClientRect()));
   if (!over && e.pointerType === "touch") return;
   treePreview = over?.path || null;
-  shipPreview = over?.ship ?? null;
   skillPreview = over?.skill ?? null;
-  if (shipPreview !== null) shipShown = shipPreview;
+  shipPreview = skillPreview === null ? over?.ship ?? null : null;
+  if (skillPreview !== null) shipShown = over.ship;
 });
 // Names let the wheel through too, so it is taken from the whole window
 addEventListener("wheel", (e) => { if (input.help) el("treeRows").scrollTop += e.deltaY * (e.deltaMode ? 24 : 1); }, { passive: true });
@@ -166,7 +173,8 @@ function measureTree() {
   set("treeBox", r.clientHeight, (v) => r.style.setProperty("--box", v + "px"));
   set("treeUp", Math.round(Math.min(28, r.scrollTop)), (v) => r.style.setProperty("--up", v + "px"));
   set("treeDown", Math.round(Math.max(0, Math.min(28, left))), (v) => r.style.setProperty("--down", v + "px"));
-  setText("treeMore", treeAtEnd() ? "\u2303 Level 1 to 100" : "Ascension \u2304");
+  setText("treeMore", treeAtEnd() ? "ASCENDED" : "Ascension");
+  setClass("treeMore", "end", treeAtEnd());
 }
 // A ship keeps showing the way of the tank it was
 const treeEvo = () => (player.ship === null ? player.evo : player.past || []);
@@ -196,7 +204,6 @@ function trailOf(path) {
 function toggleTree(open = !input.help) {
   open &&= phase === "play" && !player.dead;
   if (open && !input.help) { // on the page where you are
-    shipShown = player.ship ?? player.evo[2] ?? 0;
     measureTree();
     treeJump = player.ship !== null || reachedTop() ? 3 : 0;
     el("treeRows").scrollTop = treeJump ? 1e4 : 0;
@@ -209,40 +216,46 @@ el("treePad").addEventListener("click", (e) => { e.currentTarget.blur(); toggleT
 const shipState = (i) => (player.ship !== null ? (player.ship === i ? "on" : isTester() ? "later" : "lost") : mayAscend(i) ? "now" : player.evo.length > 2 && player.evo[2] !== i && !isTester() ? "lost" : "later");
 // The skills of a ship to choose from, for your class. Not every one has them yet
 const skillsAt = (ship) => shipOf({ ship, cls: player.cls }).skills[0] || [];
-function skillState(i) {
-  if (player.ship !== shipShown) return player.ship === null || isTester() ? "later" : "lost";
+function skillState(ship, i) {
+  if (player.ship !== ship) return player.ship === null || isTester() ? "later" : "lost";
   if (player.evo.length) return player.evo[0] === i ? "on" : isTester() ? "later" : "lost";
   return pendingEvolution() ? "now" : "later";
 }
 // The second page: names, as on the first one. The picture above shows whatever is pointed at
 function updateShipPage() {
-  const mine = player.ship ?? player.evo[2];
-  set("shipPage", [mine, player.cls, player.ship, player.evo, isTester(), profile.ships, reachedTop(), !!pendingEvolution(), shipShown, shipPreview, skillPreview].join("/"), () => {
+  const mine = player.ship ?? player.evo[2], slim = el("treeRows").clientWidth < 470; // eight names side by side do not fit there: the two of an Ascendant stand one above the other
+  // As on the first page, pointing at a name lights its way and dims the rest
+  const lit = shipPreview ?? (skillPreview !== null ? shipShown : null);
+  set("shipPage", [mine, player.cls, player.ship, player.evo, isTester(), profile.ships, reachedTop(), !!pendingEvolution(), shipShown, shipPreview, skillPreview, slim].join("/"), () => {
+    el("shipRoot").textContent = classList[player.cls].name;
     for (const { ship, button } of shipNodes) {
       button.className = "ship " + shipState(ship);
-      button.classList.toggle("look", shipPreview === ship || (skillPreview !== null && shipShown === ship));
+      button.classList.toggle("look", lit === ship);
+      button.classList.toggle("aside", lit !== null && lit !== ship);
       button.textContent = shipOf({ ship, cls: player.cls }).name;
     }
-    el("shipWire").setAttribute("d", mine === undefined || !(player.ship !== null || reachedTop()) ? "" : `M${10 + 20 * mine} 0V10`);
+    el("shipWire").setAttribute("d", mine === undefined || !(player.ship !== null || reachedTop()) ? "" : `M40 0V5H${10 + 20 * mine}V10`);
     el("shipWire").setAttribute("class", "on");
-    const names = skillsAt(shipShown);
-    el("tree").querySelector(".skills").classList.toggle("none", !names.length);
-    for (const { skill, button, wire } of skillNodes) {
-      const state = skillState(skill);
-      button.hidden = !names[skill];
+    const gifts = el("tree").querySelector(".skills");
+    gifts.classList.toggle("none", !shipList.some((_, ship) => skillsAt(ship).length));
+    for (const { ship, skill, button, wire } of skillNodes) {
+      const id = skillsAt(ship)[skill], state = skillState(ship, skill);
+      button.hidden = !id;
       button.className = state;
-      button.classList.toggle("look", skillPreview === skill);
-      button.textContent = names[skill] ? skillList[names[skill]].name : "";
-      wire.setAttribute("class", state);
-      wire.setAttribute("d", `M${10 + 20 * shipShown} 0V5H${20 + 40 * skill}V10`);
+      button.classList.toggle("look", skillPreview === skill && shipShown === ship);
+      button.classList.toggle("trail", lit === ship && skillPreview === null);
+      button.classList.toggle("aside", lit !== null && (lit !== ship || (skillPreview ?? skill) !== skill));
+      button.style.gridArea = slim ? `${5 + skill} / ${ship * 2 + 1} / auto / span 2` : `5 / ${ship * 2 + skill + 1}`; // a place of its own, because some have no skills yet
+      wire.setAttribute("class", id ? state : "none");
+      wire.setAttribute("d", slim ? `M${10 + 20 * ship} 0V10` : `M${10 + 20 * ship} 0V5H${5 + 20 * ship + 10 * skill}V10`);
+      button.textContent = id ? skillList[id].name : "";
     }
-    const gold = el("tree").querySelector(".skills .on");
-    if (gold) gold.parentNode.append(gold); // above the other
+    for (const wire of gifts.querySelectorAll(".on")) wire.parentNode.append(wire); // gold above the rest
   });
 }
 function shipNote(i) {
   const s = shipOf({ ship: i, cls: player.cls }), state = shipState(i), sure = surely() && ascent.asked === i;
-  return [`${s.name}. ${s.line}${state === "on" && !s.jet?.held ? ". Hold to charge" : ""}`, state === "now" ? (sure ? "Press again" : "Level 1 again, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
+  return [`${s.name}. ${s.line}${state === "on" && !s.jet?.held ? ". Hold to charge" : ""}`, state === "now" ? (sure ? "Press again" : "You start over, without parts and stats") : state === "later" && !isTester() ? `Level ${LAST_LEVEL} with ${s.title.toLowerCase()}` : ""];
 }
 
 function updateTree() {
@@ -287,7 +300,7 @@ function updateTree() {
       button.classList.toggle("aside", forms.length > 0 && path.length > 0 && !lit);
     }
   });
-  const canPick = !!(input.touch && !isTester() && (skillPreview !== null ? skillState(skillPreview) === "now" : ship !== null ? shipState(ship) === "now" : treePreview && nodeState(treePreview) === "now"));
+  const canPick = !!(input.touch && !isTester() && (skillPreview !== null ? skillState(ship, skillPreview) === "now" : ship !== null ? shipState(ship) === "now" : treePreview && nodeState(treePreview) === "now"));
   set("treeNote", [id, shownPath, canPick, !!treePreview, ship, skill?.name, ship !== null && shipNote(ship)].join("/"), () => {
     const [line, cost] = el("treeNote").children;
     if (ship !== null) {

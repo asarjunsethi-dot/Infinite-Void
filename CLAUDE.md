@@ -59,9 +59,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/creatures.js` | How the bots look that are neither tanks nor drones (`creatures`), and the shells of the mortar |
 | `src/board.js` | Leaderboard, count of players, `bounty` (what a knock out pays), revenge `marks` |
 | `src/skins.js` | Stamps, on the turret roof only |
-| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class with the skills of the one pointed at (`updateShipPage`, `skillsAt`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
+| `src/tree.js` | The skill tree overlay (`input.help` is true while it is open). `#treeRows` scrolls through two pages: the tank, and the four Ascendants of your class, each with its skills stacked below it (`updateShipPage`, `skillsAt`); `measureTree` sets heights and fading edges. Pointing is worked out from positions, because names you cannot pick let clicks through |
 | `src/settings.js` | Settings window: a page of choices (`choiceList`) and a page with one key per action (`bindKey` trades keys), labels on tiles (`data-key`), full screen (`setFull`) |
-| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, and the switch in the settings, off by default): `testBuild`, the row of classes in the tree |
+| `src/test.js` | Tools of the tester (`isTester` in `net.js`: the name Arjun, unless the switch in the settings, `prefs.tools`, is off; on by default since 0.54.0): `testBuild`, the row of classes in the tree |
 | `tools/balance.js` | `node tools/balance.js`: simulated duels between builds of one class, about 20 seconds. Run it after changing any number of a part or stat |
 | `src/screens.js` | `phase` flow (loading, title, play), title, class choice, customize window, saved profile, knocked out screen, `enterArena` |
 | `src/config.js` | Supabase project URL and **publishable** key (public by design). Never put a secret or `service_role` key here |
@@ -186,6 +186,9 @@ Current version: see the top entry of `CHANGELOG.md`.
     The ice is told by its owner (`ci`), the throw is worked out by the game of whoever is near. All healing goes through `mendOf` and `mendWait` (`passives.js`): use them for any new way to heal. `r.warded` is the shield that is drawn, `r.shield` also counts the ice.
     Pictures of both: https://claude.ai/artifact/AZTstGo1abUKQRXyJkHWEk
     Asked in the same message: no pictures of the Ascendants inside the tree, only the one at the top, like every other evolution.
+    **0.53.0, asked by the user**: levels of an Ascendant are shown as 150 and more (165, "and so on"), all skills stay visible in the tree, "ASCENDED" in bright white at its bottom, no arrows and no "Level 1 to 100". Only what is shown changed: `build.level`, `SKILL_AT` and the messages still count from 1.
+    Every level that players read must go through `levelShown(level, ship)` (`ships.js`). My choices: the same numbers everywhere and not only in the tree; the two skills are stacked where the rows are narrower than 470 pixels (`slim` in `updateShipPage`), because eight names side by side do not fit there; "Ascension" stays as a plain word on the first page.
+    **0.53.1, asked by the user** ("Make the skill tee like how the level 1-100 play out"): the second page has the same shape as the first: the class on top (`#shipRoot`), forks at 150 and 165, gold way, the rest dims while pointing. Any later level of the Ascendants must be a further fork of this kind, never a plain list.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -287,7 +290,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Automatic guns spare calm bots, or they would start fights the player did not want.
 - Dangerous attacks of bots announce themselves (ram glows, bomb blinks, mortar marks the floor). Keep that for any new one.
 - The user asked to change the stages back to what they first said. No other levels than 10, 25, 40 and 65 (90 and 100 came later) were found in the history, so these stayed (until 0.45.0) and
-  the tester tools, which skip them, became a switch that is off by default.
+  the tester tools, which skip them, became a switch (off by default until 0.54.0).
+- 0.54.0 (asked by the user: "remember for Testing (Arjun username) let me able to access the entire skill tree to playtest"): the tools are on by default for that name. **Every new row, class or skill of the tree must be pickable by Arjun at once**, by mouse and touch; check it by clicking every name.
 - `fit` of a class is how strongly an element works in its hands. Balance between elements is set there, not by changing the element for all.
 
 - 0.38.0 (all sixteen master forms were named by the user). My choices: a stun is followed by 7 seconds of safety, or the quake of 2.7 seconds would hold
@@ -519,6 +523,11 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-24 (0.52.0): local mode, two players: cards, no ice at 25 percent, ice at the line and on a hit of 500, no damage, moving or attacking in it, seen by the other, thrown 150 units, at the wall too, 30 seconds wait, forged endless ice ends once, a knock out after it; the lock seen by both, regeneration after 5 seconds and at half pace. The throw is the same at 20, 60 and 240 frames.
   Ember's skills, the climb, three players changing tanks, forged messages, cards and tree by mouse and emulated touch, the tree at 8 mouse and 8 touch sizes again. Real server (test channel, two browsers): both skills. Painting without a graphics card, noisy: Tide 0.38 ms, with Cryostasis 0.8, in the ice 1.1, Thermal Lock 0.62, a full plain tank 0.68. Chromium only. Throwing bots was not tried by itself.
+
+- 2026-12-24 (0.53.0): local mode: levels 1, 100, 151, 165 and 250 beside the health and on the name seen by a second player, a knock out from 250 to 200; picking skills by mouse, emulated touch and with the tester tools; scrolling by wheel and swipe; the climb; both pages at 8 mouse and 8 touch sizes. Not repeated on the real server, because no message changed. Chromium only. 0.53.1: the same again for the tree, for three classes.
+  The layout test had not seen the first page since 0.51.0 (at 150 the tree jumps to its end): set `treeJump = 0` before looking at the top.
+
+- 2026-12-24 (0.54.0): local mode, Chromium: as Arjun, with an older saved choice that had the tools off, all 104 names of the tree (four classes) picked by real clicks and by emulated taps; the switch turns the tools off; another name has none.
 
 ## Open items
 

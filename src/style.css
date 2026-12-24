@@ -160,11 +160,14 @@ body:not(.playing) :is(#board, #banner, #dock, #tree, #treePad) { display: none;
 }
 #treeRows::-webkit-scrollbar { display: none; }
 .treePage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; align-content: start; padding-bottom: 20px; }
-.treePage + .treePage { min-height: var(--box, 0); box-sizing: border-box; padding: 24px 0 0; }
-.wires.none { visibility: hidden; } /* no skills yet */
+.treePage + .treePage { min-height: var(--box, 0); box-sizing: border-box; padding: 24px 0 0; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.treePage + .treePage > :is(.wires, #shipRoot) { grid-column: 1 / -1; }
+#tree .skills ~ button { white-space: normal; max-width: 100%; padding-inline: 2px; line-height: 1.2; } /* two words, two lines where a column is narrow */
+.wires.none, .wires path.none { visibility: hidden; } /* no skills yet */
 #tree button.look:not(.on) { color: #fff; }
 #tree #treeMore { margin-top: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.75); pointer-events: auto; cursor: pointer; }
 #tree #treeMore:hover { color: #fff; }
+#tree #treeMore.end { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-indent: 0.18em; }
 /* The open tree puts away what would stand in its way. Your health stays */
 #tree.open ~ #dock :is(#messages, #points, #state, #rookie) { display: none; }
 #tree.open ~ #dock.tight #vitals { visibility: hidden; } /* set in tree.js */
