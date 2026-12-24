@@ -24,7 +24,8 @@ const shipBase = {
 const shipBodies = [{ health: 150, speed: 315 }, { health: 190, speed: 300 }, { health: 125, speed: 305, look: 230 }, { health: 165, speed: 335, look: 90 }];
 // Passive skills (passives.js), each with a part of its own on the tank. SKILL_AT: the levels of an Ascendant at which it picks one
 // (`skills` of its attack: a list for each level, still missing where the tank has none yet). What was picked is in `evo`, as with a plain tank
-const SKILL_AT = [15];
+// At the second level the gift of the element comes by itself (gifts.js), so its list has only one entry
+const SKILL_AT = [15, 30];
 // Levels as they are shown: an Ascendant goes on counting from 150, though its own levels begin at 1
 const levelShown = (level, ship) => (ship == null ? level : LAST_LEVEL + level);
 const skillList = {
@@ -130,6 +131,22 @@ Object.assign(skillList, {
   tail: { name: "Tailwind", line: "Every web that hits an enemy makes you 12 percent faster, up to three times", cost: "Gone after 3 seconds without a hit",
     wind: { gain: 0.12, most: 3, keep: 3 } },
 });
+// The gifts of the elements (gifts.js), one for all four classes
+Object.assign(skillList, {
+  // wait: seconds between two flights of the same star. range, speed: how far it looks for enemies, and units per second. life: seconds until it gives up. burn, time: a part of the damage more, over so many seconds
+  stars: { name: "Fire Stars", line: "Two burning stars fly at the nearest enemy, set it on fire and come back", cost: "They wait while you hide",
+    minion: { damage: 9, burn: 0.5, time: 1, wait: 3.2, range: 300, speed: 680, life: 1.2 } },
+  // holds: part of your full health in one ball. pours, fills: seconds until it is empty, and until it is full again
+  orb: { name: "Healing Orb", line: "A ball of water pours out over you when you are hurt and heals a fifth of your health", cost: "Fills again in 10 seconds",
+    ball: { holds: 0.2, pours: 3, fills: 10 } },
+  // push: units it throws
+  rollers: { name: "Rolling Boulders", line: "Two boulders roll into the nearest enemy and knock it back", cost: "They wait while you hide",
+    minion: { damage: 17, push: 45, wait: 4.4, range: 280, speed: 460, life: 1.3 } },
+  // attacks: full ones until it is full. time: seconds in the air. pace: how many times as fast as you drive. high: units above the floor. wait: seconds from one flight to the next
+  wings: { name: "Flight Tank", line: "Attacks fill a glass tank. Full, it lets you fly over everything for a second", cost: "Every 15 seconds, no attacks in the air",
+    flight: { attacks: 5, time: 1, pace: 1.6, high: 40, wait: 15 } },
+});
+const GIFTS = ["stars", "orb", "rollers", "wings"]; // in the order of shipList
 const DOMES = ["magma", "forge", "iceglass", "tidal", "obsidian", "jade", "stormglass", "windglass"];
 const shipList = [
   { id: "fire", element: "flame", title: "Fire", attacks: [
@@ -175,10 +192,10 @@ const shipList = [
 ];
 // Seconds to gather: 0.6 to 0.95, the Snipers a little longer. A beam (`held`) needs none: it flows while you hold
 const loadOf = (k, cls) => (k.jet ? 0.75 : k.bolt ? 0.75 : cls === 2 ? 0.68 : 0.7);
-for (const s of shipList) s.arms = s.attacks.map((k, cls) => {
+shipList.forEach((s, el) => { s.arms = s.attacks.map((k, cls) => {
   const form = { ...shipBase, ...shipBodies[cls], ...k.numbers, jet: k.jet, id: s.id, key: `${s.id}/${cls}`, name: k.name, line: k.line };
-  return { ...k, skills: k.skills || [], charge: { load: loadOf(k, cls), least: 0.35 }, id: s.id, element: s.element, title: s.title, form };
-});
+  return { ...k, skills: [...k.skills, [GIFTS[el]]], charge: { load: loadOf(k, cls), least: 0.35 }, id: s.id, element: s.element, title: s.title, form };
+}); });
 const jetOf = (c) => (c.ship && c.jet) || null;
 const shipOf = (e) => (e.ship == null ? null : shipList[e.ship].arms[e.cls]);
 const hasSkill = (e, id) => e.ship != null && !!e.evo && shipOf(e).skills.some((list, i) => list[e.evo[i]] === id);
@@ -297,7 +314,7 @@ const shipArt = (() => {
   const hex = (r, w = r) => Array.from({ length: 6 }, (_, i) => [Math.cos(i * TAU / 6) * r, Math.sin(i * TAU / 6) * w]);
 
   const UP = 9; // how high they float
-  const levitate = (e) => UP + (calmMotion.matches ? 0 : 2 * Math.sin(time * 2 + (e.x || 0) * 0.001));
+  const levitate = (e) => UP + (calmMotion.matches ? 0 : 2 * Math.sin(time * 2 + (e.x || 0) * 0.001)) + giftLift(e);
 
   // One solid like the hulls and turrets of plain tanks: sides that grow darker toward the floor, a thin bright edge, an inset
   // panel. k: how wide its top is, compared to its foot. o: panel (its size), fill (its color), treads (how many lines)
@@ -934,6 +951,8 @@ const shipArt = (() => {
     tint = coldTints(e, 0.45, 0.4);
     if (aflame(e)) tint.push([HOT_TINT, 0.25]);
     if (e.flash > 0.06) tint.push([FLASH_TINT, Math.min(1, e.flash) * 0.6]);
+    if (e.halo) giftArt.model(e, false);
+    g = ctx;
     paintShards(e, x, y - 6, 17, true);
     paintFrost(e, x, y, true);
     hull(e, x, y, a, up, act, colors);
@@ -941,6 +960,7 @@ const shipArt = (() => {
     paintBurning(e, x, y, 21);
     paintFrost(e, x, y, false);
     if (casedNow(e)) shell(x, y, a, Math.min(1, (time - e.casedAt) * 8));
+    if (e.halo) giftArt.model(e, true);
   }
   // Encased: one clear block of ice around the whole tank, with lumps at its corners. k: 0 to 1, how far it has grown
   function shell(x, y, a, k) {

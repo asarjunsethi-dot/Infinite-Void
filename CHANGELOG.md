@@ -2,6 +2,17 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.0 (2026-12-24)
+
+- The next stage of the Ascendants, at level 180. Every element gives one gift to all four of its tanks. It arrives by itself, like the elements of the plain tanks grow:
+  - **Fire Stars** (Fire): two burning stars circle the tank, fly at the nearest enemy for 9 damage, set it on fire and come back. Each goes again after 3.2 seconds.
+  - **Healing Orb** (Water): a ball of water floats above the tank. Once you are hurt it pours out over you and heals a fifth of your health in 3 seconds, with falling drops, green signs and a ball that shrinks. Full again after 10 seconds.
+  - **Rolling Boulders** (Earth): two large boulders roll into the nearest enemy for 17 damage and knock it back. Each goes again after 4.4 seconds.
+  - **Flight Tank** (Air): a floating glass tank that five full attacks fill. Full, it locks on to the back, and Space (or Fly on a phone) lets you fly for one second over tanks, shapes and stones. Nothing hits you in the air and you cannot attack. 15 seconds between flights.
+- The skill tree has a new row at 180 with the four gifts.
+- New key in the settings: Fly, on Space.
+- `tools/balance.js` knows the gifts (`"Gift of"`).
+
 ## 0.59.0 (2026-12-24)
 
 - The four Ascendants of the Shotgun pick one of two skills at level 165, so all sixteen Ascendants have theirs. One rebuilds the gun, the other the hull:

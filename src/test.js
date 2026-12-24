@@ -42,11 +42,14 @@ function testShip(i) {
   sendStateNow();
 }
 // And with one of its passive skills
-function testSkill(ship, i) {
-  if (build.level < SKILL_AT[0]) { build.points += pointsAt(SKILL_AT[0]) - pointsAt(build.level); build.level = SKILL_AT[0]; build.xp = 0; }
+const testSkill = (ship, i) => testSkills(ship, [i, ...(player.ship === ship ? player.evo.slice(1) : [])]); // a gift stays
+const testGift = (ship) => testSkills(ship, [player.ship === ship ? player.evo[0] ?? 0 : 0, 0]);
+function testSkills(ship, evo) {
+  const need = SKILL_AT[evo.length - 1];
+  if (build.level < need) { build.points += pointsAt(need) - pointsAt(build.level); build.level = need; build.xp = 0; }
   if (player.ship !== ship) testShip(ship);
   freshShip(player);
-  player.evo = [i];
+  player.evo = evo;
   showEvolution(player, playerColors[net.color]);
   sendStateNow();
 }

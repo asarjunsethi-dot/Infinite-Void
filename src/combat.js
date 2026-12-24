@@ -24,7 +24,7 @@ const HEAL = "#7fe0b5";                 // the color of a number that was gained
 // Solid bodies the local player can bump into
 function solidBodies() {
   const list = [];
-  for (const r of foes()) if (!r.dead) list.push(r);
+  for (const r of foes()) if (!r.dead && !aloft(r)) list.push(r);
   for (const s of shapes) if (standing(s) && Math.abs(s.x - player.x) < 110 && Math.abs(s.y - player.y) < 110) list.push(s);
   return list;
 }
@@ -34,7 +34,7 @@ const touching = new Set(); // what you are pressed against this frame
 // Push the local player out of anyone they overlap, and stop their motion into them
 function resolveCollisions() {
   touching.clear();
-  if (player.dead) return;
+  if (player.dead || aloft(player)) return; // flying over everybody
   for (const b of solidBodies()) {
     const min = player.radius + (b.radius || combat.radius);
     let dx = player.x - b.x, dy = player.y - b.y;
@@ -121,7 +121,7 @@ function moveWithRecoil(dt) {
 }
 
 // True when nothing this player or bot does can reach you
-const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
+const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || aloft(player) || (net.remotes.has(id) && (player.rookie || net.remotes.get(id).rookie));
 // quiet: a small tick of fire or venom, without the jolt. through: ignores the bubble shield. graze: only touched the
 // wide dome, so the tank itself takes nothing
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
@@ -252,7 +252,7 @@ function grazes(p, e) {
 // Deals with one thing the pellet touched on this step, and returns it
 function firstHit(p, x0, y0) {
   const reach = (e) => coverOf(e, p, x0, y0) + (p.wide || combat.pelletRadius);
-  const meets = (e) => !p.done?.has(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
+  const meets = (e) => !p.done?.has(e) && !aloft(e) && segmentHits(x0, y0, p.x, p.y, e.x, e.y, reach(e));
   if (p.owner !== net.id && !player.dead && meets(player)) {
     const safe = safeFrom(p.owner), amount = hitDamage(p, player), graze = grazes(p, player);
     touch(p, player);
@@ -411,7 +411,7 @@ function drawNames(list) {
   nameBoxes = [];
   for (const e of [...list].sort((p, q) => q.y - p.y || (p.id < q.id ? -1 : 1))) {
     const text = (e.name || "Player") + (e.level ? ` · ${levelShown(e.level, e.ship)}` : ""), half = widthOf(text, size) / 2;
-    const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT + (e.ship == null ? 0 : 20)); // Ascendants float, and some have towers
+    const x = Math.max(camera.x - edge + half, Math.min(camera.x + edge - half, e.x)), y = Y(e.y, player.height + NAME_LIFT + (e.ship == null ? 0 : 20 + giftLift(e) + (giftOf(e) === "orb" ? 38 : 0))); // Ascendants float, some have towers or a ball of water above them
     const signs = marks.has(e.id) || icedNow(e) || casedNow(e) || frostOf(e) > 0.03 ? 24 : 0; // room for what stands above a name
     const box = { x0: x - half - 3, x1: x + half + 3, y0: y - size - signs, y1: y + size * 0.25 };
     for (let i = 0, other; i < 12 && (other = nameBoxes.find((b) => overlaps(box, b))); i++) {

@@ -49,7 +49,7 @@ function updateStrikes(dt) {
 // ---------- Meeting somebody ----------
 const sizeOf = (t) => t.radius || combat.radius;
 // Players, bots and shapes, in every game: a shape that stops a spear has to stop it for whoever stands behind it too
-const allAbout = (e) => { const list = everyone().filter((t) => t !== e && !t.dead); for (const s of shapes) if (standing(s)) list.push(s); return list; };
+const allAbout = (e) => { const list = everyone().filter((t) => t !== e && !t.dead && !aloft(t)); for (const s of shapes) if (standing(s)) list.push(s); return list; };
 // Everyone between two distances along the way of f, nearest first
 function onTheWay(f, from, to, wide) {
   return allAbout(f.e).map((t) => {

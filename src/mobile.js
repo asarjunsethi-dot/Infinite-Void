@@ -90,6 +90,7 @@ addEventListener("click", (e) => {
 // ---------- Buttons ----------
 el("autoPad").addEventListener("pointerdown", () => { input.auto = !input.auto; });
 el("focusPad").addEventListener("pointerdown", () => { input.steady = !input.steady; });
+el("flyPad").addEventListener("pointerdown", flyNow); // only there while it does something
 
 function updateThumbs() {
   if (!input.touch) return;
@@ -103,6 +104,7 @@ function updateThumbs() {
       node.firstElementChild.style.transform = s ? `translate(${s.dx * STICK}px, ${s.dy * STICK}px)` : "";
     });
   }
+  set("flyPad", airReady(), (on) => { el("flyPad").hidden = !on; });
   setClass("aimStick", "fire", tiltOf(sticks.aim) > STICK_FIRE);
   for (const [id, on] of [["autoPad", input.auto], ["focusPad", input.steady]]) set(id, on, () => el(id).setAttribute("aria-pressed", on));
 }

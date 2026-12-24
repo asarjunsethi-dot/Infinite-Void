@@ -156,7 +156,7 @@ function updatePlayer(dt) {
   const x0 = player.x, y0 = player.y;
   // Speed eases toward what you ask for: quick to start, quicker to turn around, short slide to stop
   const top = player.dead ? 0 : player.maxSpeed * (1 - (1 - aimRules.focusSpeed) * aim.focus) * chillOf(player) * rushSpeed(player) * galeSpeed(player) * tailSpeed(player) * drawSpeed(player) * sprintSpeed(player) * wade(player) * (heldNow(player) ? 0 : 1);
-  const wx = input.x * top, wy = input.y * top;
+  const [wx, wy] = flightWay() || [input.x * top, input.y * top];
   const moving = !player.dead && (input.x !== 0 || input.y !== 0);
   const turning = wx * player.vx + wy * player.vy < 0;
   const grip = 1 - Math.exp(-(turning ? 22 : moving ? 15 : 11) * dt);
@@ -170,7 +170,7 @@ function updatePlayer(dt) {
 
   // Bump into other players, then keep the round hitbox inside the walls
   resolveCollisions();
-  goRound(player, x0, y0, dt);
+  if (!aloft(player)) goRound(player, x0, y0, dt);
   const limit = HALF - player.radius;
   if (player.x < -limit) { player.x = -limit; player.vx = 0; }
   if (player.x > limit)  { player.x = limit;  player.vx = 0; }
@@ -576,6 +576,7 @@ function tick(now) {
   for (const c of eruptions) items.push({ y: c.y, draw: () => drawEruption(c) });
   riftItems(items);
   strikeItems(items);
+  giftArt.items(items, (e) => (e === player ? playerAlpha : e.hidden ? 0.6 : 1));
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   drawHealingSigns();

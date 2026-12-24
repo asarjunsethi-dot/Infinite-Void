@@ -52,6 +52,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/passives.js` | Passive skills of the Ascendants in a fight: fires and flying ash (`ashen`), heat (`kiln`), the block of ice (`cryo`), halved healing (`lock`), plates of stone (`bedrock`), the second Rift (`aftershock`), faster charge (`slip`), rings (`coil`), domes of glass (`DOMES`, `glassTakes`, `updateGlass`, `receiveGlass`), `receiveHeat`, `receiveIce`, `receiveStone`, the ring of heat, and at its end the Snipers (`sniperNews`, `sniperState`, needles, Standing Stones). Numbers in `skillList` and levels in `SKILL_AT` (`ships.js`), parts in `ashenParts`, `kilnParts`, `cryoParts`, `lockParts`, `bedrockParts`, `aftershockParts`, `slipParts`, `coilParts`, `glassParts` (`dome`) there |
 | `src/shotguns.js` | Skills of the Shotguns: `struckFoe`, `meltTogether`, `dragCloser`, `holdWire`, `platesTake`, `ramCrash`, `tailSpeed`, their messages (`shotgunNews`, `receiveShotgun`), short pictures (`flash`), what the parts show (`shotgunState`) |
 | `src/strikes.js` | The thirteen kinds of attack that are neither a stream nor Rift or Thunder (`strikeKinds`: `begin`, `step`, `choose`), being thrown (`throwAway`), and how they and Furnace look (`strikeArt`: `floor`, `items`, `sky`, `charge`) |
+| `src/gifts.js` | The gifts of the elements at level 180 (`GIFTS`, numbers in `skillList`, `ships.js`): stars and boulders (`updateMinions`, `sendMinion`, `receiveMinion`), the orb (`updateOrb`), flying (`updateAir`, `flyNow`, `aloft`, `flightWay`), their messages (`giftNews`, `receiveGift`) and how they look (`giftArt`) |
 | `src/elements.js` | The four elements (level 30): what each does to a shot (`ignite`, `addFrost`, `splitRock`, `rideWind`), their pictures (`artOf`), auras, icebergs and molten metal on targets, smoke and mist (`puffs`). Numbers are in `partList` |
 | `src/tanks.js` | How a tank is painted. Both halves are pictures kept for every step of a turn (`paintHalf`, `tankPicture`); what moves by itself is painted on top |
 | `src/prefs.js` | Saved choices of the settings: volume, quality, frame limit, frame rate, shake, damage numbers (`setPref`) |
@@ -88,6 +89,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 | `src/shapes.js` | Neutral shapes, shards, and how they stay the same for every player without a server |
 | `src/hud.js` | All screen text and bars as page elements: dock, stat tiles, evolution cards, messages |
 | `design/ascension.html` | Designs of the planned Ascension, a page of its own. Not part of the game |
+| `design/gifts.png` | Pictures of the four gifts of level 180, taken in the game |
 | `CHANGELOG.md` | Full history of every update |
 
 ## Key numbers (change them in one place)
@@ -212,7 +214,12 @@ Current version: see the top entry of `CHANGELOG.md`.
     Slug reaches 330 units, though the user asked for less range for Shotguns: they were told. `reachNow` (`aim.js`) is the range to aim with, not `tune.range`.
     Rules: attacks are worked out by every game; plates, blocks and wind are told by their owner (`pl`, `rb`, `tw`), the bow by `ra` and whom it met by `rt`. A plate goes off for others only when its bit is new since the last message. `struckFoe` counts once for each attack, on players and bots, never on shapes. Short pictures go through `flash` and `strikeArt.flare`.
     A longer gun needs its length in `LONGER` (`tipOf` in `ships.js`), or shots start inside it.
-    All sixteen Ascendants have the skills of level 15 (shown as 165). The next stages are 30, 75 and 100, only when the user asks.
+    All sixteen Ascendants have the skills of level 15 (shown as 165). The next stages are 75 and 100, only when the user asks.
+    **Level 30 (shown as 180) is built (0.60.0)**, asked by the user with one gift for each element: "two fire ninjastars, that attack the nearest enemy", "a singular ball of water that floats above the tank and heals it. Show physical signs", "two large boulders that roll and hit the nearest enemy",
+    "a floating glass tank that fills up overtime with attacks, attaches to the back and allows it fly for a short distance and duration. Cooldown 15 seconds". My choices: no choice and the same gift for all four classes, the level, names and all numbers; burning and pushing; that nothing hits a flying tank and it cannot attack;
+    Space and a Fly button (skills had no keys before); the orb heals in portions, not all the time. Stars and boulders take the nearest enemy, as asked, not the one aimed at like other automatic parts; shapes only without an enemy near.
+    Rules: `evo` of a ship is [skill, 0]; `giftOf` gives the gift, `skillOf` only the skill of level 15. Ask `aloft(e)` in every new attack, collision or push. Flying is told by its owner (`fy`) and believed only every 13.5 seconds; `flewAt` is never reset on purpose, or a new life would be a way around it. Launches are told once ("drone"), the victim's game takes the damage.
+    A Standing Stone stops stars and boulders on their way out, never on the way home.
   - **After that**:  Evolutions only at 15, 30, 75 and 100 (they found six too many): choose 1 of 2 at 15, gift of the element at 30, choose 1 of 2 at 75, power of the element at 100. 24 class parts, none shared and none like a part of the plain tanks.
     First proposal with all pictures, drawn for the old hulls, so every part must be drawn again: https://claude.ai/artifact/Sy46GMj1Dg8vV3jMJyLvDZ
   - Style, learned from four versions: flat blocks like the tanks of the game (`solid`: thin bright edge, inset panel), hull, turret with a hatch, barrel; the element is armor and drive. Simple at level 1 (about 7 to 18 pieces), little glow.
@@ -372,7 +379,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 ## Multiplayer setup
 
-- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-29`.
+- Supabase project: `https://ghplkxntgfymzixubzxu.supabase.co`, channel `infinite-void-arena-30`.
   Raise the number when a message format or a class number changes, so old tabs cannot mix with new ones.
   No database tables are used.
 - supabase-js 2.119.2 is loaded from jsdelivr only when settings are present.
@@ -582,7 +589,15 @@ Current version: see the top entry of `CHANGELOG.md`.
   Real server (test channel, two browsers, with the headers): all eight agree. Painting without a graphics card: 0.38 to 0.61 ms, a bare Shotgun 0.35, a full plain tank 0.24. Chromium only, no real phone or Safari. Sound not listened to.
   A test that steps the clock must tie `performance.now` to it (`t10` of 0.58.0 failed at random without). The text of the tree always has room for two lines now: a line more moved the names under the pointer.
 
+- 2026-12-24 (0.60.0): local mode, two players: all four gifts seen by both, both agree on health; stars and boulders do the same at 20, 60 and 240 frames on a bot (136 and 119 to 121 in 16 seconds), spare calm bots, hold fire while hidden, stop at a stone; the orb heals 30 of 150, less under Thermal Lock; a flight of about 480 to 500 units (5 percent shorter at 20 frames), over a bot, stopping at
+  the wall, landing beside a stone, no damage in the air, ready after 5 seconds of attacks the first time and 15.0 later. Forged: endless flying (believed 0 percent of 4 seconds after a real flight), strange values, 200 launches at once (42 damage in 2.5 seconds). Three players with random skills and gifts for 48 seconds: no errors. Growing at 15 and 30 without tester tools, a knock out at 30.
+  All 64 names of the second page as Arjun, by mouse at 1280x720 and 900x560 and by emulated touch at 844x390, 390x844 and 320x568. The Fly button at four phone sizes, for both hands. Real server (test channel, two browsers, with the headers): all four. A gift costs 0.04 to 0.5 ms to paint without a graphics card (noisy), a whole Ascendant 0.6 to 1.6 in the same runs.
+  The older skills were not measured again one by one. Chromium only, no real phone or Safari. Sound not listened to. A test that clicks names of the tree must wait until its scrolling has ended (900 ms).
+
 ## Open items
+
+- Gifts by simulation (0.60.0, 60 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 30 and 100: Fire Stars 4 to 13 and 3 to 11; Healing Orb 5 to 9 and 5 to 11; Rolling Boulders 3 to 8 and 4 to 11; Flight Tank minus 1 to 1 and minus 2 to 1. The simulation flies as soon as it is hurt and knows
+  neither running away nor diving, which is what the Flight Tank is for, so its worth to people is not known. If it feels weak, this is the first to look at. Against their own tank without a gift, stars win 99 and 88 for Caldera, as every help does there.
 
 - Skills of the Shotguns by simulation (0.59.0, 80 duels per pair, a few points of noise), points gained against full tanks and young ones at levels 15, 40 and 100: Fusion 4, 3, 4; Reactive Plates 3, 5, 5; Undertow 7, 7, 6; Ice Ram 4, 3, 7; Slug 18, 2, 1; Rubble Armor 4, 1, 3; Live Wire 11, 6, 6; Tailwind 7, 2, 2.
   Against their own tank without a skill Slug (76 to 81) and Live Wire (97) win far more, because two equal tanks at close range decide by a hair. Slug is the first to look at if one turns out too strong early, Rubble Armor and Tailwind if one is too weak.

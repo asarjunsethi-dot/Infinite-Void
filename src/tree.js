@@ -8,7 +8,8 @@
 const treeNodes = []; // { path, button } or { path, wire }
 const shipNodes = []; // { ship, button }
 const skillNodes = []; // { ship, skill, button, wire }
-let shipPreview = null, skillPreview = null; // the ship and the skill pointed at
+const giftNodes = []; // { ship, gift, button, wires }: what comes by itself at the next level (gifts.js)
+let shipPreview = null, skillPreview = null, giftPreview = null; // the ship, the skill and the ship of the gift pointed at
 let treeJump = 0; // frames left in which a tree that opens at its end is held there, because its lines are only filled in now
 let shipShown = 0; // the ship of the skill pointed at
 let treePicture = null, treePreview = null; // the picture on top, and the path pointed at
@@ -130,6 +131,22 @@ let treePicture = null, treePreview = null; // the picture on top, and the path 
     peakPage.append(button);
     skillNodes.push({ ship, skill, button, wire: gifts.querySelectorAll("path")[ship * 2 + skill] });
   });
+  // The gift of the element: both lines of an Ascendant meet again in one name
+  const last2 = document.createElement("div"), lastLevel = levelShown(SKILL_AT[1], 0);
+  last2.className = "wires gifts";
+  last2.innerHTML = `<b aria-label="Level ${lastLevel}">${lastLevel}</b><svg viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true">${shipList.map(() => '<path class="fork"/><path class="way"/>').join("")}</svg>`;
+  peakPage.append(last2);
+  shipList.forEach((_, ship) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.addEventListener("click", () => {
+      button.blur();
+      if (isTester()) testGift(ship);
+    });
+    peakPage.append(button);
+    giftNodes.push({ ship, gift: ship, button, fork: last2.querySelectorAll(".fork")[ship], way: last2.querySelectorAll(".way")[ship] });
+  });
   const note = document.createElement("p");
   note.id = "treeNote";
   note.innerHTML = "<span></span><em></em>";
@@ -156,11 +173,12 @@ for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) =>
   if (!input.help) return;
   const inside = (box) => e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
   // Rows that have left the page are still there, above or below it
-  const over = inside(el("treeRows").getBoundingClientRect()) && [...treeNodes, ...shipNodes, ...skillNodes].find(({ button }) => button && inside(button.getBoundingClientRect()));
+  const over = inside(el("treeRows").getBoundingClientRect()) && [...treeNodes, ...shipNodes, ...skillNodes, ...giftNodes].find(({ button }) => button && inside(button.getBoundingClientRect()));
   if (!over && e.pointerType === "touch") return;
   treePreview = over?.path || null;
   skillPreview = over?.skill ?? null;
-  shipPreview = skillPreview === null ? over?.ship ?? null : null;
+  giftPreview = over?.gift ?? null;
+  shipPreview = skillPreview === null && giftPreview === null ? over?.ship ?? null : null;
   if (skillPreview !== null) shipShown = over.ship;
 });
 // Names let the wheel through too, so it is taken from the whole window
@@ -221,12 +239,15 @@ function skillState(ship, i) {
   if (player.evo.length) return player.evo[0] === i ? "on" : isTester() ? "later" : "lost";
   return pendingEvolution() ? "now" : "later";
 }
+// The gift of a ship, the same for all classes
+const giftAt = (ship) => shipOf({ ship, cls: player.cls }).skills[1][0];
+const giftState = (ship) => (player.ship === ship ? (player.evo.length > 1 ? "on" : "later") : player.ship === null || isTester() ? "later" : "lost");
 // The second page: names, as on the first one. The picture above shows whatever is pointed at
 function updateShipPage() {
   const mine = player.ship ?? player.evo[2], slim = el("treeRows").clientWidth < 600; // eight names side by side do not fit there: the two of an Ascendant stand one above the other
   // As on the first page, pointing at a name lights its way and dims the rest
-  const lit = shipPreview ?? (skillPreview !== null ? shipShown : null);
-  set("shipPage", [mine, player.cls, player.ship, player.evo, isTester(), profile.ships, reachedTop(), !!pendingEvolution(), shipShown, shipPreview, skillPreview, slim].join("/"), () => {
+  const lit = shipPreview ?? giftPreview ?? (skillPreview !== null ? shipShown : null);
+  set("shipPage", [mine, player.cls, player.ship, player.evo, isTester(), profile.ships, reachedTop(), !!pendingEvolution(), shipShown, shipPreview, skillPreview, giftPreview, slim].join("/"), () => {
     el("shipRoot").textContent = classList[player.cls].name;
     for (const { ship, button } of shipNodes) {
       button.className = "ship " + shipState(ship);
@@ -243,12 +264,26 @@ function updateShipPage() {
       button.hidden = !id;
       button.className = state;
       button.classList.toggle("look", skillPreview === skill && shipShown === ship);
-      button.classList.toggle("trail", lit === ship && skillPreview === null);
+      button.classList.toggle("trail", shipPreview === ship || (giftPreview === ship && !(player.ship === ship && player.evo.length && player.evo[0] !== skill)));
       button.classList.toggle("aside", lit !== null && (lit !== ship || (skillPreview ?? skill) !== skill));
       button.style.gridArea = slim ? `${5 + skill} / ${ship * 2 + 1} / auto / span 2` : `5 / ${ship * 2 + skill + 1}`; // a place of its own, because some have no skills yet
       wire.setAttribute("class", id ? state : "none");
       wire.setAttribute("d", slim ? `M${10 + 20 * ship} 0V10` : `M${10 + 20 * ship} 0V5H${5 + 20 * ship + 10 * skill}V10`);
       button.textContent = id ? skillList[id].name : "";
+    }
+    el("tree").querySelector(".gifts").style.gridRow = slim ? 7 : 6;
+    for (const { ship, button, fork, way } of giftNodes) {
+      const state = giftState(ship), x = 10 + 20 * ship, from = x - 5 + 10 * (player.evo[0] ?? 0);
+      button.className = state;
+      button.classList.toggle("look", giftPreview === ship);
+      button.classList.toggle("trail", lit === ship && giftPreview === null);
+      button.classList.toggle("aside", lit !== null && lit !== ship);
+      button.style.gridArea = `${slim ? 8 : 7} / ${ship * 2 + 1} / auto / span 2`;
+      button.textContent = skillList[giftAt(ship)].name;
+      fork.setAttribute("class", "fork " + (state === "on" ? "later" : state));
+      fork.setAttribute("d", slim ? `M${x} 0V10` : `M${x - 5} 0V5H${x + 5}V0M${x} 5V10`);
+      way.setAttribute("class", "way " + (state === "on" ? "on" : "none"));
+      way.setAttribute("d", state !== "on" ? "" : slim ? `M${x} 0V10` : `M${from} 0V5H${x}V10`);
     }
     for (const wire of gifts.querySelectorAll(".on")) wire.parentNode.append(wire); // gold above the rest
   });
@@ -265,7 +300,7 @@ function updateTree() {
   setClass("treePad", "now", !!pendingEvolution());
   set("treePadOpen", input.help, (v) => el("treePad").setAttribute("aria-expanded", v));
   set("gearName", input.help ? "Close the skill tree" : "Settings", (v) => el("gear").setAttribute("aria-label", v));
-  if (!input.help) { treePreview = shipPreview = skillPreview = null; return; }
+  if (!input.help) { treePreview = shipPreview = skillPreview = giftPreview = null; return; }
   measureTree();
   if (treeJump) { treeJump--; el("treeRows").scrollTop = 1e4; }
   updateShipPage();
@@ -286,9 +321,9 @@ function updateTree() {
     for (const id of ["elementWire", "finalWire", "masterWire", "awakenWire"]) el(id).setAttribute("class", "on");
     for (const wire of document.querySelectorAll("#tree .on[d]")) wire.parentNode.append(wire); // gold above the rest
   });
-  const shownPath = treePreview || treeEvo(), ship = treePreview ? null : skillPreview !== null ? shipShown : shipPreview ?? player.ship;
-  const skillEvo = ship === null ? [] : skillPreview !== null ? [skillPreview] : ship === player.ship ? player.evo : [];
-  const skill = skillEvo.length && shipPreview === null ? skillList[skillsAt(ship)[skillEvo[0]]] : null;
+  const shownPath = treePreview || treeEvo(), ship = treePreview ? null : skillPreview !== null ? shipShown : giftPreview ?? shipPreview ?? player.ship;
+  const skillEvo = ship === null ? [] : skillPreview !== null ? [skillPreview] : giftPreview !== null ? [ship === player.ship ? player.evo[0] ?? 0 : 0, 0] : ship === player.ship ? player.evo : [];
+  const skill = skillEvo.length && shipPreview === null ? skillList[skillEvo.length > 1 ? giftAt(ship) : skillsAt(ship)[skillEvo[0]]] : null; // the last one of them
   // Pointing at a part lights its whole path, from the first part to the last form, because the row of elements
   // hides which part leads to which form
   set("treeTrail", [id, treePreview, treeEvo(), isTester(), !!pendingEvolution()].join("/"), () => {
@@ -300,7 +335,7 @@ function updateTree() {
       button.classList.toggle("aside", forms.length > 0 && path.length > 0 && !lit);
     }
   });
-  const canPick = !!(input.touch && !isTester() && (skillPreview !== null ? skillState(ship, skillPreview) === "now" : ship !== null ? shipState(ship) === "now" : treePreview && nodeState(treePreview) === "now"));
+  const canPick = !!(input.touch && !isTester() && (giftPreview !== null ? false : skillPreview !== null ? skillState(ship, skillPreview) === "now" : ship !== null ? shipState(ship) === "now" : treePreview && nodeState(treePreview) === "now"));
   set("treeNote", [id, shownPath, canPick, !!treePreview, ship, skill?.name, ship !== null && shipNote(ship)].join("/"), () => {
     const [line, cost] = el("treeNote").children;
     if (ship !== null) {
@@ -321,7 +356,7 @@ function updateTree() {
     const reach = Math.max(...[...document.querySelectorAll("#treeRows, #treeMore, #treePick:not(.idle), #treeNote")].map((e) => e.getBoundingClientRect()).filter((b) => b.right > bars.left - 8 && b.left < bars.right + 8).map((b) => b.bottom));
     setClass("dock", "tight", reach > bars.top - 8);
   }
-  if (ship !== null) { paintTankOn(treePicture, shipModel(ship, calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5, skillEvo), paintOf(net), treePicture.clientHeight / 108, 16, 1); return; }
+  if (ship !== null) { paintTankOn(treePicture, shipModel(ship, calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5, skillEvo), paintOf(net), treePicture.clientHeight / (skillEvo.length > 1 ? 136 : 108), skillEvo.length > 1 ? 26 : 16, 1); return; }
   const turn = calmMotion.matches ? 0 : Math.sin(time * 1.2) * 0.5;
   paintTankOn(treePicture, { cls: player.cls, evo: shownPath, angle: 0.55 + turn, bodyAngle: 0.25 }, paintOf(net), treePicture.clientHeight / (shownPath.length > 5 ? 138 : shownPath.length > 3 ? 126 : shownPath.length > 2 ? 96 : 84), 5, 1);
 }

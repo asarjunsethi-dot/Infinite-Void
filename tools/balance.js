@@ -39,12 +39,12 @@ const numberOf = (e, id, key) => (e.has(masters[id]) && partList[masters[id]][ke
 const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift }, skill, x) {
+function makeTank({ cls, evo = [], ranks = {}, ship, skill: gift, extra }, skill, x) {
   const c = ship !== undefined ? shipList[ship].arms[cls].form : evo.length ? formOf(classList[cls], evo) : classList[cls];
   const t = { ...c };
   for (const s of statList) Object.assign(t, s.effect(ranks[s.id] || 0, c));
   const has = (id) => !!c.parts?.includes(id);
-  return { c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, quick: false, spears: [0, 0], drawn: 0, willDraw: true, kiln: 0, kilnAt: -9, movedAt: 0, panelAt: 0, ramAt: 0, blocks: 0, tail: 0, foeHitAt: -9, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
+  return { extra, minions: [0.6, 2.2], rolling: [], orb: 1, pour: false, stock: 0, flewAt: -99, airTill: 0, c, t, has, skill, gift, glass: 0, gone: false, brokeAt: 0, quick: false, spears: [0, 0], drawn: 0, willDraw: true, kiln: 0, kilnAt: -9, movedAt: 0, panelAt: 0, ramAt: 0, blocks: 0, tail: 0, foeHitAt: -9, rings: 0, ringAt: 0, casedTill: 0, iceReady: 0, lockTill: 0, dampTill: 0, ashTill: 0, ship: shipList[ship]?.arms[cls], fuel: shipList[ship]?.arms[cls].jet?.held ? 1 : 0, rested: 0, on: false, heat: 0, grown: 0, beatAt: 0, soak: 0, slabs: [], x, y: (random() - 0.5) * 200, vx: 0, vy: 0, hp: t.health, guard: 1, gain: t.damage / c.damage,
     fire: ship !== undefined ? t.rate * shipList[ship].arms[cls].charge.load : random() * 0.3, gunAt: random() * 0.6, rocketAt: random(), frost: 0, frostAt: -9, heldTill: -9, thawTill: -9, sx: 0, sy: 0, drones: [0.6, 1.9], flying: [],
     spread: 0, shotAt: -9, hurtAt: -9, off: 0, side: random() < 0.5 ? 1 : -1, turnAt: 0, bumpAt: -9, past: [],
     coldAt: -9, coldTill: -9, numbTill: -9, quakeAt: 0, mineAt: 0, mines: [], echoAt: 0, venom: [], iceAt: random(), sawAt: -9, gunAt2: random() * 0.6, fires: [], burntAt: -9, charge: 1, salvoAt: 0, mirrorAt: 0, caught: null, hits: 0, volley: -1, sprintTill: -9, quillAt: random() * 4, stunTill: -9, stunSafe: -9, dragTill: -9, deepTill: -9, ringAt: random() * 6, bolts: [], featherAt: 0, plates: 4, crack: 0, plateAt: 0, rocks: 3, rockAt: 0, throwAt: random() * 0.5, sly: has("ambush") };
@@ -55,7 +55,7 @@ const DAMP = 0.86; // as in chillOf (evolve.js)
 const stoneOf = (e, now) => { const k = skillList.bedrock.stone; return e.gift === "bedrock" && now - e.movedAt >= k.after + k.close; };
 const mendOf = (e, now) => (now < e.lockTill ? skillList.lock.bind.mend : 1);
 function hurt(e, amount, now, foe, through) {
-  if (now < e.casedTill) return;
+  if (now < e.casedTill || now < e.airTill) return;
   if (e.guard > 0 && e.has("shield") && !through) {
     const full = e.c.guard * e.t.health, taken = Math.min(amount, e.guard * full);
     e.guard -= taken / full;
@@ -217,6 +217,7 @@ function land(p, o, now, shots) {
 // The attack of a ship (ascend.js) for one step. angle: where its player aims now
 function shipAttack(e, o, d, angle, now, shoot) {
   if (now < e.casedTill) { e.fuel = 1; return; } // it gathers in the ice
+  if (now < e.airTill) return; // no attacks while flying
   const s = e.ship, gain = e.c.rate / e.t.rate / (now < e.numbTill ? 1.25 : 1);
   const line = (a) => { const x = o.x - e.x, y = o.y - e.y; return { along: x * Math.cos(a) + y * Math.sin(a), aside: Math.abs(x * Math.sin(a) - y * Math.cos(a)) }; };
   if (s.jet) {
@@ -393,7 +394,7 @@ function duel(buildA, buildB, skill) {
       if (now < e.heldTill || now < e.stunTill || now < e.casedTill) { mx = my = 0; e.vx = e.vy = 0; }
       {
         const grip = 1 - Math.exp(-15 * DT);
-        const top = e.t.speed * (1 + skillList.tail.wind.gain * e.tail) * (e.drawn ? 1 - skillList.arbalest.draw.slow : 1) * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
+        const top = (now < e.airTill ? skillList.wings.flight.pace : 1) * e.t.speed * (1 + skillList.tail.wind.gain * e.tail) * (e.drawn ? 1 - skillList.arbalest.draw.slow : 1) * (now < e.galeTill ? 1 + skillList.windglass.gale.speed : 1) * (now < e.sprintTill ? partList.adrenaline.sprint.speed : 1) * (now < e.dragTill ? partList.gravity.pull.drag : 1) * (now < e.deepTill ? partList.blizzard.deep.slow : now < e.dampTill && now >= e.coldTill ? DAMP : now < e.coldTill ? 0.72 : 1 - partList.water.freeze.slow * frostOf(e, now)) * (e.has("boost") ? 1 + partList.boost.rush.gain * Math.min(1, now / partList.boost.rush.spool) : 1);
         if (e.has("fire") && now - (e.fires.at(-1)?.[2] ?? -9) > 0.05) e.fires.push([e.x, e.y, now]);
         e.vx += (mx * top - e.vx) * grip; e.vy += (my * top - e.vy) * grip;
       }
@@ -532,6 +533,31 @@ function duel(buildA, buildB, skill) {
           e.gunAt2 = now + g.rate;
           shoot(e, lead(g.pellet, 0.07), { damage: g.damage * e.gain, speed: g.pellet, range: g.range }, g.start);
         }
+      }
+      // The gifts of the elements (gifts.js)
+      if (e.extra === "stars" || e.extra === "rollers") {
+        const k = skillList[e.extra].minion;
+        e.minions = e.minions.map((at) => { if (now < at || d - o.c.radius > k.range || now < o.airTill) return at; e.rolling.push({ x: e.x, y: e.y, age: 0 }); return now + k.wait; });
+        e.rolling = e.rolling.filter((f) => {
+          const fx = o.x - f.x, fy = o.y - f.y, far = Math.hypot(fx, fy) || 1, step = Math.min(far, k.speed * DT);
+          f.x += fx / far * step; f.y += fy / far * step; f.age += DT;
+          if (now < o.airTill) return false;
+          if (far - step > o.c.radius + 11) return f.age < k.life;
+          hurt(o, k.damage * e.gain, now, e);
+          if (k.burn) burn(o, k.damage * e.gain * k.burn, k.time, now);
+          if (k.push) throwAway(o, fx / far, fy / far, k.push, now);
+          return false;
+        });
+      }
+      if (e.extra === "orb") {
+        const k = skillList.orb.ball;
+        if (e.pour) { e.hp = Math.min(e.t.health, e.hp + k.holds * e.t.health * mendOf(e, now) * DT / k.pours); e.orb -= DT / k.pours; if (e.orb <= 0 || e.hp >= e.t.health) e.pour = false; }
+        else { e.orb = Math.min(1, e.orb + DT / k.fills); if (e.orb === 1 && e.hp <= e.t.health - 1 && now >= e.casedTill) e.pour = true; }
+      }
+      if (e.extra === "wings") { // flies as soon as it is hurt, not at the best moment: people can do better
+        const k = skillList.wings.flight;
+        if (d < e.c.range + 60 && now >= e.airTill) e.stock = Math.min(1, e.stock + DT / (e.t.rate * k.attacks));
+        if (Math.min(e.stock, (now - e.flewAt) / k.wait) >= 1 && e.hp < 0.8 * e.t.health && now > e.heldTill && now > e.stunTill && now >= e.casedTill) { e.flewAt = now; e.airTill = now + k.time; e.stock = 0; }
       }
       if (e.has("drones")) {
         const k = partList.drones.drone;
@@ -674,6 +700,9 @@ for (const [level, ranks] of [[1, {}], [40, even(5)], [100, { power: 6, tempo: 6
 // The passive skills of level 15. plain: the same Ascendant without one
 for (const [level, ranks] of [[15, { power: 2, tempo: 2, armor: 2, speed: 1 }], [40, even(5)], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) shipList.forEach((s, ship) => s.arms.forEach((arm, cls) => arm.skills[0] && groups.push({
   title: `Skills of ${arm.name}, its level ${level}`, plain: [{ cls, ship, ranks }], rivals: level > 15 ? full : young, builds: [...(process.env.BARE ? [undefined] : []), ...arm.skills[0]].map((skill) => ({ cls, ship, ranks, skill, name: skillList[skill]?.name || "No skill" })) })));
+// The gifts of the elements, on every Ascendant without another skill
+for (const [level, ranks] of [[30, { power: 4, tempo: 4, armor: 4, speed: 3 }], [100, { power: 6, tempo: 6, armor: 6, speed: 5 }]]) shipList.forEach((s, ship) => s.arms.forEach((arm, cls) => groups.push({
+  title: `Gift of ${arm.name}, its level ${level}`, plain: [{ cls, ship, ranks }], rivals: level > 30 ? full : [...young, ...full], builds: [undefined, arm.skills[1][0]].map((extra) => ({ cls, ship, ranks, extra, name: skillList[extra]?.name || "No gift" })) })));
 if (ONLY) groups.splice(0, groups.length, ...groups.filter((g) => g.title.includes(ONLY)));
 const conditions = Object.keys(skills).flatMap((skill) => [0.3, 1].map((retreat) => ({ skill, retreat })));
 

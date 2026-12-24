@@ -42,8 +42,11 @@ body.mobile { touch-action: pan-x pan-y; }
 #thumbs [aria-pressed="true"] { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 #autoPad { right: calc(36px + var(--r)); }
 #focusPad { right: calc(104px + var(--r)); }
+#thumbs #flyPad { right: calc(36px + var(--r)); bottom: calc(var(--stickY) + 126px + var(--b)); color: #111; background: rgba(216, 255, 246, 0.92); }
+#flyPad[hidden] { display: none; }
 .swapped #autoPad { right: auto; left: calc(36px + var(--l)); }
 .swapped #focusPad { right: auto; left: calc(104px + var(--l)); }
+.swapped #thumbs #flyPad { right: auto; left: calc(36px + var(--l)); }
 
 /* ---------- Between the sticks: health and messages ---------- */
 .mobile #dock { width: auto; max-width: none; bottom: calc(12px + var(--b)); gap: 4px; }
@@ -157,6 +160,8 @@ body.mobile { touch-action: pan-x pan-y; }
   .mobile { --stickX: 78px; --stickY: 78px; }
   .mobile #autoPad { right: calc(20px + var(--r)); }
   .mobile #focusPad { right: calc(84px + var(--r)); }
+  .mobile #thumbs #flyPad { right: calc(148px + var(--r)); bottom: calc(var(--stickY) + 66px + var(--b)); }
+  .mobile.swapped #thumbs #flyPad { right: auto; left: calc(148px + var(--l)); }
   .mobile.swapped #autoPad { right: auto; left: calc(20px + var(--l)); }
   .mobile.swapped #focusPad { right: auto; left: calc(84px + var(--l)); }
   .mobile #evolve button { width: 164px; }
