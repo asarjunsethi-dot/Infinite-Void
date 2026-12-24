@@ -159,6 +159,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.56", "Caldera and Dreadnought pick a dome of glass at level 165"],
   ["0.55", "Monolith and Zephyr pick a passive skill at level 165"],
   ["0.53", "Ascendants count on from level 150, and the tree shows all their skills"],
   ["0.52", "Tide picks a passive skill at level 165: Cryostasis or Thermal Lock"],

@@ -127,7 +127,7 @@ const safeFrom = (id) => time < player.shieldUntil || casedNow(player) || (net.r
 function hurtLocal(byId, dx, dy, amount, { quiet = false, through: ignore = false, graze = false } = {}) {
   if (player.dead || safeFrom(byId)) return;
   amount *= stoneLeaves(player);
-  const left = ignore ? amount : absorb(amount), through = graze ? 0 : iceCatches(stopOnIce(left));
+  const left = ignore ? amount : glassTakes(absorb(amount)), through = graze ? 0 : iceCatches(stopOnIce(left));
   player.hp = Math.max(0, player.hp - through);
   player.lastHurt = time;
   player.lastActive = time; // getting hit reveals you
