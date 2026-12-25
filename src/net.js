@@ -21,12 +21,12 @@ const playerColors = [
   // gems: stones set into the body, the barrels and the turret of an Ascendant (setStone in tanks.js). barrel: of the barrels (tanks.js, ships.js)
   { name: "Black with emeralds", top: "#1d1e23", side: "#101115", glow: "#46dd95", gems: emerald, barrel: { top: "#2a2b32", side: "#141519" }, only: "niki" },
 ];
-const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f", star: emerald } }; // what that name wears at first. mark: the color of the stamps, star: the stone the star is cut from
+const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f", star: emerald, circle: "#35e08f" } }; // what that name wears at first. mark: the color of the stamps, star: the stone the star is cut from, circle: the color of the magic circle under the tank
 const ownOf = (name) => (Object.hasOwn(ownColors, name.toLowerCase()) ? ownColors[name.toLowerCase()] : null);
 const mayWear = (name, i) => inList(playerColors, i) && (!playerColors[i].only || playerColors[i].only === name.toLowerCase());
 const glowOf = (colors) => colors.glow || colors.top;
 // The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
-const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, mark: ownOf(e.name || "")?.mark, star: ownOf(e.name || "")?.star });
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, mark: ownOf(e.name || "")?.mark, star: ownOf(e.name || "")?.star, circle: ownOf(e.name || "")?.circle });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;

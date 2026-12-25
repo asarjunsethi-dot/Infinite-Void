@@ -2,6 +2,10 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.6 (2026-12-25)
+
+- A green magic circle with a star turns under the tank of **Niki**, at every level and for every class. As an Ascendant she has the circle of her element, in green instead of white.
+
 ## 0.60.5 (2026-12-25)
 
 - **Niki** is all black, barrels included, and emerald is the only other color. The stones are flat blocks like everything else in the game: long ones along the edges of the body, one in every side and one on each barrel. Her shots are emerald too.
