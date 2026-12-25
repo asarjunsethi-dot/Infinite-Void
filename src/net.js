@@ -16,9 +16,9 @@ const playerColors = [
   { name: "White", top: "#eef1f7", side: "#a2aabb" },
   // Black would vanish as light, so its pellets, map marker and sparks use a silver glow
   { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
-  // Matte, and only for the player with this name. Always at the end of the list
-  // accent: the color of the details, which are corner posts and the collar of the turret. barrel: of the barrels (tanks.js, ships.js)
-  { name: "Matte purple with green", top: "#7e5aa8", side: "#543a75", glow: "#b592e0", accent: { top: "#62a878", side: "#3d7250" }, barrel: { top: "#f0b832", side: "#b0780f" }, only: "niki" },
+  // Only for the player with this name. Always at the end of the list
+  // gems: glowing stones set into the body and the barrels, and into the turret of an Ascendant (setStone in tanks.js). barrel: of the barrels (tanks.js, ships.js)
+  { name: "Obsidian purple with emeralds", top: "#2e1b4a", side: "#180d29", glow: "#a77be6", gems: { light: "#a5ffd0", mid: "#1fc873", dark: "#066b3b", deep: "#02371f", glow: "#10c868", setting: "#c08a1e" }, barrel: { top: "#f0b832", side: "#b0780f" }, only: "niki" },
 ];
 const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f" } }; // what that name wears at first. mark: the color of the stamp
 const ownOf = (name) => (Object.hasOwn(ownColors, name.toLowerCase()) ? ownColors[name.toLowerCase()] : null);

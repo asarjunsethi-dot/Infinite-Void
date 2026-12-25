@@ -173,7 +173,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
-  ["0.60.4", "Matte purple with green accents, a gold barrel and a yellow stamp for Niki"],
+  ["0.60.4", "Black purple with glowing emeralds, a gold barrel and a yellow stamp for Niki"],
   ["0.60.3", "Small fixes: aiming on phones, flying and tanks on top of each other"],
   ["0.60.2", "Boulders float around the tank and only come down to attack"],
   ["0.60.1", "Boulders circle the tank, flights last 2.5 seconds, stars and boulders hunt only players and bots"],
