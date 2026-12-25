@@ -41,7 +41,7 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
 // Turret, barrels and what sits on them, around (0, 0). slide: how far the barrels are pushed back by a shot
 function paintUpper(c, colors, angle, slide) {
   const h = player.height, upper = colors.turret || colors, roof = stampOf(colors), [tl, tw] = c.turret;
-  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = upper.accent || { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
+  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = upper.barrel || { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const barrels = c.barrels.map((b) => ({ b, at: atOrigin(angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {

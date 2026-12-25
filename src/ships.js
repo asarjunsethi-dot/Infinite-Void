@@ -392,8 +392,8 @@ const shipArt = (() => {
   // A barrel of steel in two steps, its muzzle of the element with a bright mouth. more: how much wider the muzzle is
   function barrel(u, l, w, z, h, p, v = 0, turn = 0, more = 4) {
     const end = l / 2 + 2, on = u - pose.back, c = Math.cos(turn), s = Math.sin(turn);
-    slab(box(l, w), on, v, turn, z, z + h, 1, steel, { z: guns(0) });
-    slab(box(l * 0.42, w + 2.4), on - c * l * 0.26, v - s * l * 0.26, turn, z - 0.8, z + h + 1, 1, steel, { z: guns(1) });
+    slab(box(l, w), on, v, turn, z, z + h, 1, pose.deck.barrel || steel, { z: guns(0) });
+    slab(box(l * 0.42, w + 2.4), on - c * l * 0.26, v - s * l * 0.26, turn, z - 0.8, z + h + 1, 1, pose.deck.barrel || steel, { z: guns(1) });
     slab(box(7, w + more), on + c * end, v + s * end, turn, z - 1.5, z + h + 1.5, 1, p, { panel: 0.55, fill: pose.own.bright.top, z: guns(2) });
   }
   function fan(u, v, z, r, a, p) { for (let i = 0; i < 3; i++) { const q = a + i * TAU / 3; slab(box(r, 3.4), u + Math.cos(q) * r / 2, v + Math.sin(q) * r / 2, q, z, z + 1, 1, p, { on: 0.2 }); } slab(eight(r * 0.32), u, v, 0, z, z + 2.5, 0.9, steel, { on: 0.3 }); }
@@ -898,7 +898,7 @@ const shipArt = (() => {
       turret(-12, 28, 20, 11, 11);
       sniperParts(e, pose.e);
       const b = pose.back;
-      if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip, { z: guns(0) })); for (const [u, l, w] of [[8, 8, 14], [24, 4, 12], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, steel, { z: guns(1) }); return; }
+      if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip, { z: guns(0) })); for (const [u, l, w] of [[8, 8, 14], [24, 4, 12], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, pose.deck.barrel || steel, { z: guns(1) }); return; }
       barrel(27, 54, 6, 13, 6, tip, 0, 0, 6);
       if (el === 0) for (const u of [22, 30, 38]) slab(box(4, 11), u - b, 0, 0, 12, 20, 1, tip, { z: guns(3) });
       if (el === 1) slab([[15, 0], [-3, 5], [-3, -5]], 62 - b, 0, 0, 13, 19, 1, ice, { z: guns(3) });
