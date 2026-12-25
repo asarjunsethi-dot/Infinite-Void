@@ -23,19 +23,39 @@ const stampList = [
   { name: "Moon", draw: (g) => { dot(g, 30, 32, 27); g.globalCompositeOperation = "destination-out"; dot(g, 43, 25, 22); g.globalCompositeOperation = "source-over"; } },
 ];
 
+// A star cut from one stone: every point has a ridge, with a bright and a dark side, in a gold setting with its light around it
+function paintStoneStar(g, gems) {
+  const at = (i, k = 1) => { const a = i * Math.PI / 5 - Math.PI / 2, r = (i % 2 ? 12.5 : 28) * k; return [32 + Math.cos(a) * r, 34 + Math.sin(a) * r]; };
+  const outline = Array.from({ length: 10 }, (_, i) => at(i)).flat();
+  g.lineJoin = "round";
+  g.shadowColor = gems.glow;
+  g.shadowBlur = 7;
+  g.fillStyle = g.strokeStyle = gems.setting;
+  g.lineWidth = 5;
+  shapeOf(g, outline);
+  g.stroke();
+  g.shadowBlur = 0;
+  for (let i = 0; i < 10; i++) {
+    // Each side of a point is a facet. The light comes from the upper left
+    const a = (i + 0.5) * Math.PI / 5 - Math.PI / 2 + (i % 2 ? -0.9 : 0.9), bright = Math.cos(a + Math.PI * 0.72);
+    g.fillStyle = bright > 0.45 ? gems.light : bright > -0.35 ? gems.mid : gems.dark;
+    shapeOf(g, [32, 34, ...at(i), ...at(i + 1)]);
+  }
+}
+
 const skinPictures = new Map();
 // In the color that belongs to the name (mark, net.js), the color of the body, or a clear dark or light one when the turret has the same color. Null without a stamp
 function stampOf(colors) {
   const { draw, name } = stampList[colors.stamp] || {}, roof = colors.turret || colors;
   if (!draw) return null;
-  const color = colors.mark && roof.top !== playerColors[0].top ? colors.mark : roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color;
+  const stone = name === "Star" && colors.star, color = stone ? stone.glow : colors.mark && roof.top !== playerColors[0].top ? colors.mark : roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color + (stone ? "stone" : "");
   let picture = skinPictures.get(key);
   if (!picture) {
     picture = document.createElement("canvas");
     picture.width = picture.height = 64;
     const g = picture.getContext("2d");
     g.fillStyle = color;
-    draw(g);
+    if (stone) paintStoneStar(g, stone); else draw(g);
     skinPictures.set(key, picture);
   }
   return picture;

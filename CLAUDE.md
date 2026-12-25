@@ -255,7 +255,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - 0.60.4 (asked by the user): the name Niki has its own obsidian purple with glowing emeralds in an emerald cut (`gems`; `setStone`, `paintTrim`, `paintSideStones` in `tanks.js`), gold barrels (`barrel`) and a yellow stamp (`ownColors`, `only`, `mayWear` in `net.js`; `dress` in `screens.js`). A green turret came first; then the user asked "do green accents", then "a dark more obsidian shade of purple and emerald stones glowing as the trim", "better emerald design" (plain green cubes were refused), "a blacker purple", and "make the barrel a gold yellow" (on an Ascendant the muzzle keeps its element, because it shows the charge). My choices: where the stones sit, a star when no stamp was chosen,
-  capitals do not matter, and on a gold turret the stamp takes the body color. The name is no lock: whoever types it gets them. Always check a color with `mayWear`, never `inList`. Colors with `only` stay at the end of `playerColors`.
+  capitals do not matter, and on a gold turret the stamp takes the body color. 0.60.5, asked by the user: the star is an emerald (`star`, `paintStoneStar` in `skins.js`), with any colors; my choices: the other stamps stay yellow, and the four corner stones of an Ascendant are left out beside this star, because they crowded it. The name is no lock: whoever types it gets them. Always check a color with `mayWear`, never `inList`. Colors with `only` stay at the end of `playerColors`.
   The channel was not raised: a tab from before shows this color as gold.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
@@ -609,7 +609,10 @@ Current version: see the top entry of `CHANGELOG.md`.
   Three players fighting for 48 seconds with bots. Not repeated on the real server, because no message changed. Chromium only, no real phone or Safari.
 
 - 2026-12-25 (0.60.4): local mode, Chromium: putting on and taking off by typing, a reload, capitals, 11 swatches for others and 12 for Niki, what a second player sees, the colors under another name refused (shown as gold),
-  the window at 1280x720 and four emulated phone sizes, a plain tank, a full tank and an Ascendant looked at. Not repeated on the real server, because no message changed. No real phone or Safari.
+  the window at 1280x720 and four emulated phone sizes, a plain tank, a full tank and an Ascendant looked at. Live site after the merge, two browsers: Niki's colors seen by the other. No real phone or Safari.
+
+- 2026-12-25 (0.60.5): two players in local mode: the star seen by the other, not under another name; all four classes, evolved tanks and Ascendants looked at; the window on four emulated phones. Chromium only.
+  A test of the live site must not use `waitForFunction`: its security headers forbid the eval it needs.
 
 ## Open items
 
