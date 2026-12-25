@@ -4,7 +4,8 @@ Every update to VOID (first called Infinite Void) is recorded here, newest first
 
 ## 0.60.5 (2026-12-25)
 
-- The star of **Niki** is a glowing emerald with facets in a gold setting, instead of yellow. The other stamps stay yellow.
+- **Niki** is all black, barrels included, and emerald is the only other color. The stones are flat blocks like everything else in the game: long ones along the edges of the body, one in every side and one on each barrel. Her shots are emerald too.
+- Her star is an emerald of the same kind instead of yellow. The other stamps stay yellow.
 
 ## 0.60.4 (2026-12-25)
 

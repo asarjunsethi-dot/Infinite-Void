@@ -23,24 +23,12 @@ const stampList = [
   { name: "Moon", draw: (g) => { dot(g, 30, 32, 27); g.globalCompositeOperation = "destination-out"; dot(g, 43, 25, 22); g.globalCompositeOperation = "source-over"; } },
 ];
 
-// A star cut from one stone: every point has a ridge, with a bright and a dark side, in a gold setting with its light around it
+// A star of stone: flat like the other stamps, with the dark side and the lighter inset of a stone (setStone in tanks.js)
 function paintStoneStar(g, gems) {
-  const at = (i, k = 1) => { const a = i * Math.PI / 5 - Math.PI / 2, r = (i % 2 ? 12.5 : 28) * k; return [32 + Math.cos(a) * r, 34 + Math.sin(a) * r]; };
-  const outline = Array.from({ length: 10 }, (_, i) => at(i)).flat();
-  g.lineJoin = "round";
-  g.shadowColor = gems.glow;
-  g.shadowBlur = 7;
-  g.fillStyle = g.strokeStyle = gems.setting;
-  g.lineWidth = 5;
-  shapeOf(g, outline);
-  g.stroke();
-  g.shadowBlur = 0;
-  for (let i = 0; i < 10; i++) {
-    // Each side of a point is a facet. The light comes from the upper left
-    const a = (i + 0.5) * Math.PI / 5 - Math.PI / 2 + (i % 2 ? -0.9 : 0.9), bright = Math.cos(a + Math.PI * 0.72);
-    g.fillStyle = bright > 0.45 ? gems.light : bright > -0.35 ? gems.mid : gems.dark;
-    shapeOf(g, [32, 34, ...at(i), ...at(i + 1)]);
-  }
+  const star = (k, y) => shapeOf(g, Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, r = (i % 2 ? 13.5 : 30) * k; return [32 + Math.cos(a) * r, y + Math.sin(a) * r]; }).flat());
+  g.fillStyle = gems.dark; star(1, 36);
+  g.fillStyle = gems.mid; star(1, 33);
+  g.fillStyle = gems.light; star(0.56, 33);
 }
 
 const skinPictures = new Map();
