@@ -255,7 +255,7 @@ Current version: see the top entry of `CHANGELOG.md`.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
 - 0.60.4 (asked by the user): the name Niki has its own black with flat emeralds (`gems`; `setStone`, `paintTrim`, `paintSideStones` in `tanks.js`), a barrel color (`barrel`) and stamps in yellow, the star in emerald (`ownColors`, `only`, `mayWear` in `net.js`; `dress` in `screens.js`). A green turret came first; then the user asked "do green accents", then "a dark more obsidian shade of purple and emerald stones glowing as the trim", "better emerald design" (plain green cubes were refused), "a blacker purple", and "make the barrel a gold yellow" (on an Ascendant the muzzle keeps its element, because it shows the charge). My choices: where the stones sit, a star when no stamp was chosen,
-  capitals do not matter, and on a gold turret the stamp takes the body color. 0.60.5, asked by the user: "make it all black and make the emeralds fit the art style": no purple and no gold any more (my reading of "all": the barrels too), stones are flat blocks with an inset, without facets, gold settings or much glow; her shots are emerald (my choice). The star is an emerald (`star`, `paintStoneStar` in `skins.js`), with any colors; my choices: the other stamps stay yellow, and the four corner stones of an Ascendant are left out beside this star, because they crowded it. The name is no lock: whoever types it gets them. Always check a color with `mayWear`, never `inList`. Colors with `only` stay at the end of `playerColors`.
+  capitals do not matter, and on a gold turret the stamp takes the body color. 0.60.5, asked by the user: "make it all black and make the emeralds fit the art style": no purple and no gold any more (my reading of "all": the barrels too), stones are flat blocks with an inset, without facets, gold settings or much glow; her shots are emerald (my choice). The star is an emerald (`star`, `paintStoneStar` in `skins.js`), with any colors; my choices: the other stamps stay yellow, and the four corner stones of an Ascendant are left out beside this star, because they crowded it. 0.60.6, asked by the user: a green magic circle under that tank (`circle`, `drawShipFloor`), from level 1; my choices: the star in it, and green instead of white as an Ascendant. The name is no lock: whoever types it gets them. Always check a color with `mayWear`, never `inList`. Colors with `only` stay at the end of `playerColors`.
   The channel was not raised: a tab from before shows this color as gold.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
@@ -613,6 +613,8 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-25 (0.60.5): two players in local mode: the star seen by the other, not under another name; all four classes, evolved tanks and Ascendants looked at; the window on four emulated phones. Chromium only.
   A test of the live site must not use `waitForFunction`: its security headers forbid the eval it needs.
+
+- 2026-12-25 (0.60.6): local mode, two players: the circle seen by the other for "niki" and "Niki", not for another name, not while hidden or knocked out; an Ascendant in green, another player's still white. Chromium only.
 
 ## Open items
 

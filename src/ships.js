@@ -235,9 +235,9 @@ const shipArt = (() => {
   // ---------- The circle ----------
   // Two flat pictures that turn against each other: the figure of the element, and the marks around it
   const figures = [[3, 1, 2], [6, 2, 2], [4, 1, 2], [5, 2, 1]]; // corners, how many are skipped, how often it is laid over itself
-  const figureArt = (el) => artOf("halo" + el, 124, 124, (q) => {
+  const figureArt = (el, color) => artOf("halo" + el + color, 124, 124, (q) => {
     const [n, skip, times] = figures[el], r = HALO;
-    q.strokeStyle = "#ffffff";
+    q.strokeStyle = color;
     for (const [w, a] of [[7, 0.13], [2.2, 0.95]]) {
       q.globalAlpha = a;
       q.lineWidth = w;
@@ -251,8 +251,8 @@ const shipArt = (() => {
       }
     }
   });
-  const marksArt = () => artOf("haloMarks", 124, 124, (q) => {
-    q.fillStyle = "#ffffff";
+  const marksArt = (color) => artOf("haloMarks" + color, 124, 124, (q) => {
+    q.fillStyle = color;
     for (let i = 0; i < 12; i++) {
       q.rotate(TAU / 12);
       q.globalAlpha = 0.95;
@@ -260,12 +260,12 @@ const shipArt = (() => {
       if (i % 3 === 0) { q.beginPath(); q.arc(HALO, 0, 4, 0, TAU); q.fill(); }
     }
   });
-  function halo(el, x, y, size = 1, alpha = 1) {
+  function halo(el, x, y, size = 1, alpha = 1, color = "#ffffff") {
     if (size <= 0) return;
     const t = calmMotion.matches ? 0 : time, before = ctx.globalAlpha;
     ctx.globalAlpha = before * alpha;
-    drawGlow(x, Y(y), HALO * 1.55 * size, "#ffffff", (0.24 + 0.04 * Math.sin(t * 2)) * alpha);
-    for (const [picture, turn] of [[figureArt(el), t * 0.25], [marksArt(), -t * 0.4]]) {
+    drawGlow(x, Y(y), HALO * 1.55 * size, color, (0.24 + 0.04 * Math.sin(t * 2)) * alpha);
+    for (const [picture, turn] of [[figureArt(el, color), t * 0.25], [marksArt(color), -t * 0.4]]) {
       ctx.save();
       ctx.translate(x, Y(y));
       ctx.scale(size, size * TILT);
@@ -949,7 +949,7 @@ const shipArt = (() => {
   function paint(e, colors) {
     g = ctx;
     const x = e.x + (e.kx || 0), y = e.y + (e.ky || 0), up = levitate(e), a = e.angle || 0, act = e.act || 0;
-    if (e.halo) halo(e.ship, x, y);
+    if (e.halo) halo(e.ship, x, y, 1, 1, colors.circle);
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath(); ctx.ellipse(x + 6, Y(y) + 7, 31, 24 * TILT, 0, 0, TAU); ctx.fill();
     tint = coldTints(e, 0.45, 0.4);

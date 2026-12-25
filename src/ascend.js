@@ -393,9 +393,12 @@ function updateShips(dt) {
 }
 // Below everything that stands
 function drawShipFloor() {
-  for (const e of sailors()) if (nearCamera(e.x, e.y, 90)) {
+  // The circle of an Ascendant, or of a name with one of its own (ownColors in net.js), which a plain tank has too, with a star in it
+  for (const e of everyone()) {
+    const color = ownOf((e === player ? net.name : e.name) || "")?.circle;
+    if (e.dead || (e.ship == null && !color) || !(e === player || canSee(e)) || !nearCamera(e.x, e.y, 90)) continue;
     const grown = calmMotion.matches ? 1 : Math.min(1, (time - (e.bornAt ?? -10)) / GROW);
-    shipArt.halo(e.ship, e.x, e.y, 1 - (1 - grown) ** 2, e === player ? playerAlpha : e.hidden ? 0.6 : 1);
+    shipArt.halo(e.ship ?? 3, e.x, e.y, 1 - (1 - grown) ** 2, e === player ? playerAlpha : e.hidden ? 0.6 : 1, color);
   }
   for (const b of thunders) if (nearCamera(b.tx, b.ty, 100)) shipArt.boltFloor(b);
   drawStrikes("floor");
