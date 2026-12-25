@@ -2,23 +2,33 @@
 // The tanks on the title are painted by the game's own drawing code, so they match the arena.
 // phase is "loading", "title" or "play". A knocked out player is still in "play".
 
-const profile = { name: "", color: net.color, turret: net.color, stamp: 0, cls: 0, ships: [] }; // ships: the ones earned by ascending (ascend.js). Only the skill tree offers them
+const profile = { name: "", color: net.color, turret: net.color, stamp: 0, cls: 0, ships: [], before: null }; // before: the looks from before a name with its own colors (dress). ships: the ones earned by ascending (ascend.js). Only the skill tree offers them
 const PROFILE_KEY = "infinite-void-profile";
 try {
   const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
   if (saved) {
     profile.name = cleanName(saved.name);
-    if (inList(playerColors, saved.color)) profile.color = saved.color;
-    profile.turret = inList(playerColors, saved.turret) ? saved.turret : profile.color;
+    if (mayWear(profile.name, saved.color)) profile.color = saved.color;
+    profile.turret = mayWear(profile.name, saved.turret) ? saved.turret : profile.color;
     if (inList(stampList, saved.stamp)) profile.stamp = saved.stamp;
     if (inList(classList, saved.cls)) profile.cls = saved.cls;
+    const old = saved.before;
+    if (old && mayWear("", old.color) && mayWear("", old.turret) && inList(stampList, old.stamp)) profile.before = { color: old.color, turret: old.turret, stamp: old.stamp };
     if (Array.isArray(saved.ships)) profile.ships = shipList.map((_, i) => i).filter((i) => saved.ships.includes(i));
   }
 } catch { /* storage can be blocked; the choices then last until the page closes */ }
 
 const spareName = net.name; // used when the name is left empty
+dress();
 applyProfile();
 
+// A name with its own colors (ownColors in net.js) puts them on, and any other name brings the earlier looks back
+function dress() {
+  const own = ownOf(profile.name), { color, turret, stamp } = profile;
+  if (!own === !profile.before) return;
+  Object.assign(profile, own ? { color: own.color, turret: own.turret, stamp: stamp || own.stamp } : profile.before);
+  profile.before = own ? { color, turret, stamp } : null;
+}
 function applyProfile() {
   net.name = profile.name || spareName;
   net.color = profile.color;
@@ -107,7 +117,7 @@ const swatches = {};
 for (const part of ["color", "turret"]) {
   swatches[part] = playerColors.map((c, i) => {
     const swatch = document.createElement("label");
-    swatch.className = "swatch";
+    swatch.className = c.only ? "swatch own" : "swatch";
     swatch.style.setProperty("--top", c.top);
     const pick = document.createElement("input");
     pick.type = "radio";
@@ -122,6 +132,10 @@ for (const part of ["color", "turret"]) {
 function choosePaint(part, i) {
   if (part === "color" && profile.turret === profile.color) profile.turret = i;
   profile[part] = i;
+  showPaint();
+}
+function showPaint() {
+  el("custom").classList.toggle("owner", !!ownOf(profile.name)); // shows the swatches that belong to the name
   swatches.color[profile.color].checked = swatches.turret[profile.turret].checked = true;
   applyProfile();
   paintStamps();
@@ -155,10 +169,11 @@ function paintStamps() {
 
 el("name").placeholder = spareName;
 el("name").value = profile.name;
-el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.value); applyProfile(); });
+el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.value); dress(); showPaint(); });
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.60.4", "Matte purple, matte green and a yellow stamp for Niki"],
   ["0.60.3", "Small fixes: aiming on phones, flying and tanks on top of each other"],
   ["0.60.2", "Boulders float around the tank and only come down to attack"],
   ["0.60.1", "Boulders circle the tank, flights last 2.5 seconds, stars and boulders hunt only players and bots"],
@@ -212,7 +227,7 @@ const openWindow = (id) => { el(id).showModal(); el(id).focus(); el(id).scrollTo
 el("version").addEventListener("click", () => openWindow("history"));
 el("historyDone").addEventListener("click", () => el("history").close());
 chooseClass(profile.cls);
-choosePaint("color", profile.color);
+showPaint();
 
 // ---------- Moving between screens ----------
 function showScreen(id) {

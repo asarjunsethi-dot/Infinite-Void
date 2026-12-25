@@ -190,7 +190,7 @@ function paintBlock(p, colors) {
   // Lean: the top trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012)), ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
-  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "|";
+  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + (colors.mark || "") + "|";
   const tints = coldTints(p, 0.4, 0.35);
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);

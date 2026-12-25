@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.4 (2026-12-25)
+
+- The player name **Niki** has two colors nobody else can choose, matte purple and matte green, and a yellow stamp. Typing the name puts them on: purple body, green turret, and a star if no stamp was chosen. Any other name brings the earlier colors back. In the customize window Niki can still pick everything else.
+- Other players see these colors too, and refuse them from anyone with another name.
+
 ## 0.60.3 (2026-12-24)
 
 - Phones: a tap, Auto and the aim help no longer pick an enemy that flies, because nothing can hit it. They take the next one instead.

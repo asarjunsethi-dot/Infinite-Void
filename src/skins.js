@@ -24,11 +24,11 @@ const stampList = [
 ];
 
 const skinPictures = new Map();
-// In the color of the body, or a clear dark or light one when the turret has the same color. Null without a stamp
+// In the color that belongs to the name (mark, net.js), the color of the body, or a clear dark or light one when the turret has the same color. Null without a stamp
 function stampOf(colors) {
   const { draw, name } = stampList[colors.stamp] || {}, roof = colors.turret || colors;
   if (!draw) return null;
-  const color = roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color;
+  const color = colors.mark && roof.top !== playerColors[0].top ? colors.mark : roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color;
   let picture = skinPictures.get(key);
   if (!picture) {
     picture = document.createElement("canvas");

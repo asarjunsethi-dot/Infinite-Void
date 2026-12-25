@@ -254,6 +254,9 @@ Current version: see the top entry of `CHANGELOG.md`.
   grown by `--ui` from `boot.js`. One clear button (`.go`) for the main step, plain words for the rest.
 - Body and turret have separate colors (`paintOf`); the body color stands for the player everywhere else.
 - Dark player colors need a `glow` (`glowOf` in `net.js`), so their pellets are never harder to see.
+- 0.60.4 (asked by the user): the name Niki has its own matte purple and green and a yellow stamp (`ownColors`, `only`, `mayWear` in `net.js`; `dress` in `screens.js`). My choices: purple body, green turret, a star when no stamp was chosen,
+  capitals do not matter, and on a gold turret the stamp takes the body color. The name is no lock: whoever types it gets them. Always check a color with `mayWear`, never `inList`. Colors with `only` stay at the end of `playerColors`.
+  The channel was not raised: a tab from before shows these two colors as gold.
 - Interface rule: show a thing only while it is useful. One accent (gold), one alert color (red).
 - The tank body turns with movement (never more than 45 degrees, it is square); the turret aims.
 - Multiplayer is client authoritative: each player's own game applies damage it receives.
@@ -604,6 +607,9 @@ Current version: see the top entry of `CHANGELOG.md`.
 
 - 2026-12-24 (0.60.3): the three fixes shown broken before and right after, two players in local mode. All 32 skills with their gifts hurt a second player and both agree on health; 50 seconds of random keys and clicks and of random taps (33 random builds each): no errors, no broken numbers.
   Three players fighting for 48 seconds with bots. Not repeated on the real server, because no message changed. Chromium only, no real phone or Safari.
+
+- 2026-12-25 (0.60.4): local mode, Chromium: putting on and taking off by typing, a reload, capitals, 11 swatches for others and 13 for Niki, what a second player sees, the colors under another name refused (shown as gold),
+  the window at 1280x720 and four emulated phone sizes, a plain tank, a full tank and an Ascendant looked at. Not repeated on the real server, because no message changed. No real phone or Safari.
 
 ## Open items
 
