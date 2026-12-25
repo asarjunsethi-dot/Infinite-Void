@@ -17,10 +17,10 @@ const playerColors = [
   // Black would vanish as light, so its pellets, map marker and sparks use a silver glow
   { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
   // Matte, and only for the player with this name. Always at the end of the list
-  { name: "Matte purple", top: "#7e5aa8", side: "#543a75", glow: "#b592e0", only: "niki" },
-  { name: "Matte green", top: "#5c9a70", side: "#3a684b", glow: "#8fcfa2", only: "niki" },
+  // accent: the color of the details, which are barrels, corner posts and the collar of the turret (tanks.js, ships.js)
+  { name: "Matte purple with green", top: "#7e5aa8", side: "#543a75", glow: "#b592e0", accent: { top: "#62a878", side: "#3d7250" }, only: "niki" },
 ];
-const ownColors = { niki: { color: 11, turret: 12, stamp: 1, mark: "#ffd23f" } }; // what that name wears at first. mark: the color of the stamp
+const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f" } }; // what that name wears at first. mark: the color of the stamp
 const ownOf = (name) => (Object.hasOwn(ownColors, name.toLowerCase()) ? ownColors[name.toLowerCase()] : null);
 const mayWear = (name, i) => inList(playerColors, i) && (!playerColors[i].only || playerColors[i].only === name.toLowerCase());
 const glowOf = (colors) => colors.glow || colors.top;

@@ -25,13 +25,14 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
   const base = c.parts?.includes("saw") ? SAW_DECK : 0; // the saw is the lower half of the hull
   if (shadow && !base) drawFootprint(0, 0, angle, square(s / 2 + (c.posts ? 3 : 0), s / 2 + (c.posts ? 3 : 0)));
   const post = ([x, y], z0, z1) => drawBox({ x, y, angle, len: 13, wide: 13, z0, z1, lx, ly, round: 2 },
-    { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
+    colors.accent || { top: shade(colors.side, 1.12), side: shade(colors.side, 0.8) });
   // The far posts are painted before the near side of the body covers them
   paintLowParts(c, mount, angle, true);
   for (const at of posts) post(at, base, deck);
   const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: base, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
   // Shade the turret casts on the deck
   const under = Math.min(s / 2 - 3, Math.max(...c.turret) / 2 + 2);
+  if (upper.accent) fillPoly(square(under + 2, under + 2).map(([u, v]) => body.place(u, v, deck, deck / h)), upper.accent.top, 3); // the collar
   fillPoly(square(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
   for (const at of posts) post(at, deck - 3, deck + 3);
   paintLowParts(c, mount, angle, false);
@@ -40,7 +41,7 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
 // Turret, barrels and what sits on them, around (0, 0). slide: how far the barrels are pushed back by a shot
 function paintUpper(c, colors, angle, slide) {
   const h = player.height, upper = colors.turret || colors, roof = stampOf(colors), [tl, tw] = c.turret;
-  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
+  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = upper.accent || { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const barrels = c.barrels.map((b) => ({ b, at: atOrigin(angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {

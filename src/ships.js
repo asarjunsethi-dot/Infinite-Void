@@ -367,11 +367,11 @@ const shipArt = (() => {
   function turret(u, l, w, z, h) {
     const { deck, roof, stamp, own } = pose;
     pose.ring = z - 0.1;
-    slab(eight(Math.min(l, w) * 0.62), u, 0, 0, z - 1, z + 1.5, 1, steel, { z: z - 0.1 });
+    slab(eight(Math.min(l, w) * 0.62), u, 0, 0, z - 1, z + 1.5, 1, deck.accent || steel, { z: z - 0.1 });
     slab(cut(l, w, 5), u, 0, 0, z + 1.5, z + h, 0.86, deck, { z });
     both((m) => slab(cut(l * 0.62, 5, 1.5), u - 1, m * (w / 2 + 0.5), 0, z + 2, z + h * 0.68, 0.9, own.lit, { z: beside(0, m * w, z) }));
     slab(box(6, w * 0.62), u - l / 2 - 1, 0, 0, z + 2, z + h * 0.72, 0.94, own.dark, { panel: 0.6, fill: own.bright.top, z: beside(-l, 0, z) });
-    slab(cut(7, w * 0.6, 2), u + l / 2 - 0.5, 0, 0, z + 1.5, z + h * 0.86, 0.92, steel, { z: beside(l, 0, z) });
+    slab(cut(7, w * 0.6, 2), u + l / 2 - 0.5, 0, 0, z + 1.5, z + h * 0.86, 0.92, deck.accent || steel, { z: beside(l, 0, z) });
     if (!stamp) { slab(cut(l * 0.46, w * 0.46, 2), u - 1, 0, 0, z + h, z + h + 2.6, 0.88, { top: roof, side: mix(roof, "#000000", 0.35) }, { panel: 0.5, z: z + 0.2 }); return; }
     const c = Math.cos(pose.a), s = Math.sin(pose.a), half = Math.min(l, w) * 0.3, up = pose.up + (z + h) * SCALE;
     const at = (p, q) => [pose.x + ((u + p) * c - q * s) * SCALE, (pose.y + ((u + p) * s + q * c) * SCALE) * TILT - up];
