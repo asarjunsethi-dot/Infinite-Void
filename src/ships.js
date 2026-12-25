@@ -372,6 +372,10 @@ const shipArt = (() => {
     both((m) => slab(cut(l * 0.62, 5, 1.5), u - 1, m * (w / 2 + 0.5), 0, z + 2, z + h * 0.68, 0.9, own.lit, { z: beside(0, m * w, z) }));
     slab(box(6, w * 0.62), u - l / 2 - 1, 0, 0, z + 2, z + h * 0.72, 0.94, own.dark, { panel: 0.6, fill: own.bright.top, z: beside(-l, 0, z) });
     slab(cut(7, w * 0.6, 2), u + l / 2 - 0.5, 0, 0, z + 1.5, z + h * 0.86, 0.92, steel, { z: beside(l, 0, z) });
+    if (deck.gems) both((m) => { for (const p of [-1, 1]) bits.push({ z: z + 0.3, y: m * p, draw: () => { // stones in the four corners of the turret (tanks.js)
+      const cos = Math.cos(pose.a), sin = Math.sin(pose.a), a = u + p * (l / 2 - 5.5), b = m * (w / 2 - 5.5);
+      setStone(deck.gems, (i, j, k) => { const q = a + i, r = b + j; return [pose.x + (q * cos - r * sin) * SCALE, Y(pose.y + (q * sin + r * cos) * SCALE, pose.up + (z + h + k) * SCALE)]; }, 6, 6, true, pose.a);
+    } }); });
     if (!stamp) { slab(cut(l * 0.46, w * 0.46, 2), u - 1, 0, 0, z + h, z + h + 2.6, 0.88, { top: roof, side: mix(roof, "#000000", 0.35) }, { panel: 0.5, z: z + 0.2 }); return; }
     const c = Math.cos(pose.a), s = Math.sin(pose.a), half = Math.min(l, w) * 0.3, up = pose.up + (z + h) * SCALE;
     const at = (p, q) => [pose.x + ((u + p) * c - q * s) * SCALE, (pose.y + ((u + p) * s + q * c) * SCALE) * TILT - up];
@@ -392,8 +396,8 @@ const shipArt = (() => {
   // A barrel of steel in two steps, its muzzle of the element with a bright mouth. more: how much wider the muzzle is
   function barrel(u, l, w, z, h, p, v = 0, turn = 0, more = 4) {
     const end = l / 2 + 2, on = u - pose.back, c = Math.cos(turn), s = Math.sin(turn);
-    slab(box(l, w), on, v, turn, z, z + h, 1, steel, { z: guns(0) });
-    slab(box(l * 0.42, w + 2.4), on - c * l * 0.26, v - s * l * 0.26, turn, z - 0.8, z + h + 1, 1, steel, { z: guns(1) });
+    slab(box(l, w), on, v, turn, z, z + h, 1, pose.deck.barrel || steel, { z: guns(0) });
+    slab(box(l * 0.42, w + 2.4), on - c * l * 0.26, v - s * l * 0.26, turn, z - 0.8, z + h + 1, 1, pose.deck.barrel || steel, { z: guns(1) });
     slab(box(7, w + more), on + c * end, v + s * end, turn, z - 1.5, z + h + 1.5, 1, p, { panel: 0.55, fill: pose.own.bright.top, z: guns(2) });
   }
   function fan(u, v, z, r, a, p) { for (let i = 0; i < 3; i++) { const q = a + i * TAU / 3; slab(box(r, 3.4), u + Math.cos(q) * r / 2, v + Math.sin(q) * r / 2, q, z, z + 1, 1, p, { on: 0.2 }); } slab(eight(r * 0.32), u, v, 0, z, z + 2.5, 0.9, steel, { on: 0.3 }); }
@@ -898,7 +902,7 @@ const shipArt = (() => {
       turret(-12, 28, 20, 11, 11);
       sniperParts(e, pose.e);
       const b = pose.back;
-      if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip, { z: guns(0) })); for (const [u, l, w] of [[8, 8, 14], [24, 4, 12], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, steel, { z: guns(1) }); return; }
+      if (el === 3) { both((m) => slab(box(58, 4), 30 - b, m * 4.5, 0, 13, 19, 1, tip, { z: guns(0) })); for (const [u, l, w] of [[8, 8, 14], [24, 4, 12], [40, 5, 13]]) slab(box(l, w), u - b, 0, 0, 12.5, 20, 1, pose.deck.barrel || steel, { z: guns(1) }); return; }
       barrel(27, 54, 6, 13, 6, tip, 0, 0, 6);
       if (el === 0) for (const u of [22, 30, 38]) slab(box(4, 11), u - b, 0, 0, 12, 20, 1, tip, { z: guns(3) });
       if (el === 1) slab([[15, 0], [-3, 5], [-3, -5]], 62 - b, 0, 0, 13, 19, 1, ice, { z: guns(3) });

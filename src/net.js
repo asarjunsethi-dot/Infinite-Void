@@ -16,10 +16,16 @@ const playerColors = [
   { name: "White", top: "#eef1f7", side: "#a2aabb" },
   // Black would vanish as light, so its pellets, map marker and sparks use a silver glow
   { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
+  // Only for the player with this name. Always at the end of the list
+  // gems: glowing stones set into the body and the barrels, and into the turret of an Ascendant (setStone in tanks.js). barrel: of the barrels (tanks.js, ships.js)
+  { name: "Obsidian purple with emeralds", top: "#2e1b4a", side: "#180d29", glow: "#a77be6", gems: { light: "#a5ffd0", mid: "#1fc873", dark: "#066b3b", deep: "#02371f", glow: "#10c868", setting: "#c08a1e" }, barrel: { top: "#f0b832", side: "#b0780f" }, only: "niki" },
 ];
+const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f" } }; // what that name wears at first. mark: the color of the stamp
+const ownOf = (name) => (Object.hasOwn(ownColors, name.toLowerCase()) ? ownColors[name.toLowerCase()] : null);
+const mayWear = (name, i) => inList(playerColors, i) && (!playerColors[i].only || playerColors[i].only === name.toLowerCase());
 const glowOf = (colors) => colors.glow || colors.top;
 // The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
-const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp });
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, mark: ownOf(e.name || "")?.mark });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;
@@ -28,7 +34,7 @@ const cleanName = (v) => [...String(v ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ""
 const net = {
   id: newPlayerId(),
   name: "Player " + Math.floor(1000 + Math.random() * 9000),
-  color: Math.floor(Math.random() * playerColors.length),
+  color: Math.floor(Math.random() * playerColors.filter((c) => !c.only).length),
   stamp: 0,             // on the turret (skins.js)
   turret: 0,            // color of the turret, set with the body color in screens.js
   remotes: new Map(),   // id -> remote player
@@ -132,8 +138,8 @@ function take(type, d) {
     r.charge = within(d.q, 0, 1);
     r.ward = within(d.u, 0, 1, 1);
     r.radius = classOf(r).radius;
-    r.color = inList(playerColors, d.c) ? d.c : 0;
-    r.turret = inList(playerColors, d.ct) ? d.ct : r.color;
+    r.color = mayWear(r.name, d.c) ? d.c : 0;
+    r.turret = mayWear(r.name, d.ct) ? d.ct : r.color;
     r.stamp = inList(stampList, d.sm) ? d.sm : 0;
     r.tx = within(d.x, -HALF, HALF); r.ty = within(d.y, -HALF, HALF); r.ta = d.a;
     r.vx = within(d.vx, -FASTEST, FASTEST); r.vy = within(d.vy, -FASTEST, FASTEST);

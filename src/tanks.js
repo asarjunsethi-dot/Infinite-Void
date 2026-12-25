@@ -30,21 +30,68 @@ function paintLower(c, colors, angle, lx, ly, shadow) {
   paintLowParts(c, mount, angle, true);
   for (const at of posts) post(at, base, deck);
   const body = drawBox({ x: 0, y: 0, angle, len: s, wide: s, z0: base, z1: deck, lx, ly }, { top: shade(colors.top, 0.86), side: colors.side });
+  if (colors.gems && !base) paintSideStones(colors.gems, body.place, s, deck, angle, shadow);
   // Shade the turret casts on the deck
   const under = Math.min(s / 2 - 3, Math.max(...c.turret) / 2 + 2);
   fillPoly(square(under, under).map(([u, v]) => body.place(u, v, deck, deck / h)), shade(colors.top, 0.66), 3);
   for (const at of posts) post(at, deck - 3, deck + 3);
+  if (colors.gems) paintTrim(colors.gems, body.place, s, c.posts ? s / 2 - 2 : 0, deck, angle, shadow);
   paintLowParts(c, mount, angle, false);
 }
 
+// One stone in an emerald cut: a gold setting, a ring of facets that catch the light from the upper left, and a flat table on
+// top with a bright corner. put(p, q, z) gives the place on the screen: p along it, q across it, z how far it stands out
+function setStone(gems, put, len, wide, lit, spin = 0) {
+  const cut = (l, w, z) => { const c = Math.min(l, w) * 0.3; return [[l, -w + c], [l, w - c], [l - c, w], [-l + c, w], [-l, w - c], [-l, -w + c], [-l + c, -w], [l - c, -w]].map(([p, q]) => put(p, q, z)); };
+  const l = len / 2, w = wide / 2, low = cut(l, w, 0.4), high = cut(l - w * 0.42, w * 0.58, 1.8);
+  const middle = put(0, 0, 1.8);
+  if (lit) drawGlow(middle[0], middle[1], wide * 1.1 + len * 0.45, gems.glow, 0.55);
+  fillPoly(cut(l + 0.8, w + 0.8, 0), gems.setting, 0.4);
+  for (let k = 0; k < 8; k++) {
+    const n = (k + 1) % 8, bright = Math.cos([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75][k] * Math.PI + spin + Math.PI * 0.72);
+    fillPoly([low[k], low[n], high[n], high[k]], bright > 0.6 ? gems.light : bright > -0.1 ? gems.mid : bright > -0.75 ? gems.dark : gems.deep, 0);
+  }
+  fillPoly(high, gems.mid, 0);
+  fillPoly([high[5], high[6], high[7], put(0, 0, 1.8)], gems.light, 0); // the light on the table
+  if (lit) drawGlow(middle[0], middle[1], wide * 0.8, gems.light, 0.35);
+}
+// The trim of the body: a thin line of light along the edge of the deck, a long stone on every side and one on every corner,
+// or on the corner posts (posts: how far out they stand)
+function paintTrim(gems, place, s, posts, deck, angle, lit) {
+  const h = player.height, edge = s / 2 - 3.4, list = [];
+  const turned = (k) => (u, v, z) => { const c = [1, 0, -1, 0][k], n = [0, 1, 0, -1][k]; return place(u * c - v * n, u * n + v * c, z, z / h); };
+  ctx.strokeStyle = gems.mid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const [u, v] of square(edge, edge)) ctx.lineTo(...place(u, v, deck, deck / h));
+  ctx.closePath();
+  ctx.stroke();
+  for (let k = 0; k < 4; k++) {
+    const at = turned(k), a = angle + k * Math.PI / 2, out = posts || edge, top = posts ? deck + 3 : deck;
+    list.push({ y: at(edge, 0, deck)[1], draw: () => setStone(gems, (p, q, z) => at(edge - q, p, deck + z), s * (posts ? 0.26 : 0.34), 4.6, lit, a + Math.PI / 2) });
+    list.push({ y: at(out, out, top)[1], draw: () => setStone(gems, (p, q, z) => at(out + p, out + q, top + z), posts ? 7.5 : 5.4, posts ? 7.5 : 5.4, lit, a) });
+  }
+  for (const it of list.sort((p, q) => p.y - q.y)) it.draw();
+}
+// And one stone in every side of the hull that faces you
+function paintSideStones(gems, place, s, deck, angle, lit) {
+  for (let k = 0; k < 4; k++) {
+    if (Math.sin(angle + k * Math.PI / 2) < 0.25) continue;
+    const c = [1, 0, -1, 0][k], n = [0, 1, 0, -1][k];
+    const at = (u, v, z) => place(u * c - v * n, u * n + v * c, z, z / player.height);
+    setStone(gems, (p, q, z) => at(s / 2 - 0.4 + z * 0.4, p, deck / 2 - q), s * 0.4, 4, lit, Math.PI / 2);
+  }
+}
+
 // Turret, barrels and what sits on them, around (0, 0). slide: how far the barrels are pushed back by a shot
-function paintUpper(c, colors, angle, slide) {
+function paintUpper(c, colors, angle, slide, lit = true) {
   const h = player.height, upper = colors.turret || colors, roof = stampOf(colors), [tl, tw] = c.turret;
-  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
+  const mount = { x: 0, y: 0, lx: 0, ly: 0, around: atOrigin }, dark = upper.barrel || { top: shade(upper.side, 0.85), side: shade(upper.side, 0.6) };
   const barrels = c.barrels.map((b) => ({ b, at: atOrigin(angle, b.from + b.len / 2 - slide, b.side) })).sort((a, b) => a.at[1] - b.at[1]);
   const drawBarrels = () => {
     for (const { b, at } of barrels) {
-      drawBox({ x: at[0], y: at[1], angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx: 0, ly: 0, round: 2 }, dark);
+      const { place } = drawBox({ x: at[0], y: at[1], angle, len: b.len, wide: b.wide, z0: shot.height - 4, z1: shot.height + 3, lx: 0, ly: 0, round: 2 }, dark);
+      if (upper.gems) setStone(upper.gems, (p, q, z) => place(b.len / 2 - 6 + p, q, shot.height + 3 + z, 0), 6.5, Math.min(4.6, b.wide * 0.6), lit, angle);
     }
   };
   if (Math.sin(angle) < 0) drawBarrels();
@@ -190,7 +237,7 @@ function paintBlock(p, colors) {
   // Lean: the top trails slightly into the direction of motion
   const lx = Math.max(-4, Math.min(4, (p.vx || 0) * 0.012)), ly = Math.max(-3, Math.min(3, (p.vy || 0) * 0.01));
   const mount = { x, y, lx, ly, around: pointAt(x, y) }; // where evolution parts are fixed (parts.js)
-  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + "|";
+  const look = c.key + "|" + colors.top + colors.side + upper.top + (colors.stamp || 0) + (colors.mark || "") + "|";
   const tints = coldTints(p, 0.4, 0.35);
   if (aflame(p)) tints.push([HOT_TINT, (0.2 + 0.06 * Math.sin(time * 9)) * Math.min(1, (p.aflameUntil - time) * 2.5)]);
   if (p.flash > 0.03) tints.push([FLASH_TINT, p.flash * 0.6]);
@@ -213,8 +260,8 @@ function paintBlock(p, colors) {
   const fired = p.slide || 0, slide = Math.round(4 * fired) / 4 * c.slide, give = fired * c.slide * 0.3, back = fired > 0.5 ? c.slide : 0;
   const top = { ...mount, around: pointAt(x - Math.cos(p.angle) * give, y - Math.sin(p.angle) * give) };
   const [tx, ty] = top.around(p.angle, 0, 0);
-  paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle) => paintUpper(c, colors, angle, slide), tints,
-    { key: look + "high" + back, paint: (angle) => paintUpper(c, colors, angle, back) });
+  paintHalf(look + "high" + slide, tx + lx * 0.8, ty + ly * 0.8 / TILT, shot.height, p.angle, TANK_STEPS, reachOf(c, "high"), topOf(c), (angle, shadow) => paintUpper(c, colors, angle, slide, shadow), tints,
+    { key: look + "high" + back, paint: (angle, shadow) => paintUpper(c, colors, angle, back, shadow) });
   paintGlows(c, top, p.angle, "tops");
   paintGunHouses(p, c, top, upper);
   paintMasterTop(p, c, top);
