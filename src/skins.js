@@ -23,19 +23,27 @@ const stampList = [
   { name: "Moon", draw: (g) => { dot(g, 30, 32, 27); g.globalCompositeOperation = "destination-out"; dot(g, 43, 25, 22); g.globalCompositeOperation = "source-over"; } },
 ];
 
+// A star of stone: flat like the other stamps, with the dark side and the lighter inset of a stone (setStone in tanks.js)
+function paintStoneStar(g, gems) {
+  const star = (k, y) => shapeOf(g, Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, r = (i % 2 ? 13.5 : 30) * k; return [32 + Math.cos(a) * r, y + Math.sin(a) * r]; }).flat());
+  g.fillStyle = gems.dark; star(1, 36);
+  g.fillStyle = gems.mid; star(1, 33);
+  g.fillStyle = gems.light; star(0.56, 33);
+}
+
 const skinPictures = new Map();
 // In the color that belongs to the name (mark, net.js), the color of the body, or a clear dark or light one when the turret has the same color. Null without a stamp
 function stampOf(colors) {
   const { draw, name } = stampList[colors.stamp] || {}, roof = colors.turret || colors;
   if (!draw) return null;
-  const color = colors.mark && roof.top !== playerColors[0].top ? colors.mark : roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color;
+  const stone = name === "Star" && colors.star, color = stone ? stone.glow : colors.mark && roof.top !== playerColors[0].top ? colors.mark : roof.top !== colors.top ? colors.top : roof.glow ? "#d9dfec" : shade(roof.side, 0.5), key = name + color + (stone ? "stone" : "");
   let picture = skinPictures.get(key);
   if (!picture) {
     picture = document.createElement("canvas");
     picture.width = picture.height = 64;
     const g = picture.getContext("2d");
     g.fillStyle = color;
-    draw(g);
+    if (stone) paintStoneStar(g, stone); else draw(g);
     skinPictures.set(key, picture);
   }
   return picture;

@@ -173,6 +173,7 @@ el("name").addEventListener("input", (e) => { profile.name = cleanName(e.target.
 el("version").textContent = boot.version;
 // What each update brought, in a few words. The full story is in CHANGELOG.md
 const updates = [
+  ["0.60.5", "Niki is all black, with flat emeralds and an emerald star"],
   ["0.60.4", "Black purple with glowing emeralds, a gold barrel and a yellow stamp for Niki"],
   ["0.60.3", "Small fixes: aiming on phones, flying and tanks on top of each other"],
   ["0.60.2", "Boulders float around the tank and only come down to attack"],

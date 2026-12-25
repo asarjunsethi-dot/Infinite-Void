@@ -3,6 +3,7 @@
 // which is how multiplayer can be tested without a server.
 // Uses player, projectiles, time, HALF from game.js and the settings in config.js.
 
+const emerald = { light: "#5fe3a1", mid: "#27b873", dark: "#0d6b40", glow: "#1fd07f" }; // the inset, the top and the side of a stone, and its light
 const playerColors = [
   { name: "Gold", top: "#ffd166", side: "#e8963d" },
   { name: "Coral", top: "#ff8a7a", side: "#d1584a" },
@@ -17,15 +18,15 @@ const playerColors = [
   // Black would vanish as light, so its pellets, map marker and sparks use a silver glow
   { name: "Black", top: "#4b4f5c", side: "#23252d", glow: "#b4bdd2" },
   // Only for the player with this name. Always at the end of the list
-  // gems: glowing stones set into the body and the barrels, and into the turret of an Ascendant (setStone in tanks.js). barrel: of the barrels (tanks.js, ships.js)
-  { name: "Obsidian purple with emeralds", top: "#2e1b4a", side: "#180d29", glow: "#a77be6", gems: { light: "#a5ffd0", mid: "#1fc873", dark: "#066b3b", deep: "#02371f", glow: "#10c868", setting: "#c08a1e" }, barrel: { top: "#f0b832", side: "#b0780f" }, only: "niki" },
+  // gems: stones set into the body, the barrels and the turret of an Ascendant (setStone in tanks.js). barrel: of the barrels (tanks.js, ships.js)
+  { name: "Black with emeralds", top: "#1d1e23", side: "#101115", glow: "#46dd95", gems: emerald, barrel: { top: "#2a2b32", side: "#141519" }, only: "niki" },
 ];
-const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f" } }; // what that name wears at first. mark: the color of the stamp
+const ownColors = { niki: { color: 11, turret: 11, stamp: 1, mark: "#ffd23f", star: emerald } }; // what that name wears at first. mark: the color of the stamps, star: the stone the star is cut from
 const ownOf = (name) => (Object.hasOwn(ownColors, name.toLowerCase()) ? ownColors[name.toLowerCase()] : null);
 const mayWear = (name, i) => inList(playerColors, i) && (!playerColors[i].only || playerColors[i].only === name.toLowerCase());
 const glowOf = (colors) => colors.glow || colors.top;
 // The paint of a whole tank. The body color is the player's color everywhere else (pellets, sparks, map).
-const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, mark: ownOf(e.name || "")?.mark });
+const paintOf = (e) => ({ ...(playerColors[e.color] || playerColors[0]), turret: playerColors[e.turret], stamp: e.stamp, mark: ownOf(e.name || "")?.mark, star: ownOf(e.name || "")?.star });
 
 // Names: single spaces, no invisible or direction changing characters, at most 16 characters
 const NAME_LENGTH = 16;

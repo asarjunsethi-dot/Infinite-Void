@@ -2,6 +2,11 @@
 
 Every update to VOID (first called Infinite Void) is recorded here, newest first.
 
+## 0.60.5 (2026-12-25)
+
+- **Niki** is all black, barrels included, and emerald is the only other color. The stones are flat blocks like everything else in the game: long ones along the edges of the body, one in every side and one on each barrel. Her shots are emerald too.
+- Her star is an emerald of the same kind instead of yellow. The other stamps stay yellow.
+
 ## 0.60.4 (2026-12-25)
 
 - The player name **Niki** has a color nobody else can choose, a purple close to black like obsidian, trimmed with glowing emeralds in gold settings, with gold barrels and a yellow stamp. Typing the name puts them on, with a star if no stamp was chosen. Any other name brings the earlier colors back. In the customize window Niki can still pick everything else.

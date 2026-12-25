@@ -372,9 +372,9 @@ const shipArt = (() => {
     both((m) => slab(cut(l * 0.62, 5, 1.5), u - 1, m * (w / 2 + 0.5), 0, z + 2, z + h * 0.68, 0.9, own.lit, { z: beside(0, m * w, z) }));
     slab(box(6, w * 0.62), u - l / 2 - 1, 0, 0, z + 2, z + h * 0.72, 0.94, own.dark, { panel: 0.6, fill: own.bright.top, z: beside(-l, 0, z) });
     slab(cut(7, w * 0.6, 2), u + l / 2 - 0.5, 0, 0, z + 1.5, z + h * 0.86, 0.92, steel, { z: beside(l, 0, z) });
-    if (deck.gems) both((m) => { for (const p of [-1, 1]) bits.push({ z: z + 0.3, y: m * p, draw: () => { // stones in the four corners of the turret (tanks.js)
+    if (deck.gems && !(deck.star && deck.stamp === 1)) both((m) => { for (const p of [-1, 1]) bits.push({ z: z + 0.3, y: m * p, draw: () => { // stones in the four corners of the turret (tanks.js). They would crowd a star of emerald
       const cos = Math.cos(pose.a), sin = Math.sin(pose.a), a = u + p * (l / 2 - 5.5), b = m * (w / 2 - 5.5);
-      setStone(deck.gems, (i, j, k) => { const q = a + i, r = b + j; return [pose.x + (q * cos - r * sin) * SCALE, Y(pose.y + (q * sin + r * cos) * SCALE, pose.up + (z + h + k) * SCALE)]; }, 6, 6, true, pose.a);
+      setStone(deck.gems, (i, j, k) => { const q = a + i, r = b + j; return [pose.x + (q * cos - r * sin) * SCALE, Y(pose.y + (q * sin + r * cos) * SCALE, pose.up + (z + h + k) * SCALE)]; }, 5.5, 5.5, true);
     } }); });
     if (!stamp) { slab(cut(l * 0.46, w * 0.46, 2), u - 1, 0, 0, z + h, z + h + 2.6, 0.88, { top: roof, side: mix(roof, "#000000", 0.35) }, { panel: 0.5, z: z + 0.2 }); return; }
     const c = Math.cos(pose.a), s = Math.sin(pose.a), half = Math.min(l, w) * 0.3, up = pose.up + (z + h) * SCALE;
